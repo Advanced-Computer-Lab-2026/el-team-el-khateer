@@ -1,0 +1,59 @@
+// Owner: M1. Routes are generated from nav/navItems.js + the pages registry below.
+// Teammates only edit THEIR page file in /pages - never this file.
+import { Routes, Route, Navigate } from 'react-router-dom';
+import ProtectedRoute from '../components/ProtectedRoute';
+import Layout from '../layout/Layout';
+import { navItems } from '../nav/navItems';
+import { useAuth } from '../context/AuthContext';
+
+import Login from '../pages/Login';
+import ForgotPassword from '../pages/ForgotPassword';
+import Profile from '../pages/Profile';
+import Notifications from '../pages/Notifications';
+import Schedule from '../pages/Schedule';
+import RegisteredCourses from '../pages/RegisteredCourses';
+import SwapGroups from '../pages/SwapGroups';
+import MyAdvisor from '../pages/MyAdvisor';
+import Preferences from '../pages/Preferences';
+import Wallet from '../pages/Wallet';
+import AcademicHistory from '../pages/AcademicHistory';
+import Students from '../pages/Students';
+import AdvisingStudents from '../pages/AdvisingStudents';
+import StudentDetails from '../pages/StudentDetails';
+import Advisors from '../pages/Advisors';
+import Templates from '../pages/Templates';
+import Terms from '../pages/Terms';
+import Courses from '../pages/Courses';
+import Offerings from '../pages/Offerings';
+
+const pages = {
+  Profile, Notifications, Schedule, RegisteredCourses, SwapGroups, MyAdvisor, Preferences,
+  Wallet, AcademicHistory, Students, AdvisingStudents, StudentDetails, Advisors, Templates,
+  Terms, Courses, Offerings,
+};
+
+export default function AppRouter() {
+  const { user } = useAuth();
+  const home = navItems.find((i) => !i.hidden && user && i.roles.includes(user.role));
+
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route index element={<Navigate to={home ? home.path : '/login'} replace />} />
+        {navItems.map((i) => {
+          const Page = pages[i.page];
+          return (
+            <Route
+              key={i.path}
+              path={i.path}
+              element={<ProtectedRoute roles={i.roles}><Page /></ProtectedRoute>}
+            />
+          );
+        })}
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

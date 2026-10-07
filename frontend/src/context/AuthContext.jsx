@@ -19,6 +19,11 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    try {
+      await api.post('/auth/logout'); // tell the server (needs the token, so call it first)
+    } catch {
+      // Even if the call fails (expired token, server down) we still log out locally.
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);

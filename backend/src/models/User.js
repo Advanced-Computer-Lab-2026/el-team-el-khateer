@@ -16,7 +16,13 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true }, // req 10: inactive accounts cannot log in
     
     // ---- Advisor field (M3) ----
-    isInAdvisingSystem: { type: Boolean, default: true }, // reqs 11, 12: Coordinator adds/removes advisors without deleting them
+    isInAdvisingSystem: {
+      type: Boolean,
+      // Only advisors get this field (true = in the advising system). Other roles don't store it.
+      default: function () {
+        return this.role === 'advisor' ? true : undefined;
+      },
+    }, // reqs 11, 12: Coordinator adds/removes advisors without deleting them
 
     // ---- Student-only fields ----
     studentType: { type: String, enum: ['normal', 'advising'] },

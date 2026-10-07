@@ -1,4 +1,5 @@
 // Owner: M3 (Jolie) | Requirement 4: view my profile information applicable to my role
+const { getWorkflowStatus } = require('../services/workflowStatus'); // M4's workflow status service
 
 // GET /api/profile  (any logged-in role)
 // Always returns the profile of the logged-in user only (req.user, set by the protect middleware).
@@ -26,8 +27,9 @@ async function getMyProfile(req, res, next) {
       profile.advisor = user.advisor
         ? { fullName: user.advisor.fullName, email: user.advisor.email }
         : null;
-      // Schedule status is calculated by M4's workflow status service (not merged yet)
-      profile.scheduleStatus = null;
+      // System-calculated status, computed the same way as the Students list (M4)
+      // TODO: pass real workflow facts here too once schedule/swap/extra-hours models are merged.
+      profile.scheduleStatus = getWorkflowStatus(user);
     }
 
     res.json(profile);

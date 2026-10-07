@@ -18,7 +18,7 @@ export default function Layout() {
       <div className="main">
         <div className="topbar">
           <span>{user.fullName} ({user.role})</span>
-          <button onClick={() => { logout(); navigate('/login'); }}>Log out</button>
+          <button onClick={async () => { await logout(); navigate('/login'); }}>Log out</button>
         </div>
         <Outlet />
       </div>

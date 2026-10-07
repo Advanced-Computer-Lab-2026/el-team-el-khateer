@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  function logout() {
+  async function logout() {
     try {
       await api.post('/auth/logout'); // tell the server (needs the token, so call it first)
     } catch {

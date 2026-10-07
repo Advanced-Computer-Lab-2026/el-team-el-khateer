@@ -33,11 +33,14 @@ function advisorSummary(advisor) {
   };
 }
 
-// GET /api/advisors  (Coordinator)
-// Advisors currently in the advising system, so the Coordinator sees the result of add/remove.
+// GET /api/advisors           (Coordinator) advisors currently in the advising system
+// GET /api/advisors?all=true  (Coordinator) every advisor account, including removed ones
 async function listAdvisors(req, res, next) {
   try {
-    const advisors = await User.find({ role: 'advisor', ...IN_SYSTEM }).sort({ fullName: 1 });
+    const includeRemoved = req.query.all === 'true';
+    const filter = includeRemoved ? { role: 'advisor' } : { role: 'advisor', ...IN_SYSTEM };
+
+    const advisors = await User.find(filter).sort({ fullName: 1 });
     res.json(advisors.map(advisorSummary));
   } catch (err) {
     next(err);

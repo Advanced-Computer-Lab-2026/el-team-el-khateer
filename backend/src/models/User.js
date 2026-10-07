@@ -14,6 +14,9 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
     isActive: { type: Boolean, default: true }, // req 10: inactive accounts cannot log in
+    
+    // ---- Advisor field (M3) ----
+    isInAdvisingSystem: { type: Boolean, default: true }, // reqs 11, 12: Coordinator adds/removes advisors without deleting them
 
     // ---- Student-only fields ----
     studentType: { type: String, enum: ['normal', 'advising'] },

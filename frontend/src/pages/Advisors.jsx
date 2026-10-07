@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import AdvisorAssignments from '../components/AdvisorAssignments';
 
-// Owner: M3 - requirements 11, 12 (Req 14 assign/reassign will be added to this page later).
-// The Coordinator adds/removes advisors from the advising system using their GUC email.
+// Owner: M3 - requirements 11, 12, 14.
+// The Coordinator adds/removes advisors from the advising system using their GUC email (Reqs 11, 12)
+// and assigns/reassigns advisors to advising students (Req 14, see components/AdvisorAssignments.jsx).
 
 const RED = '#b42318';
 const GREEN = '#027a48';
@@ -16,6 +18,7 @@ export default function Advisors() {
   const [lookedUp, setLookedUp] = useState(null); // result of the Find button (Req 11)
   const [message, setMessage] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0); // tells the assignments section to reload
 
   // Load every advisor account, including removed ones
   async function loadAdvisors() {
@@ -63,6 +66,7 @@ export default function Advisors() {
       setMessage({ type: 'success', text: data.message });
       setLookedUp(null);
       await loadAdvisors();
+      setRefreshKey((k) => k + 1); // added/removed advisors change the assign dropdown
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -201,7 +205,7 @@ export default function Advisors() {
           </section>
 
           {/* ---- Removed advisors (can be added back) ---- */}
-          <section>
+          <section style={{ marginBottom: 32 }}>
             <h3>Removed from the advising system ({removed.length})</h3>
             {removed.length === 0 ? (
               <p>No removed advisors.</p>
@@ -211,6 +215,12 @@ export default function Advisors() {
           </section>
         </>
       )}
+
+      {/* ---- Assign advisors to advising students (Req 14) ---- */}
+      <section>
+        <h3>Assign advisors to advising students</h3>
+        <AdvisorAssignments refreshKey={refreshKey} />
+      </section>
     </div>
   );
 }

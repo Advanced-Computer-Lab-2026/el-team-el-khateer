@@ -1,25 +1,58 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { getWorkflowStatus, getBlockingStep } = require('../services/workflowStatus');
 
-// GET / - list all students with workflow status and blocking step (req 6)
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// GET / - list students; supports search (req 7) and filters (req 8) via query params
 async function listStudents(req, res, next) {
   try {
-    const students = await User.find({ role: 'student' })
+    const {
+      search, studentType, advisor, major, currentSemester,
+      academicStanding, workflowStatus, blockingStep, accountStatus,
+    } = req.query;
+
+    const query = { role: 'student' };
+
+    // Req 7: search by student ID, full name or GUC email
+    if (search && search.trim()) {
+      const rx = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [{ studentId: rx }, { fullName: rx }, { email: rx }];
+    }
+
+    // Req 8: filters that map directly to stored fields
+    if (studentType) query.studentType = studentType;
+    if (major) query.major = major;
+    if (academicStanding) query.academicStanding = academicStanding;
+    if (currentSemester) query.currentSemester = Number(currentSemester);
+    if (accountStatus === 'active') query.isActive = true;
+    if (accountStatus === 'inactive') query.isActive = false;
+    if (advisor) {
+      if (!mongoose.isValidObjectId(advisor)) return res.json([]);
+      query.advisor = advisor;
+    }
+
+    const students = await User.find(query)
       .select('fullName email studentId studentType major currentSemester academicStanding advisor isActive updatedAt')
       .populate('advisor', 'fullName email')
       .sort({ studentId: 1 })
       .lean();
 
-    // TODO: pass real workflow facts once schedule/swap/extra-hours models are merged.
-    const data = students.map((s) => {
-      const workflowStatus = getWorkflowStatus(s);
+    let data = students.map((s) => {
+      const status = getWorkflowStatus(s);
       return {
         ...s,
-        workflowStatus,
-        blockingStep: getBlockingStep(workflowStatus),
+        workflowStatus: status,
+        blockingStep: getBlockingStep(status),
         lastUpdate: s.updatedAt,
       };
     });
+
+    // Req 8: calculated fields are filtered after the status is computed
+    if (workflowStatus) data = data.filter((s) => s.workflowStatus === workflowStatus);
+    if (blockingStep) data = data.filter((s) => s.blockingStep === blockingStep);
 
     res.json(data);
   } catch (err) {

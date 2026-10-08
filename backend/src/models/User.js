@@ -33,6 +33,9 @@ const userSchema = new mongoose.Schema(
     studyGroup: { type: String },
     gpa: { type: Number },
     academicStanding: { type: String, enum: ['Probation', 'Good Academic Standing'] },
+    probationCount: { type: Number, default: 0, min: 0 },
+    consecutiveProbationSemesters: { type: Number, default: 0, min: 0 },
+    lastProbationWarningSentAt: { type: Date },
     advisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // advising students only (req 14)
   },
   { timestamps: true }

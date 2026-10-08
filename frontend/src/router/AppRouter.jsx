@@ -1,5 +1,6 @@
 // Owner: M1. Routes are generated from nav/navItems.js + the pages registry below.
 // Teammates only edit THEIR page file in /pages - never this file.
+
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 import Layout from '../layout/Layout';
@@ -26,35 +27,80 @@ import Templates from '../pages/Templates';
 import Terms from '../pages/Terms';
 import Courses from '../pages/Courses';
 import Offerings from '../pages/Offerings';
+import Users from '../pages/Users';
 
 const pages = {
-  Profile, Notifications, Schedule, RegisteredCourses, SwapGroups, MyAdvisor, Preferences,
-  Wallet, AcademicHistory,Transcript, Students, AdvisingStudents, StudentDetails, Advisors, Templates,
-  Terms, Courses, Offerings,
+  Profile,
+  Notifications,
+  Schedule,
+  RegisteredCourses,
+  SwapGroups,
+  MyAdvisor,
+  Preferences,
+  Wallet,
+  AcademicHistory,
+  Transcript,
+  Students,
+  AdvisingStudents,
+  StudentDetails,
+  Advisors,
+  Templates,
+  Terms,
+  Courses,
+  Offerings,
+  Users,
 };
 
 export default function AppRouter() {
   const { user } = useAuth();
-  const home = navItems.find((i) => !i.hidden && user && i.roles.includes(user.role));
+
+  const home = navItems.find(
+    (i) => !i.hidden && user && i.roles.includes(user.role)
+  );
 
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route index element={<Navigate to={home ? home.path : '/login'} replace />} />
+
+      <Route
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route
+          index
+          element={
+            <Navigate
+              to={home ? home.path : '/login'}
+              replace
+            />
+          }
+        />
+
         {navItems.map((i) => {
           const Page = pages[i.page];
+
           return (
             <Route
               key={i.path}
               path={i.path}
-              element={<ProtectedRoute roles={i.roles}><Page /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={i.roles}>
+                  <Page />
+                </ProtectedRoute>
+              }
             />
           );
         })}
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
     </Routes>
   );
 }

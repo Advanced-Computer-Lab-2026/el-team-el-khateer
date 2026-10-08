@@ -1,8 +1,11 @@
 
 const User = require('../models/User');
 const AcademicRecord = require('../models/AcademicRecord');
-const Course = require('../models/Course');
 const { generateTranscriptPdf } = require('../services/transcriptPdf');
+const {
+  getPassedRecords,
+  getRemainingCourses,
+} = require('../services/remainingCourses');
 
 async function getAcademicHistory(req, res, next) {
   try {
@@ -63,38 +66,16 @@ const student = await User.findOne({
       (record) => record.status === 'current'
     );
 
-    const completedCourseIds = completedRecords.map(
-      (record) => record.course._id
+    // Remaining = major courses not yet passed and not currently taken (failed ones stay remaining).
+    const remainingCourses = await getRemainingCourses(student, records);
+
+    const remainingHours = remainingCourses.reduce(
+      (total, course) => total + (course.creditHours || 0),
+      0
     );
 
-    const currentCourseIds = currentRecords.map(
-      (record) => record.course._id
-    );
-
-    // Find courses belonging to the student's major.
-    const majorCourses = await Course.find({
-      'majors.major': student.major,
-    })
-      .select(
-        'code name creditHours prerequisites offeringSeasons type faculty majors'
-      )
-      .populate('prerequisites', 'code name');
-
-    // Remaining courses = major courses that are neither completed nor current.
-    const remainingCourses = majorCourses.filter((course) => {
-      const isCompleted = completedCourseIds.some(
-        (id) => id.toString() === course._id.toString()
-      );
-
-      const isCurrent = currentCourseIds.some(
-        (id) => id.toString() === course._id.toString()
-      );
-
-      return !isCompleted && !isCurrent;
-    });
-
-    // Calculate completed credit hours.
-    const completedHours = completedRecords.reduce((total, record) => {
+    // Completed credit hours only count passed courses.
+    const completedHours = getPassedRecords(records).reduce((total, record) => {
       return total + (record.course?.creditHours || 0);
     }, 0);
 
@@ -112,6 +93,7 @@ const student = await User.findOne({
       },
 
       completedHours,
+      remainingHours,
 
       completedCourses: completedRecords.map((record) => ({
         course: record.course,

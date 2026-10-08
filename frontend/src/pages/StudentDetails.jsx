@@ -150,7 +150,9 @@ export default function StudentDetails() {
 
       <AccountStatusButton
         student={student}
-        onChanged={(updated) => setStudent((s) => ({ ...s, isActive: updated.isActive }))}
+        onChanged={(updated) =>
+          setStudent((s) => ({ ...s, isActive: updated.isActive }))
+        }
       />
     </div>
   );

@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
-
+const passwordRoutes = require('./routes/password.routes');
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
@@ -26,8 +26,8 @@ app.use('/api/preferences', require('./routes/preferences.routes'));      // M8 
 app.use('/api/wallet', require('./routes/wallet.routes'));                // M8 (req 89)
 app.use('/api/schedule', require('./routes/schedule.routes'));            // M9 (reqs 31-34, 49)
 app.use('/api/history', require('./routes/history.routes'));              // M10 (reqs 54-56, 61)
-
+app.use('/api/password', passwordRoutes);
 app.use(notFound);
 app.use(errorHandler);
-
+app.use(express.json());
 module.exports = app;

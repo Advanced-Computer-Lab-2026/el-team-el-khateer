@@ -272,3 +272,72 @@ exports.deleteSlot = async (req, res, next) => {
     next(err);
   }
 };
+
+
+// ---------- Req 27: publish / unpublish offerings ----------
+const termName = (t) => `${t.season} ${t.academicYear}`;
+
+// Schedules are built by other members. Until their schedule model is merged, "a student is assigned to one of
+// its slots" is how we know an offering is in use, and an offering in use cannot be unpublished.
+function assertNotInUse(offerings) {
+  const inUse = offerings.filter((o) => o.slots.some((s) => s.assignedCount > 0));
+  if (inUse.length) {
+    const codes = inUse.map((o) => (o.course ? o.course.code : 'a deleted course')).join(', ');
+    throw new HttpError(409, `Cannot unpublish: students are already scheduled in ${codes}.`);
+  }
+}
+
+function readStatus(body) {
+  if (!STATUSES.includes(body.status)) throw new HttpError(400, 'Status must be published or draft');
+  return body.status;
+}
+
+// PATCH /api/offerings/:id/status   (administrator only)   body: { status: "published" | "draft" }
+exports.setOfferingStatus = async (req, res, next) => {
+  try {
+    const status = readStatus(req.body);
+    const offering = await loadOffering(req.params.id);
+    await offering.populate('course', COURSE_FIELDS);
+
+    if (offering.status === status) {
+      throw new HttpError(409, `This offering is already ${status === 'published' ? 'published' : 'a draft'}`);
+    }
+    if (status === 'published' && offering.slots.length === 0) {
+      throw new HttpError(400, 'Add at least one slot before publishing');
+    }
+    if (status === 'draft') assertNotInUse([offering]);
+
+    offering.status = status;
+    await offering.save();
+    res.json(await populateOffering(offering));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/offerings/term/:termId/status   (administrator only)   body: { status: "published" | "draft" }
+// Publishes every draft offering of the term, or unpublishes every published one.
+exports.setTermStatus = async (req, res, next) => {
+  try {
+    const status = readStatus(req.body);
+    if (!mongoose.isValidObjectId(req.params.termId)) throw new HttpError(400, 'Invalid term');
+
+    const term = await Term.findById(req.params.termId);
+    if (!term) throw new HttpError(404, 'Term not found');
+
+    const from = status === 'published' ? 'draft' : 'published';
+    const offerings = await Offering.find({ term: term._id, status: from }).populate('course', 'code');
+    if (offerings.length === 0) {
+      throw new HttpError(409, `There are no ${from === 'draft' ? 'draft' : 'published'} offerings in ${termName(term)}`);
+    }
+    if (status === 'draft') assertNotInUse(offerings);
+
+    await Offering.updateMany({ _id: { $in: offerings.map((o) => o._id) } }, { status });
+    res.json({
+      message: `${offerings.length} offering(s) ${status === 'published' ? 'published' : 'unpublished'} for ${termName(term)}`,
+      count: offerings.length,
+    });
+  } catch (err) {
+    next(err);
+  }
+};

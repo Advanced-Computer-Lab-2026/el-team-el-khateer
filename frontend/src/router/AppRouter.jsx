@@ -17,6 +17,7 @@ import MyAdvisor from '../pages/MyAdvisor';
 import Preferences from '../pages/Preferences';
 import Wallet from '../pages/Wallet';
 import AcademicHistory from '../pages/AcademicHistory';
+import Transcript from '../pages/Transcript';
 import Students from '../pages/Students';
 import AdvisingStudents from '../pages/AdvisingStudents';
 import StudentDetails from '../pages/StudentDetails';
@@ -28,7 +29,7 @@ import Offerings from '../pages/Offerings';
 
 const pages = {
   Profile, Notifications, Schedule, RegisteredCourses, SwapGroups, MyAdvisor, Preferences,
-  Wallet, AcademicHistory, Students, AdvisingStudents, StudentDetails, Advisors, Templates,
+  Wallet, AcademicHistory,Transcript, Students, AdvisingStudents, StudentDetails, Advisors, Templates,
   Terms, Courses, Offerings,
 };
 

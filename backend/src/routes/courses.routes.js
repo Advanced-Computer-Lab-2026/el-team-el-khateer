@@ -1,3 +1,6 @@
+const courseImportController = require('../controllers/courseImport.controller');
+const multer = require('multer');
+const upload = multer({ storage: multer.memoryStorage() });
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
@@ -11,7 +14,8 @@ const {
 // M7: add the import route (e.g. POST /import) ABOVE the '/:id' routes so it is not read as an id.
 router.get('/', protect, listCourses);
 router.post('/', protect, authorize('administrator'), createCourse);
-
+router.post('/import', protect, authorize('administrator'), upload.single('file'),
+  courseImportController.importCourses);
 router.get('/:id', protect, getCourse);
 router.put('/:id', protect, authorize('administrator'), updateCourse);
 router.delete('/:id', protect, authorize('administrator'), deleteCourse);

@@ -1,9 +1,16 @@
 const express = require('express');
 const router = express.Router();
-// const { protect } = require('../middleware/auth');
-// const { authorize } = require('../middleware/roles');
 
-// Owner: M10   |   Requirements: 54, 55, 56, 61
-// Add your endpoints here. Do NOT edit app.js - this file is already mounted.
+const { protect } = require('../middleware/auth');
+const { authorize } = require('../middleware/roles');
+const { getAcademicHistory } = require('../controllers/history.controller');
+
+// Owner: M10 | Academic History
+router.get(
+  '/:studentId',
+  protect,
+  authorize('student', 'advisor', 'coordinator', 'administrator'),
+  getAcademicHistory
+);
 
 module.exports = router;

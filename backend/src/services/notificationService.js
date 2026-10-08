@@ -55,7 +55,7 @@ const EVENTS = {
   ADVISOR_ADDED: {
     req: 13,
     roles: [ADVISOR],
-    channels: BOTH,
+    channels: ['email'],
     template: () => ({
       title: 'You were added to the advising system',
       message: 'You have been added as an advisor. You can now log in and manage your advising students.',

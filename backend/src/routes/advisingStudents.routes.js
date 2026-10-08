@@ -4,10 +4,8 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roles');
 
-const {
-  listAdvisingStudents,
-  getAdvisingStudent,
-} = require('../controllers/advisingStudent.controller');
+const { listAdvisingStudents } = require('../controllers/advisingStudent.controller');
+const { getStudentDetails } = require('../controllers/studentDetails.controller');
 
 // Owner: M5 | Requirements: 50, 51, 52, 53
 
@@ -17,7 +15,7 @@ router.get(
   '/:studentId',
   protect,
   authorize('advisor'),
-  getAdvisingStudent
+  getStudentDetails
 );
 
 // GET /api/advising-students

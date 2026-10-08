@@ -45,6 +45,52 @@ export default function Transcript() {
     loadTranscript(year);
   }
 
+  async function downloadPdf() {
+    if (!user?.studentId) {
+      setError('No student ID found for the logged-in user.');
+      return;
+    }
+
+    try {
+      setError('');
+
+      const token = localStorage.getItem('token');
+
+      const response = await fetch(
+        `/api/history/${user.studentId}/transcript-pdf?academicYear=${encodeURIComponent(
+          academicYear
+        )}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(
+          data.message || 'Failed to download transcript PDF'
+        );
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `transcript-${user.studentId}-${academicYear}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div>
       <div className="topbar">
@@ -68,6 +114,10 @@ export default function Transcript() {
           <option value="2026-2027">2026-2027</option>
           <option value="2027-2028">2027-2028</option>
         </select>
+
+        <button type="button" onClick={downloadPdf}>
+          Download Transcript PDF
+        </button>
       </section>
 
       {loading && <p>Loading transcript...</p>}
@@ -78,18 +128,23 @@ export default function Transcript() {
         <div>
           <section>
             <h2>Student Information</h2>
+
             <p>
               <strong>Name:</strong> {transcript.student.fullName}
             </p>
+
             <p>
               <strong>Student ID:</strong> {transcript.student.studentId}
             </p>
+
             <p>
               <strong>Major:</strong> {transcript.student.major}
             </p>
+
             <p>
               <strong>Academic Year:</strong> {transcript.academicYear}
             </p>
+
             <p>
               <strong>Total Credit Hours:</strong>{' '}
               {transcript.totalCreditHours}

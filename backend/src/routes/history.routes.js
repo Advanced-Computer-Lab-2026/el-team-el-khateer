@@ -3,9 +3,19 @@ const router = express.Router();
 
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roles');
-const { getAcademicHistory } = require('../controllers/history.controller');
+const {
+  getAcademicHistory,
+  downloadTranscriptPdf,
+} = require('../controllers/history.controller');
 
 // Owner: M10 | Academic History
+router.get(
+  '/:studentId/transcript-pdf',
+  protect,
+  authorize('student', 'advisor', 'coordinator', 'administrator'),
+  downloadTranscriptPdf
+);
+
 router.get(
   '/:studentId',
   protect,

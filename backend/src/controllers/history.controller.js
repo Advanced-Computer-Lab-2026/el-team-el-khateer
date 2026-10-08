@@ -2,6 +2,7 @@
 const User = require('../models/User');
 const AcademicRecord = require('../models/AcademicRecord');
 const Course = require('../models/Course');
+const { generateTranscriptPdf } = require('../services/transcriptPdf');
 
 async function getAcademicHistory(req, res, next) {
   try {
@@ -129,7 +130,111 @@ const student = await User.findOne({
     next(err);
   }
 }
+async function downloadTranscriptPdf(req, res, next) {
+  try {
+    const { studentId } = req.params;
+    const { academicYear } = req.query;
 
+    if (!academicYear) {
+      return res.status(400).json({
+        message: 'academicYear query parameter is required',
+      });
+    }
+
+    const student = await User.findOne({
+      studentId,
+      role: 'student',
+    })
+      .select(
+        'fullName email studentId major gpa currentSemester advisor studentType'
+      )
+      .populate('advisor', 'fullName email');
+
+    if (!student) {
+      return res.status(404).json({
+        message: 'Student not found',
+      });
+    }
+
+    if (
+      req.user.role === 'student' &&
+      req.user._id.toString() !== student._id.toString()
+    ) {
+      return res.status(403).json({
+        message: 'You can only download your own transcript',
+      });
+    }
+
+    if (
+      req.user.role === 'advisor' &&
+      (!student.advisor ||
+        student.advisor._id.toString() !== req.user._id.toString())
+    ) {
+      return res.status(403).json({
+        message: 'You can only download transcripts for your assigned students',
+      });
+    }
+
+    const records = await AcademicRecord.find({
+      student: student._id,
+    })
+      .populate(
+        'course',
+        'code name creditHours lectureHours tutorialHours labHours'
+      )
+      .populate('term', 'academicYear season')
+      .lean();
+
+    const yearRecords = records.filter(
+      (record) => record.term?.academicYear === academicYear
+    );
+
+    const seasonOrder = {
+      Winter: 1,
+      Spring: 2,
+      Summer: 3,
+    };
+
+    yearRecords.sort((a, b) => {
+      const aOrder = seasonOrder[a.term?.season] || 99;
+      const bOrder = seasonOrder[b.term?.season] || 99;
+      return aOrder - bOrder;
+    });
+
+    const totalCreditHours = yearRecords.reduce(
+      (total, record) => total + (record.course?.creditHours || 0),
+      0
+    );
+
+    const transcriptData = {
+      student: {
+        fullName: student.fullName,
+        email: student.email,
+        studentId: student.studentId,
+        major: student.major,
+      },
+      academicYear,
+      totalCreditHours,
+      terms: yearRecords.map((record) => ({
+        season: record.term?.season,
+        courses: [
+          {
+            code: record.course?.code,
+            name: record.course?.name,
+            creditHours: record.course?.creditHours,
+            grade: record.grade,
+            status: record.status,
+          },
+        ],
+      })),
+    };
+
+    generateTranscriptPdf(res, transcriptData);
+  } catch (err) {
+    next(err);
+  }
+}
 module.exports = {
   getAcademicHistory,
+  downloadTranscriptPdf,
 };

@@ -20,10 +20,11 @@ router.get(
  
 // GET /api/advising-students/:studentId
 // Req 53: Any advisor can open an advising student's details.
+// Req 9/10/14: Coordinators and Administrators open the same details page
 router.get(
   '/:studentId',
   protect,
-  authorize('advisor'),
+  authorize('advisor', 'coordinator', 'administrator'),
   getStudentDetails
 );
  

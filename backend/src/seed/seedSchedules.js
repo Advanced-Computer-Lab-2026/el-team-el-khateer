@@ -5,14 +5,9 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const StudentSchedule = require('../models/StudentSchedule');
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const PERIODS = [
-  { start: '08:30', end: '10:00' },
-  { start: '10:00', end: '11:30' },
-  { start: '11:30', end: '13:00' },
-  { start: '13:00', end: '14:30' },
-  { start: '14:30', end: '16:00' },
-];
+const DAYS = StudentSchedule.DAYS;
+// The fixed time slots from the model, as { start, end }
+const PERIODS = StudentSchedule.TIME_SLOTS.map((t) => ({ start: t.startTime, end: t.endTime }));
 
 /**
  * Helper to generate non-overlapping slots for a course based on its hours.

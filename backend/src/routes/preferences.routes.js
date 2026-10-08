@@ -6,7 +6,7 @@ const {
   getMyPreferences,
   saveMyPreferences,
   getStudentPreferences,
-} = require('../controllers/preferencesController');
+} = require('../controllers/preference.controller');
 
 // Owner: M8   |   Requirements: 57, 58
 // Req 57 - advising students view and submit/update their own preferences

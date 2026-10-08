@@ -12,7 +12,7 @@ const AcademicRecord = require('../models/AcademicRecord');
 async function seedAcademicHistory() {
   await mongoose.connect(process.env.MONGO_URI);
 
-  // Make sure the terms needed by the academic-history data exist.
+  // Create/update terms needed for academic-history test data.
   const winter = await Term.findOneAndUpdate(
     { academicYear: '2025-2026', season: 'Winter' },
     {
@@ -43,7 +43,7 @@ async function seedAcademicHistory() {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
-  // Find seeded advising students.
+  // Get advising students used by the evaluation seed.
   const students = await User.find({
     role: 'student',
     studentType: 'advising',
@@ -53,7 +53,7 @@ async function seedAcademicHistory() {
     throw new Error('No advising students found. Run npm run seed first.');
   }
 
-  // Use courses that already exist in the course seed.
+  // Use existing courses from the course seed.
   const courses = await Course.find({
     type: 'core',
   })
@@ -61,55 +61,63 @@ async function seedAcademicHistory() {
     .limit(3);
 
   if (courses.length < 3) {
-    throw new Error('Not enough core courses found. Run npm run seed:courses first.');
+    throw new Error(
+      'Not enough core courses found. Run npm run seed:courses first.'
+    );
   }
 
-  let created = 0;
+  let updated = 0;
 
   for (const student of students) {
-    const completedCourse = courses[0];
-
+    // One completed course.
     await AcademicRecord.findOneAndUpdate(
       {
         student: student._id,
-        course: completedCourse._id,
+        course: courses[0]._id,
         term: winter._id,
       },
       {
         student: student._id,
-        course: completedCourse._id,
+        course: courses[0]._id,
         term: winter._id,
         grade: 'A',
         status: 'completed',
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      }
     );
 
-    created += 1;
-
-    const currentCourse = courses[1];
-
+    // One current course.
     await AcademicRecord.findOneAndUpdate(
       {
         student: student._id,
-        course: currentCourse._id,
+        course: courses[1]._id,
         term: spring._id,
       },
       {
         student: student._id,
-        course: currentCourse._id,
+        course: courses[1]._id,
         term: spring._id,
         grade: 'IP',
         status: 'current',
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      }
     );
 
-    created += 1;
+    updated += 2;
   }
 
-  console.log(`Seeded/updated ${created} academic records.`);
-  console.log(`Students covered: ${students.map((s) => s.studentId).join(', ')}`);
+  console.log(`Seeded/updated ${updated} academic records.`);
+  console.log(
+    `Students covered: ${students.map((student) => student.studentId).join(', ')}`
+  );
 
   await mongoose.disconnect();
 }

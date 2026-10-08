@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
 import StudentTable from '../components/StudentTable';
 
@@ -28,6 +29,7 @@ const WORKFLOW_STATUSES = [
 ];
 
 export default function AdvisingStudents() {
+  const { user } = useAuth();
   const [students, setStudents] = useState([]);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [advisors, setAdvisors] = useState([]);
@@ -125,21 +127,28 @@ export default function AdvisingStudents() {
           style={{ minWidth: '280px' }}
         />
 
-        <label>
-          Advisor{' '}
-          <select
-            name="advisor"
-            value={filters.advisor}
-            onChange={handleChange}
-          >
-            <option value="">All</option>
-            {advisors.map((advisor) => (
-              <option key={advisor._id} value={advisor._id}>
-                {advisor.fullName}
-              </option>
-            ))}
-          </select>
-        </label>
+       <label>
+  Advisor{' '}
+  <select
+    name="advisor"
+    value={filters.advisor}
+    onChange={handleChange}
+  >
+    <option value="">All</option>
+
+    {user && (
+      <option value={user._id}>
+        My assigned students
+      </option>
+    )}
+
+    {advisors.map((advisor) => (
+      <option key={advisor._id} value={advisor._id}>
+        {advisor.fullName}
+      </option>
+    ))}
+  </select>
+</label>
 
         <label>
           Major{' '}

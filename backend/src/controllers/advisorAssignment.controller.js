@@ -2,6 +2,7 @@
 const User = require('../models/User');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const { HttpError } = require('../middleware/errorHandler');
+const { notify } = require('../services/notificationService');
 
 // Same rule as advisor.controller.js: in the advising system unless explicitly removed
 const IN_SYSTEM = { isInAdvisingSystem: { $ne: false } };
@@ -94,6 +95,13 @@ async function assignAdvisor(req, res, next) {
     });
     student.advisor = advisor._id;
     await student.save();
+
+    await notify(
+      advisor._id,
+      'STUDENT_ASSIGNED',
+      { studentName: student.fullName, studentId: student.studentId },
+      { related: { kind: 'student', id: String(student._id) } }
+    );
 
     res.json({
       message: previousAdvisorId

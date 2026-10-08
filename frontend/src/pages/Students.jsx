@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import StudentTable from '../components/StudentTable';
+import StudentTable, { DEFAULT_COLUMNS } from '../components/StudentTable';
 import StudentFilters, { EMPTY_FILTERS } from '../components/StudentFilters';
+import StudentSchedulePopup from '../components/schedule/StudentSchedulePopup';
+import { linkButton } from '../components/schedule/styles';
 
 // Owner: M4 - requirements 6, 7, 8.
 export default function Students() {
@@ -10,6 +12,21 @@ export default function Students() {
   const [options, setOptions] = useState({ advisors: [], semesters: [], blockingSteps: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [scheduleStudent, setScheduleStudent] = useState(null); // M9: student whose schedule popup is open
+
+  // M9: clicking a student's name asks "View schedule?" and opens their schedule
+  const columns = DEFAULT_COLUMNS.map((c) =>
+    c.key === 'fullName'
+      ? {
+          ...c,
+          render: (s) => (
+            <button type="button" style={linkButton} onClick={() => setScheduleStudent(s)}>
+              {s.fullName}
+            </button>
+          ),
+        }
+      : c
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +81,8 @@ export default function Students() {
       />
       {loading && <p>Loading students...</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && <StudentTable students={students} />}
+      {!loading && !error && <StudentTable students={students} columns={columns} />}
+      <StudentSchedulePopup student={scheduleStudent} onClose={() => setScheduleStudent(null)} />
     </div>
   );
 }

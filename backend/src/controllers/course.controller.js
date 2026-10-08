@@ -1,7 +1,7 @@
 // Owner: M6 - requirements 18 (create), 19 (view), 20 (update), 21 (delete) for the course catalogue.
-const mongoose = require('mongoose');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
+const { validateCourse } = require('../services/courseValidator');
 
 const FIELDS = [
   'code', 'name', 'creditHours', 'lectureHours', 'tutorialHours', 'labHours',
@@ -19,45 +19,12 @@ function pickFields(body) {
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Prerequisites must be existing courses, never the course itself, and never a course
-// that (directly or through other courses) already requires this one.
-async function checkPrerequisites(prerequisites, courseId) {
-  if (prerequisites === undefined) return;
-  if (!Array.isArray(prerequisites)) throw new HttpError(400, 'Prerequisites must be a list of course ids');
-
-  const ids = [...new Set(prerequisites.map(String))];
-  if (ids.some((id) => !mongoose.isValidObjectId(id))) throw new HttpError(400, 'Invalid prerequisite');
-  if (courseId && ids.includes(String(courseId))) {
-    throw new HttpError(400, 'A course cannot be its own prerequisite');
-  }
-
-  const found = await Course.find({ _id: { $in: ids } }).select('code prerequisites');
-  if (found.length !== ids.length) throw new HttpError(400, 'One or more prerequisites do not exist');
-
-  if (courseId) {
-    const seen = new Set();
-    let toVisit = found;
-    while (toVisit.length) {
-      const nextIds = [];
-      toVisit.forEach((c) => {
-        seen.add(String(c._id));
-        c.prerequisites.forEach((p) => {
-          if (!seen.has(String(p))) nextIds.push(p);
-        });
-      });
-      if (nextIds.some((id) => String(id) === String(courseId))) {
-        throw new HttpError(400, 'These prerequisites would create a loop (one of them already requires this course)');
-      }
-      toVisit = await Course.find({ _id: { $in: nextIds } }).select('prerequisites');
-    }
-  }
-}
-
-async function assertCodeFree(code, ignoreId) {
-  const existing = await Course.findOne({ code });
-  if (existing && String(existing._id) !== String(ignoreId)) {
-    throw new HttpError(409, `A course with code ${code} already exists`);
-  }
+// The database-backed rules (unique code, positive credit hours, existing prerequisites)
+// are in services/courseValidator.js. Throws one 400 listing every problem it found.
+async function runValidator(data, courseId) {
+  const { errors, prerequisites } = await validateCourse(data, courseId);
+  if (errors.length) throw new HttpError(400, errors.join(', '));
+  if (prerequisites) data.prerequisites = prerequisites;
 }
 
 // GET /api/courses?search=&type=&major=&semester=&season=   (any logged-in user)
@@ -104,11 +71,10 @@ exports.getCourse = async (req, res, next) => {
 exports.createCourse = async (req, res, next) => {
   try {
     const data = pickFields(req.body);
-    await checkPrerequisites(data.prerequisites);
+    await runValidator(data);
 
     const course = new Course(data);
     await course.validate();
-    await assertCodeFree(course.code);
     await course.save();
 
     res.status(201).json(await course.populate('prerequisites', PREREQ_FIELDS));
@@ -124,11 +90,10 @@ exports.updateCourse = async (req, res, next) => {
     if (!course) throw new HttpError(404, 'Course not found');
 
     const data = pickFields(req.body);
-    await checkPrerequisites(data.prerequisites, course._id);
+    await runValidator(data, course._id);
 
     course.set(data);
     await course.validate();
-    await assertCodeFree(course.code, course._id);
     await course.save();
 
     res.json(await course.populate('prerequisites', PREREQ_FIELDS));

@@ -43,7 +43,11 @@ export default function SwapGroups() {
       {!error && !data && <p>Loading groups...</p>}
       {data && (
         <>
-          <p style={{ color: MUTED }}>{data.term} · Groups in your major and semester that take the same courses as you.</p>
+          <p style={{ color: MUTED }}>
+            {data.term}
+            {data.myGroup && ` · Your group: ${data.myGroup}`} · Groups in your major and semester that take the same
+            courses as you.
+          </p>
           {data.groups.length === 0 ? (
             <p>There are no other groups with the same courses as yours.</p>
           ) : (

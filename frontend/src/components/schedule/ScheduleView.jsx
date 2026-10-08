@@ -10,6 +10,7 @@ export default function ScheduleView({ data, title, actions }) {
   const details = [
     student.studentId,
     student.major && `${student.major}${student.currentSemester ? `, semester ${student.currentSemester}` : ''}`,
+    data.group && `Group ${data.group}`,
     data.term,
   ].filter(Boolean);
 

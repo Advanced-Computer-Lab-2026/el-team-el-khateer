@@ -52,10 +52,7 @@ export default function StudentDetails() {
       <div>
         <h1>Student Details</h1>
         <p role="alert">{error}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/advising-students')}
-        >
+        <button type="button" onClick={() => navigate('/advising-students')}>
           Back to Advising Students
         </button>
       </div>
@@ -77,35 +74,72 @@ export default function StudentDetails() {
       </button>
 
       <h1>Student Details</h1>
+
       <h2>{student.fullName}</h2>
 
-      <p><strong>Student ID:</strong> {student.studentId}</p>
-      <p><strong>GUC Email:</strong> {student.email}</p>
-      <p><strong>Student Type:</strong> {student.studentType}</p>
-      <p><strong>Faculty:</strong> {student.faculty || '—'}</p>
-      <p><strong>Major:</strong> {student.major || '—'}</p>
-      <p><strong>Current Semester:</strong> {student.currentSemester || '—'}</p>
-      <p><strong>Study Group:</strong> {student.studyGroup || '—'}</p>
-      <p><strong>GPA:</strong> {student.gpa ?? '—'}</p>
       <p>
-        <strong>Academic Standing:</strong>{' '}
-        {student.academicStanding || '—'}
+        <strong>Student ID:</strong> {student.studentId}
       </p>
-      <p><strong>Probation Count:</strong> {student.probationCount ?? 0}</p>
+
+      <p>
+        <strong>GUC Email:</strong> {student.email}
+      </p>
+
+      <p>
+        <strong>Student Type:</strong> {student.studentType}
+      </p>
+
+      <p>
+        <strong>Faculty:</strong> {student.faculty || '—'}
+      </p>
+
+      <p>
+        <strong>Major:</strong> {student.major || '—'}
+      </p>
+
+      <p>
+        <strong>Current Semester:</strong> {student.currentSemester || '—'}
+      </p>
+
+      <p>
+        <strong>Study Group:</strong> {student.studyGroup || '—'}
+      </p>
+
+      <p>
+        <strong>GPA:</strong> {student.gpa ?? '—'}
+      </p>
+
+      <p>
+        <strong>Academic Standing:</strong> {student.academicStanding || '—'}
+      </p>
+
+      <p>
+        <strong>Probation Count:</strong> {student.probationCount ?? 0}
+      </p>
+
       <p>
         <strong>Consecutive Probation Semesters:</strong>{' '}
         {student.consecutiveProbationSemesters ?? 0}
       </p>
+
       <p>
         <strong>Assigned Advisor:</strong>{' '}
         {student.advisor ? student.advisor.fullName : '—'}
       </p>
+
       <p>
         <strong>Advisor Email:</strong>{' '}
         {student.advisor ? student.advisor.email : '—'}
       </p>
-      <p><strong>Workflow Status:</strong> {student.workflowStatus}</p>
-      <p><strong>Blocking Step:</strong> {student.blockingStep}</p>
+
+      <p>
+        <strong>Workflow Status:</strong> {student.workflowStatus}
+      </p>
+
+      <p>
+        <strong>Blocking Step:</strong> {student.blockingStep}
+      </p>
+
       <p>
         <strong>Last Update:</strong>{' '}
         {student.lastUpdate

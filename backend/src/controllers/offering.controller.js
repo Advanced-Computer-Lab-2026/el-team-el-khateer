@@ -157,3 +157,118 @@ exports.createOffering = async (req, res, next) => {
     next(err);
   }
 };
+
+
+// ---------- Req 25: update an offering or one of its slots ----------
+async function loadOffering(id) {
+  const offering = await Offering.findById(id);
+  if (!offering) throw new HttpError(404, 'Offering not found');
+  return offering;
+}
+
+// PUT /api/offerings/:id   (administrator only) - update the instructors and eligible groups
+exports.updateOffering = async (req, res, next) => {
+  try {
+    const offering = await loadOffering(req.params.id);
+
+    // The course and term identify the offering, so they cannot be changed.
+    const { course, term } = req.body;
+    if ((course !== undefined && String(course) !== String(offering.course))
+      || (term !== undefined && String(term) !== String(offering.term))) {
+      throw new HttpError(400, 'The course and term of an offering cannot be changed. Delete it and create a new one.');
+    }
+
+    const data = pickFields(req.body);
+    if (data.instructors !== undefined) offering.instructors = data.instructors;
+    if (data.eligibleGroups !== undefined) offering.eligibleGroups = data.eligibleGroups;
+
+    await offering.validate();
+    await checkConflicts(offering); // a new instructor may now be teaching two things at once
+    await offering.save();
+
+    res.json(await populateOffering(offering));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/offerings/:id/slots   (administrator only) - add a lecture, tutorial or lab slot
+exports.addSlot = async (req, res, next) => {
+  try {
+    const offering = await loadOffering(req.params.id);
+    offering.slots.push(pickSlot(req.body));
+
+    await offering.validate();
+    await checkConflicts(offering);
+    await offering.save();
+
+    res.status(201).json(await populateOffering(offering));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/offerings/:id/slots/:slotId   (administrator only)
+// Cannot create a timetable conflict, and cannot reduce the capacity below the assigned-student count.
+exports.updateSlot = async (req, res, next) => {
+  try {
+    const offering = await loadOffering(req.params.id);
+    const slot = offering.slots.id(req.params.slotId);
+    if (!slot) throw new HttpError(404, 'Slot not found');
+
+    slot.set(pickSlot(req.body)); // assignedCount is never taken from the body
+
+    await offering.validate();
+    await checkConflicts(offering);
+    await offering.save();
+
+    res.json(await populateOffering(offering));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ---------- Req 26: delete an offering or one of its slots ----------
+// DELETE /api/offerings/:id   (administrator only)
+exports.deleteOffering = async (req, res, next) => {
+  try {
+    const offering = await loadOffering(req.params.id);
+
+    const used = offering.slots.filter((s) => s.assignedCount > 0);
+    if (used.length) {
+      throw new HttpError(
+        409,
+        `This offering has assigned students (${used.map(label).join('; ')}). Move or remove them first.`
+      );
+    }
+
+    const course = await Course.findById(offering.course).select('code');
+    await offering.deleteOne();
+    res.json({ message: `${course ? course.code : 'Offering'} offering deleted` });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// DELETE /api/offerings/:id/slots/:slotId   (administrator only)
+exports.deleteSlot = async (req, res, next) => {
+  try {
+    const offering = await loadOffering(req.params.id);
+    const slot = offering.slots.id(req.params.slotId);
+    if (!slot) throw new HttpError(404, 'Slot not found');
+
+    if (slot.assignedCount > 0) {
+      throw new HttpError(409, `${label(slot)} has ${slot.assignedCount} assigned student(s). Move or remove them first.`);
+    }
+    if (offering.slots.length === 1) {
+      throw new HttpError(409, 'An offering must keep at least one slot. Delete the whole offering instead.');
+    }
+
+    offering.slots.pull({ _id: slot._id });
+    await offering.save();
+
+    res.json(await populateOffering(offering));
+  } catch (err) {
+    next(err);
+  }
+};

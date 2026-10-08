@@ -1,65 +1,150 @@
 // Run with: npm run seed:schedules (from /backend)
+// Seeds standard groups (with their timetables), normal students' schedules (copied from their group)
+// and advising students' schedules. Every timetable has 1 or 2 days off and uses the fixed time slots.
 require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const StudentSchedule = require('../models/StudentSchedule');
+const StandardGroup = require('../models/StandardGroup');
 
-const DAYS = StudentSchedule.DAYS;
-// The fixed time slots from the model, as { start, end }
-const PERIODS = StudentSchedule.TIME_SLOTS.map((t) => ({ start: t.startTime, end: t.endTime }));
+const TERM = 'Winter 2026';
+const { DAYS, TIME_SLOTS } = StudentSchedule;
+// Study groups created for every major + semester that has normal students (e.g. 1-A, 1-B, 1-C)
+const GROUP_LETTERS = ['A', 'B', 'C'];
 
 /**
- * Helper to generate non-overlapping slots for a course based on its hours.
- * 2 hours = 1 slot.
+ * Small seeded random generator, so every run of the seed produces the same timetables.
  */
-function generateSlots(course, scheduleEntries, studentOffset, courseIdx) {
-  const slots = [];
-  const needed = {
-    lecture: Math.floor(course.lectureHours / 2),
-    tutorial: Math.floor(course.tutorialHours / 2),
-    lab: Math.floor(course.labHours / 2),
+function seededRandom(key) {
+  let seed = [...key].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
 
-  for (const [type, count] of Object.entries(needed)) {
-    for (let i = 0; i < count; i++) {
-      let found = false;
-      let attempts = 0;
-      // Use all possible combinations of day and period
-      while (!found && attempts < DAYS.length * PERIODS.length) {
-        const dayIdx = (studentOffset + courseIdx + attempts) % DAYS.length;
-const periodIdx = (studentOffset + courseIdx + Math.floor(attempts / DAYS.length)) % PERIODS.length;
+function shuffle(items, rand) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
-        const day = DAYS[dayIdx];
-        const period = PERIODS[periodIdx];
+function location(type, rand) {
+  if (type === 'lecture') return `H${1 + Math.floor(rand() * 19)}`;
+  if (type === 'tutorial') return `C3.${101 + Math.floor(rand() * 20)}`;
+  return `C7.${201 + Math.floor(rand() * 15)}`;
+}
 
-        // Check overlap with existing slots in this schedule AND slots already placed for this course
-        const overlaps = scheduleEntries.some(entry =>
-          entry.slots.some(s => s.day === day && s.startTime === period.start)
-        ) || slots.some(s => s.day === day && s.startTime === period.start);
+/**
+ * Builds a timetable for a list of courses. 2 contact hours = 1 slot.
+ * - 1 or 2 days off (fewer classes than teaching days means more days off, which can't be helped)
+ * - classes are handed to the teaching days round-robin, so every teaching day gets at least one
+ *   and a course's lecture / tutorial / lab land on different days
+ * - every class sits in one of the fixed time slots, with no clashes
+ */
+function buildTimetable(courses, key) {
+  const rand = seededRandom(key);
 
-        if (!overlaps) {
-          slots.push({
-            type,
-            day,
-            startTime: period.start,
-            endTime: period.end,
-            location: 'Room ' + (101 + ((studentOffset + attempts + courseIdx) % 10)),
-          });
-          found = true;
-        }
-        attempts++;
-      }
-      if (!found) throw new Error(`Could not place slot for course ${course.code} in student schedule`);
+  const classes = [];
+  for (const course of courses) {
+    for (const type of ['lecture', 'tutorial', 'lab']) {
+      const count = Math.floor((course[`${type}Hours`] || 0) / 2);
+      for (let i = 0; i < count; i++) classes.push({ course, type });
     }
   }
-  return slots;
+
+  let daysOff = rand() < 0.5 ? 1 : 2;
+  if (DAYS.length - daysOff > classes.length) daysOff = DAYS.length - classes.length;
+  if (classes.length > (DAYS.length - daysOff) * TIME_SLOTS.length) daysOff = 1;
+  if (classes.length > (DAYS.length - daysOff) * TIME_SLOTS.length) {
+    throw new Error(`Too many classes (${classes.length}) to fit in a week for ${key}`);
+  }
+
+  const offDays = shuffle(DAYS, rand).slice(0, daysOff);
+  const teachingDays = shuffle(DAYS.filter((d) => !offDays.includes(d)), rand);
+  const freeSlots = Object.fromEntries(teachingDays.map((d) => [d, shuffle(TIME_SLOTS, rand)]));
+
+  const entries = new Map(courses.map((c) => [String(c._id), { course: c._id, slots: [] }]));
+  classes.forEach(({ course, type }, i) => {
+    const day = teachingDays[i % teachingDays.length];
+    const slot = freeSlots[day].pop();
+    entries.get(String(course._id)).slots.push({
+      type,
+      day,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      location: location(type, rand),
+    });
+  });
+
+  return [...entries.values()];
+}
+
+// Days of the week with no classes in a timetable
+function daysOffOf(entries) {
+  const used = new Set(entries.flatMap((e) => e.slots.map((s) => s.day)));
+  return DAYS.filter((d) => !used.has(d));
+}
+
+// Courses recommended for a major + semester
+function semesterCourses(major, semester) {
+  return Course.find({ majors: { $elemMatch: { major, recommendedSemester: semester } } }).sort({ code: 1 });
+}
+
+async function seedStandardGroups() {
+  console.log('Seeding standard groups and normal student schedules...');
+
+  const students = await User.find({ role: 'student', studentType: 'normal' }).sort({ studentId: 1 });
+  const combos = [...new Map(students.map((s) => [`${s.major}-${s.currentSemester}`, s])).values()].map((s) => ({
+    major: s.major,
+    semester: s.currentSemester,
+  }));
+
+  for (const { major, semester } of combos) {
+    const courses = await semesterCourses(major, semester);
+    if (!courses.length) throw new Error(`No courses found for ${major} semester ${semester}`);
+
+    // Every group of a major + semester takes the same courses, at different times
+    const groups = [];
+    for (const letter of GROUP_LETTERS) {
+      const studyGroup = `${semester}-${letter}`;
+      const group = await StandardGroup.create({
+        term: TERM,
+        major,
+        semester,
+        studyGroup,
+        entries: buildTimetable(courses, `${TERM}-${major}-${studyGroup}`),
+        status: 'published',
+      });
+      groups.push(group);
+      console.log(`Group: ${major} ${studyGroup} | Courses: ${courses.length} | Days off: ${daysOffOf(group.entries).join(', ')}`);
+    }
+
+    // Each normal student gets a copy of their study group's timetable
+    for (const student of students.filter((s) => s.major === major && s.currentSemester === semester)) {
+      const group = groups.find((g) => g.studyGroup === student.studyGroup) || groups[0];
+      await StudentSchedule.create({
+        student: student._id,
+        studentType: 'normal',
+        term: TERM,
+        status: 'processed',
+        group: group._id,
+        entries: group.entries.map((e) => ({ course: e.course, slots: e.slots })),
+      });
+      console.log(`Student: ${student.fullName} | Group: ${major} ${group.studyGroup} | Status: processed`);
+    }
+  }
 }
 
 async function seedAdvisingSchedules() {
   console.log('Seeding advising schedules...');
 
-  const term = 'Winter 2026';
   const advisingStudentsData = [
     { id: '64-10001', status: 'processed' }, // Omar Hassan
     { id: '64-10005', status: 'processed' }, // Mariam Samir
@@ -85,24 +170,24 @@ async function seedAdvisingSchedules() {
     // 1. Courses from current semester using $elemMatch
     const currentSemCourses = await Course.find({
       majors: {
-        $elemMatch: { recommendedSemester: user.currentSemester, major: user.major }
-      }
+        $elemMatch: { recommendedSemester: user.currentSemester, major: user.major },
+      },
     });
-    courseCodes = currentSemCourses.map(c => c.code).slice(0, numCourses - 1);
+    courseCodes = currentSemCourses.map((c) => c.code).slice(0, numCourses - 1);
 
     // 2. Add a retake or elective if not enough
     if (courseCodes.length < numCourses - 1) {
       const otherCourses = await Course.find({
-        majors: { $elemMatch: { major: user.major } }
+        majors: { $elemMatch: { major: user.major } },
       }).limit(numCourses - 1 - courseCodes.length);
-      courseCodes.push(...otherCourses.map(c => c.code));
+      courseCodes.push(...otherCourses.map((c) => c.code));
     }
 
     // 3. Add one retake from a previous semester
     const prevCourses = await Course.find({
       majors: {
-        $elemMatch: { recommendedSemester: { $lt: user.currentSemester }, major: user.major }
-      }
+        $elemMatch: { recommendedSemester: { $lt: user.currentSemester }, major: user.major },
+      },
     });
     if (prevCourses.length > 0) {
       courseCodes.push(prevCourses[0].code);
@@ -111,48 +196,40 @@ async function seedAdvisingSchedules() {
     // Rule 6: Dedupe course codes
     courseCodes = [...new Set(courseCodes)];
 
-    const entries = [];
-    const studentOffset = parseInt(data.id.split('-')[1]) % PERIODS.length;
-
-    for (let i = 0; i < courseCodes.length; i++) {
-      const code = courseCodes[i];
+    const courses = [];
+    for (const code of courseCodes) {
       const course = await Course.findOne({ code });
       if (!course) throw new Error(`Course not found for code: ${code}`);
-
-      let slots = generateSlots(course, entries, studentOffset, i);
-
-      entries.push({ course: course._id, slots });
+      courses.push(course);
     }
 
-    // Rule 3: For drafts, deterministically remove the lab slot from the first course that has a lab
+    const entries = buildTimetable(courses, `${TERM}-${data.id}`);
+
+    // Rule 3: For drafts, deterministically remove one slot (a lab if possible) so the schedule is
+    // incomplete. Only a slot that shares its day with another class is removed, so no extra day off appears.
     if (isDraft) {
-      let foundLab = false;
-      for (let i = 0; i < entries.length; i++) {
-        const labIdx = entries[i].slots.findIndex(s => s.type === 'lab');
-        if (labIdx !== -1) {
-          entries[i].slots.splice(labIdx, 1);
-          foundLab = true;
-          break;
-        }
-      }
-      // If no lab was found, just remove the last slot of the first course to ensure it's incomplete
-      if (!foundLab && entries.length > 0) {
-        entries[0].slots.pop();
-      }
+      const perDay = {};
+      entries.forEach((e) => e.slots.forEach((s) => (perDay[s.day] = (perDay[s.day] || 0) + 1)));
+      const all = entries.flatMap((entry) => entry.slots.map((slot, index) => ({ entry, slot, index })));
+      const removable = ({ slot }) => perDay[slot.day] > 1;
+      const pick = all.find((x) => x.slot.type === 'lab' && removable(x)) || all.find(removable);
+      if (pick) pick.entry.slots.splice(pick.index, 1);
     }
 
     // Rule 7: Use .create for validation
     await StudentSchedule.create({
       student: user._id,
       studentType: 'advising',
-      term,
+      term: TERM,
       status: data.status,
       entries,
     });
 
     // Summary for this student
     const totalSlots = entries.reduce((sum, e) => sum + e.slots.length, 0);
-    console.log(`Student: ${user.fullName} | Status: ${data.status} | Courses: ${entries.length} | Slots: ${totalSlots}`);
+    console.log(
+      `Student: ${user.fullName} | Status: ${data.status} | Courses: ${entries.length} | Slots: ${totalSlots} | Days off: ${daysOffOf(entries).join(', ')}`
+    );
   }
   console.log('Advising schedules seeded successfully.');
 }
@@ -161,15 +238,25 @@ async function seed() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
-    // Delete only advising schedules
-    await StudentSchedule.deleteMany({ studentType: 'advising' });
+    // Re-runnable: clear this term's schedules and the groups this seed creates
+    await StudentSchedule.deleteMany({ term: TERM });
+    const normalStudents = await User.find({ role: 'student', studentType: 'normal' }, 'major currentSemester');
+    for (const s of normalStudents) {
+      await StandardGroup.deleteMany({
+        term: TERM,
+        major: s.major,
+        semester: s.currentSemester,
+        studyGroup: { $in: GROUP_LETTERS.map((l) => `${s.currentSemester}-${l}`) },
+      });
+    }
 
+    await seedStandardGroups();
     await seedAdvisingSchedules();
 
     console.log('Schedules seeding complete.');
   } catch (err) {
     console.error(err);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
   }

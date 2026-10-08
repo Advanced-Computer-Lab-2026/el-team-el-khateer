@@ -1,6 +1,7 @@
 // Owner: M9 | Requirements 31-34, 49: view, download and print student schedules
 const PDFDocument = require('pdfkit');
 const StudentSchedule = require('../models/StudentSchedule');
+const StandardGroup = require('../models/StandardGroup');
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
 
@@ -21,7 +22,7 @@ async function loadSchedule(studentId) {
   const schedule = await StudentSchedule.findOne({ student: studentId })
     .sort({ createdAt: -1 })
     .populate('entries.course', 'code name creditHours')
-    // TODO: Populate 'group' once StandardGroup model is merged
+    .populate('group', 'studyGroup')
     .lean();
 
   return schedule || null;
@@ -134,6 +135,8 @@ function scheduleResponse(student, schedule) {
     },
     term: schedule.term,
     studentType: schedule.studentType,
+    // Normal students' study group, e.g. '1-A'
+    group: schedule.group?.studyGroup || null,
     // Only advising schedules show a status (normal schedules are always processed)
     status: isAdvising ? schedule.status : null,
     statusLabel: isAdvising ? STATUS_LABELS[schedule.status] : null,
@@ -144,7 +147,7 @@ function scheduleResponse(student, schedule) {
 
 // ---------- Swappable group schedules ----------
 
-// Sorted course ids of a schedule, joined so two schedules can be compared as strings
+// Sorted course ids of a schedule or group, joined so two can be compared as strings
 function courseKey(schedule) {
   return (schedule.entries || [])
     .map((e) => String(e.course?._id || e.course))
@@ -152,38 +155,11 @@ function courseKey(schedule) {
     .join(',');
 }
 
-// One schedule per standard group in this term, for normal students of the given major + semester.
-// TODO: Read groups from the StandardGroup model once it is merged. Until then, a group's schedule
-// is taken from a processed schedule of a student in that group, and the group number from the
-// student's studyGroup.
-async function loadGroupSchedules({ term, major, semester }) {
-  const students = await User.find(
-    { role: 'student', studentType: 'normal', major, currentSemester: semester },
-    'studyGroup'
-  ).lean();
-  const studyGroupOf = new Map(students.map((s) => [String(s._id), s.studyGroup]));
-
-  const schedules = await StudentSchedule.find({
-    student: { $in: students.map((s) => s._id) },
-    studentType: 'normal',
-    status: 'processed',
-    term,
-    group: { $ne: null },
-  })
+// The published standard groups of a major + semester in a term, with their timetables
+function loadGroupSchedules({ term, major, semester }) {
+  return StandardGroup.find({ term, major, semester, status: 'published' })
     .populate('entries.course', 'code name creditHours')
     .lean();
-
-  const groups = new Map();
-  for (const schedule of schedules) {
-    const groupId = String(schedule.group);
-    if (groups.has(groupId)) continue;
-    groups.set(groupId, {
-      groupId,
-      groupNumber: studyGroupOf.get(String(schedule.student)) || null,
-      schedule,
-    });
-  }
-  return [...groups.values()];
 }
 
 // Groups a normal student could swap to: same term, major and semester, a different group,
@@ -202,12 +178,18 @@ async function getSwappableGroups(viewer) {
     semester: viewer.currentSemester,
   });
 
+  const myGroupId = String(schedule.group?._id || schedule.group);
   const eligible = groups
-    .filter((g) => g.groupId !== String(schedule.group) && courseKey(g.schedule) === myCourses)
-    .map((g) => ({ groupId: g.groupId, groupNumber: g.groupNumber, days: buildWeek(g.schedule) }))
+    .filter((g) => String(g._id) !== myGroupId && courseKey(g) === myCourses)
+    .map((g) => ({ groupId: g._id, groupNumber: g.studyGroup, days: buildWeek(g) }))
     .sort((a, b) => String(a.groupNumber).localeCompare(String(b.groupNumber), undefined, { numeric: true }));
 
-  return { term: schedule.term, timeSlots: TIME_SLOTS, groups: eligible };
+  return {
+    term: schedule.term,
+    myGroup: schedule.group?.studyGroup || null,
+    timeSlots: TIME_SLOTS,
+    groups: eligible,
+  };
 }
 
 // ---------- Registered courses ----------
@@ -273,6 +255,7 @@ function drawSchedulePdf(doc, data) {
   const info = [
     `${student.fullName}${student.studentId ? ` (${student.studentId})` : ''}`,
     student.major && `${student.major}${student.currentSemester ? `, Semester ${student.currentSemester}` : ''}`,
+    data.group && `Group ${data.group}`,
     `Term: ${data.term}`,
     data.statusLabel && `Status: ${data.statusLabel}`,
   ].filter(Boolean);

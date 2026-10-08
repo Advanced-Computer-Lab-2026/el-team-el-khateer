@@ -1,6 +1,8 @@
 // Owner: M6 - requirements 16 (create an academic term) and 17 (update it).
 const Term = require('../models/Term');
 const { HttpError } = require('../middleware/errorHandler');
+const { getCurrentTerm } = require('../services/termService');
+const { isDeadlinePassed } = require('../services/termDeadlines');
 
 const FIELDS = [
   'academicYear', 'season', 'termStart', 'termEnd',
@@ -28,6 +30,22 @@ exports.listTerms = async (req, res, next) => {
   try {
     const terms = await Term.find().sort({ termStart: -1 });
     res.json(terms);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/terms/current   (any logged-in user)
+// The current term plus whether each deadline has passed, so pages can hide blocked actions.
+exports.getCurrent = async (req, res, next) => {
+  try {
+    const term = await getCurrentTerm();
+    if (!term) throw new HttpError(404, 'There is no current academic term');
+    res.json({
+      ...term.toJSON(),
+      advisingDeadlinePassed: isDeadlinePassed(term, 'advising'),
+      swapDeadlinePassed: isDeadlinePassed(term, 'swap'),
+    });
   } catch (err) {
     next(err);
   }

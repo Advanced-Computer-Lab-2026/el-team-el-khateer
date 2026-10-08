@@ -13,7 +13,21 @@ export const navItems = [
   { label: 'Preferences', path: '/preferences', roles: ['student'], page: 'Preferences' },
   { label: 'Wallet', path: '/wallet', roles: ['student'], page: 'Wallet' },
   { label: 'Academic history', path: '/academic-history', roles: ['student', 'advisor', 'coordinator'], page: 'AcademicHistory' },
+{
+  label: 'Transcript',
+  path: '/transcript',
+  roles: ['student'],
+  page: 'Transcript',
+},
 
+{
+    label: 'Users',
+    path: '/users',
+    roles: ['administrator'],
+    page: 'Users',
+  },
+
+  
   { label: 'Students', path: '/students', roles: ['coordinator', 'administrator'], page: 'Students' },
   { label: 'Advising students', path: '/advising-students', roles: ['advisor'], page: 'AdvisingStudents' },
   { label: 'Student details', path: '/students/:id', roles: ['advisor', 'coordinator', 'administrator'], page: 'StudentDetails', hidden: true },

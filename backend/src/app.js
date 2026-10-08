@@ -25,7 +25,8 @@ app.use('/api/templates', require('./routes/templates.routes'));          // M8 
 app.use('/api/preferences', require('./routes/preferences.routes'));      // M8 (reqs 57, 58)
 app.use('/api/wallet', require('./routes/wallet.routes'));                // M8 (req 89)
 app.use('/api/schedule', require('./routes/schedule.routes'));            // M9 (reqs 31-34, 49)
-app.use('/api/history', require('./routes/history.routes'));              // M10 (reqs 54-56, 61)
+app.use('/api/history', require('./routes/history.routes')); 
+app.use('/api/transcript', require('./routes/transcript.routes'));         // M10 (req 55)           // M10 (reqs 54-56, 61)
 app.use('/api/password', passwordRoutes);
 app.use(notFound);
 app.use(errorHandler);

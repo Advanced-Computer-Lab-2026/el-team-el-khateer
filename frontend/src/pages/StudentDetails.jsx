@@ -1,6 +1,151 @@
-import Placeholder from '../components/Placeholder';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api } from '../api/client';
 
-// Owner: M5 - requirements 9, 53. Replace the placeholder with your page.
 export default function StudentDetails() {
-  return <Placeholder title="StudentDetails" owner="M5" reqs="9, 53" />;
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadStudent() {
+      try {
+        setLoading(true);
+
+        const data = await api.get(
+          `/advising-students/${encodeURIComponent(id)}`
+        );
+
+        if (cancelled) return;
+
+        setStudent(data);
+        setError('');
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadStudent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <p>Loading student details...</p>;
+  }
+
+  if (error) {
+    return (
+      <div>
+        <h1>Student Details</h1>
+        <p role="alert">{error}</p>
+        <button type="button" onClick={() => navigate('/advising-students')}>
+          Back to Advising Students
+        </button>
+      </div>
+    );
+  }
+
+  if (!student) {
+    return <p>Student not found.</p>;
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => navigate('/advising-students')}
+        style={{ marginBottom: '1rem' }}
+      >
+        ← Back to Advising Students
+      </button>
+
+      <h1>Student Details</h1>
+
+      <h2>{student.fullName}</h2>
+
+      <p>
+        <strong>Student ID:</strong> {student.studentId}
+      </p>
+
+      <p>
+        <strong>GUC Email:</strong> {student.email}
+      </p>
+
+      <p>
+        <strong>Student Type:</strong> {student.studentType}
+      </p>
+
+      <p>
+        <strong>Faculty:</strong> {student.faculty || '—'}
+      </p>
+
+      <p>
+        <strong>Major:</strong> {student.major || '—'}
+      </p>
+
+      <p>
+        <strong>Current Semester:</strong> {student.currentSemester || '—'}
+      </p>
+
+      <p>
+        <strong>Study Group:</strong> {student.studyGroup || '—'}
+      </p>
+
+      <p>
+        <strong>GPA:</strong> {student.gpa ?? '—'}
+      </p>
+
+      <p>
+        <strong>Academic Standing:</strong> {student.academicStanding || '—'}
+      </p>
+
+      <p>
+        <strong>Probation Count:</strong> {student.probationCount ?? 0}
+      </p>
+
+      <p>
+        <strong>Consecutive Probation Semesters:</strong>{' '}
+        {student.consecutiveProbationSemesters ?? 0}
+      </p>
+
+      <p>
+        <strong>Assigned Advisor:</strong>{' '}
+        {student.advisor ? student.advisor.fullName : '—'}
+      </p>
+
+      <p>
+        <strong>Advisor Email:</strong>{' '}
+        {student.advisor ? student.advisor.email : '—'}
+      </p>
+
+      <p>
+        <strong>Workflow Status:</strong> {student.workflowStatus}
+      </p>
+
+      <p>
+        <strong>Blocking Step:</strong> {student.blockingStep}
+      </p>
+
+      <p>
+        <strong>Last Update:</strong>{' '}
+        {student.lastUpdate
+          ? new Date(student.lastUpdate).toLocaleString()
+          : '—'}
+      </p>
+    </div>
+  );
 }

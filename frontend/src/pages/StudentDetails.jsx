@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import AccountStatusButton from '../components/AccountStatusButton';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -146,6 +147,13 @@ export default function StudentDetails() {
           ? new Date(student.lastUpdate).toLocaleString()
           : '—'}
       </p>
+
+      <AccountStatusButton
+        student={student}
+        onChanged={(updated) =>
+          setStudent((s) => ({ ...s, isActive: updated.isActive }))
+        }
+      />
     </div>
   );
 }

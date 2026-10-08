@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import AccountStatusButton from '../components/AccountStatusButton';
 import AdvisorSelect from '../components/AdvisorSelect';
+import PreferencesPanel from '../components/PreferencesPanel';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -150,9 +151,12 @@ export default function StudentDetails() {
       </p>
 
       <AccountStatusButton
-        student={student}
+        user={student}
         onChanged={(updated) =>
-          setStudent((s) => ({ ...s, isActive: updated.isActive }))
+          setStudent((s) => ({
+            ...s,
+            isActive: updated.isActive,
+          }))
         }
       />
 
@@ -160,6 +164,8 @@ export default function StudentDetails() {
         student={student}
         onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
       />
+      <PreferencesPanel studentId={student._id} />
     </div>
   );
+
 }

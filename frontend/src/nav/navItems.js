@@ -19,6 +19,15 @@ export const navItems = [
   roles: ['student'],
   page: 'Transcript',
 },
+
+{
+    label: 'Users',
+    path: '/users',
+    roles: ['administrator'],
+    page: 'Users',
+  },
+
+  
   { label: 'Students', path: '/students', roles: ['coordinator', 'administrator'], page: 'Students' },
   { label: 'Advising students', path: '/advising-students', roles: ['advisor'], page: 'AdvisingStudents' },
   { label: 'Student details', path: '/students/:id', roles: ['advisor', 'coordinator', 'administrator'], page: 'StudentDetails', hidden: true },

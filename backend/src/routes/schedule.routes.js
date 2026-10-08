@@ -9,7 +9,7 @@ const {
   downloadSchedule,
   printSchedule,
   getRegisteredCourses,
-} = require('../controllers/schedule.controller');
+} = require('../controllers/scheduleController');
 
 // Owner: M9   |   Requirements: 31, 32, 33, 34, 49
 // Add your endpoints here. Do NOT edit app.js - this file is already mounted.

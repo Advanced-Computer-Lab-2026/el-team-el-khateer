@@ -1,12 +1,14 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
-const { getWorkflowStatus, getBlockingStep } = require('../services/workflowStatus');
+const { getWorkflowStatus, getBlockingStep, getLastUpdate } = require('../services/workflowStatus');
+const { loadWorkflowFacts } = require('../services/workflowFacts');
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// GET / - list students; supports search (req 7) and filters (req 8) via query params
+// GET / - list students with workflow status, blocking step and last update (req 6);
+// supports search (req 7) and filters (req 8) via query params
 async function listStudents(req, res, next) {
   try {
     const {
@@ -40,13 +42,17 @@ async function listStudents(req, res, next) {
       .sort({ studentId: 1 })
       .lean();
 
+    // One query for every listed student's schedule, not one query per row
+    const factsById = await loadWorkflowFacts(students.map((s) => s._id));
+
     let data = students.map((s) => {
-      const status = getWorkflowStatus(s);
+      const facts = factsById.get(String(s._id)) || {};
+      const status = getWorkflowStatus(s, facts);
       return {
         ...s,
         workflowStatus: status,
         blockingStep: getBlockingStep(status),
-        lastUpdate: s.updatedAt,
+        lastUpdate: getLastUpdate(s, facts),
       };
     });
 

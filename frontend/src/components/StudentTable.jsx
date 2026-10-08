@@ -33,10 +33,18 @@ export default function StudentTable({ students = [], columns = DEFAULT_COLUMNS,
         <tbody>
           {students.map((s) => (
             <tr
-              key={s._id}
-              onClick={onSelect ? () => onSelect(s) : undefined}
-              style={onSelect ? { cursor: 'pointer' } : undefined}
-            >
+  key={s._id}
+  onClick={onSelect ? () => onSelect(s) : undefined}
+  onKeyDown={
+    onSelect
+      ? (e) => {
+          if (e.key === 'Enter') onSelect(s);
+        }
+      : undefined
+  }
+  tabIndex={onSelect ? 0 : undefined}
+  style={onSelect ? { cursor: 'pointer' } : undefined}
+>
               {columns.map((c) => (
                 <td key={c.key}>{c.render ? c.render(s) : s[c.key] ?? '—'}</td>
               ))}

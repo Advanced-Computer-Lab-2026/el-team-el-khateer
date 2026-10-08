@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import StudentTable from '../components/StudentTable';
 import StudentFilters, { EMPTY_FILTERS } from '../components/StudentFilters';
 
-// Owner: M4 - requirements 6, 7, 8.
+// Owner: M4 - requirements 6, 7, 8, 9.
 export default function Students() {
+  const navigate = useNavigate();
   const [students, setStudents] = useState([]);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [options, setOptions] = useState({ advisors: [], semesters: [], blockingSteps: [] });
@@ -43,7 +45,7 @@ export default function Students() {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, 300); // small delay so typing in search doesn't fire a request per keystroke
+    }, 300);
 
     return () => {
       cancelled = true;
@@ -64,7 +66,9 @@ export default function Students() {
       />
       {loading && <p>Loading students...</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && <StudentTable students={students} />}
+      {!loading && !error && (
+        <StudentTable students={students} onSelect={(s) => navigate(`/students/${s._id}`)} />
+      )}
     </div>
   );
 }

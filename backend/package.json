@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "seed": "node src/seed/seedUsers.js",
     "seed:wallet": "node src/seed/seedWallet.js",
-    "seed:courses": "node src/seed/seedCourses.js"
+    "seed:courses": "node src/seed/seedCourses.js",
+    "seed:preferences": "node src/seed/seedPreferences.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

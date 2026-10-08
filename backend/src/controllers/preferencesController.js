@@ -1,6 +1,7 @@
 const SchedulingPreference = require('../models/SchedulingPreference');
 const { HttpError } = require('../middleware/errorHandler');
-
+const mongoose = require('mongoose');
+const User = require('../models/User');
 const { DAYS, CATEGORIES } = SchedulingPreference;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -91,6 +92,41 @@ exports.saveMyPreferences = async (req, res, next) => {
     );
 
     res.json({ preferences });
+  } catch (err) {
+    next(err);
+  }
+};
+// GET /api/preferences/student/:studentId  (req 58 - advisor or coordinator)
+exports.getStudentPreferences = async (req, res, next) => {
+  try {
+    const { studentId } = req.params;
+    if (!mongoose.isValidObjectId(studentId)) {
+      throw new HttpError(400, 'Invalid student id');
+    }
+
+    const student = await User.findById(studentId);
+    if (!student || student.role !== 'student' || student.studentType !== 'advising') {
+      throw new HttpError(404, 'Advising student not found');
+    }
+
+    // An advisor can only see their own advisees. A coordinator can see any advising student.
+    if (req.user.role === 'advisor' && String(student.advisor) !== String(req.user._id)) {
+      throw new HttpError(403, 'You can only view preferences of your own advisees');
+    }
+
+    const preferences = await SchedulingPreference.findOne({ student: student._id });
+
+    // No preferences is a normal case: the student still gets a schedule.
+    res.json({
+      student: {
+        id: student._id,
+        fullName: student.fullName,
+        studentId: student.studentId,
+        major: student.major,
+        currentSemester: student.currentSemester,
+      },
+      preferences: preferences || null,
+    });
   } catch (err) {
     next(err);
   }

@@ -7,6 +7,7 @@ const { historyAccess } = require('../middleware/historyAccess');
 const {
   getAcademicHistory,
   downloadTranscriptPdf,
+  getMandatoryCourseCandidates,
 } = require('../controllers/history.controller');
 
 // Owner: M10 | Academic History
@@ -17,6 +18,15 @@ router.get(
   authorize('student', 'advisor', 'coordinator'),
   historyAccess,
   downloadTranscriptPdf
+);
+
+// Req 61: only advisors and coordinators see mandatory-course candidates.
+router.get(
+  '/:studentId/mandatory-candidates',
+  protect,
+  authorize('advisor', 'coordinator'),
+  historyAccess,
+  getMandatoryCourseCandidates
 );
 
 router.get(

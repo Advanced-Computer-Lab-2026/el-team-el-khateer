@@ -5,6 +5,7 @@ const {
   getPassedRecords,
   getRemainingCourses,
 } = require('../services/remainingCourses');
+const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 
 async function getAcademicHistory(req, res, next) {
   try {
@@ -147,7 +148,35 @@ async function downloadTranscriptPdf(req, res, next) {
     next(err);
   }
 }
+// Owner: M10 - Requirement 61 - failed and unattended courses as mandatory-course candidates.
+async function getMandatoryCourseCandidates(req, res, next) {
+  try {
+    // Student lookup and access rules are handled by middleware/historyAccess.js
+    const student = req.student;
+
+    const records = await AcademicRecord.find({ student: student._id })
+      .populate('course', 'code name')
+      .populate('term', 'academicYear season')
+      .lean();
+
+    const candidates = await getMandatoryCandidates(student, records);
+
+    res.json({
+      student: {
+        fullName: student.fullName,
+        studentId: student.studentId,
+        major: student.major,
+        currentSemester: student.currentSemester,
+      },
+      ...candidates,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getAcademicHistory,
   downloadTranscriptPdf,
+  getMandatoryCourseCandidates,
 };

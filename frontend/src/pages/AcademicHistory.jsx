@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import MandatoryCandidates from '../components/MandatoryCandidates';
 
 export default function AcademicHistory() {
   const { user } = useAuth();
@@ -217,6 +218,9 @@ export default function AcademicHistory() {
           </table>
         )}
       </section>
+
+      {/* Mandatory-Course Candidates (advisors and coordinators only) */}
+      {!isStudent && <MandatoryCandidates studentId={student.studentId} />}
 
       {/* Remaining Courses */}
       <section>

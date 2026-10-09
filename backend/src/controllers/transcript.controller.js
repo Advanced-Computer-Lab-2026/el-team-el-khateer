@@ -1,10 +1,8 @@
 // Owner: M10 - Requirement 55 - Transcript
-const User = require('../models/User');
 const AcademicRecord = require('../models/AcademicRecord');
 
 async function getTranscript(req, res, next) {
   try {
-    const { studentId } = req.params;
     const { academicYear } = req.query;
 
     if (!academicYear) {
@@ -13,27 +11,8 @@ async function getTranscript(req, res, next) {
       });
     }
 
-    // Find the requested student using their GUC student ID.
-    const student = await User.findOne({
-      studentId,
-      role: 'student',
-    }).select('fullName email studentId major');
-
-    if (!student) {
-      return res.status(404).json({
-        message: 'Student not found',
-      });
-    }
-
-    // Students can only view their own transcript.
-    if (
-      req.user.role === 'student' &&
-      req.user._id.toString() !== student._id.toString()
-    ) {
-      return res.status(403).json({
-        message: 'You can only view your own transcript',
-      });
-    }
+    // Student lookup and access rules are handled by middleware/historyAccess.js
+    const student = req.student;
 
     // Get the student's academic records for the selected academic year.
     const records = await AcademicRecord.find({

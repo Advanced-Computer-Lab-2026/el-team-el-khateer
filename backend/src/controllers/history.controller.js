@@ -1,5 +1,4 @@
 
-const User = require('../models/User');
 const AcademicRecord = require('../models/AcademicRecord');
 const { generateTranscriptPdf } = require('../services/transcriptPdf');
 const {
@@ -9,43 +8,8 @@ const {
 
 async function getAcademicHistory(req, res, next) {
   try {
-    const { studentId } = req.params;
-
-// Find the requested student using their actual GUC student ID
-const student = await User.findOne({
-  studentId,
-  role: 'student',
-})
-      .select(
-        'fullName email studentId major gpa currentSemester advisor studentType'
-      )
-      .populate('advisor', 'fullName email');
-
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
-    }
-
-    // Authorization:
-    // A student can only view their own history.
-    if (
-      req.user.role === 'student' &&
-      req.user._id.toString() !== student._id.toString()
-    ) {
-      return res.status(403).json({
-        message: 'You can only view your own academic history',
-      });
-    }
-
-    // An advisor can only view students assigned to them.
-    if (
-      req.user.role === 'advisor' &&
-      (!student.advisor ||
-        student.advisor._id.toString() !== req.user._id.toString())
-    ) {
-      return res.status(403).json({
-        message: 'You can only view academic history for your assigned students',
-      });
-    }
+    // Student lookup and access rules are handled by middleware/historyAccess.js
+    const student = req.student;
 
     // Get all academic records for this student.
     const records = await AcademicRecord.find({
@@ -114,7 +78,6 @@ const student = await User.findOne({
 }
 async function downloadTranscriptPdf(req, res, next) {
   try {
-    const { studentId } = req.params;
     const { academicYear } = req.query;
 
     if (!academicYear) {
@@ -123,39 +86,7 @@ async function downloadTranscriptPdf(req, res, next) {
       });
     }
 
-    const student = await User.findOne({
-      studentId,
-      role: 'student',
-    })
-      .select(
-        'fullName email studentId major gpa currentSemester advisor studentType'
-      )
-      .populate('advisor', 'fullName email');
-
-    if (!student) {
-      return res.status(404).json({
-        message: 'Student not found',
-      });
-    }
-
-    if (
-      req.user.role === 'student' &&
-      req.user._id.toString() !== student._id.toString()
-    ) {
-      return res.status(403).json({
-        message: 'You can only download your own transcript',
-      });
-    }
-
-    if (
-      req.user.role === 'advisor' &&
-      (!student.advisor ||
-        student.advisor._id.toString() !== req.user._id.toString())
-    ) {
-      return res.status(403).json({
-        message: 'You can only download transcripts for your assigned students',
-      });
-    }
+    const student = req.student;
 
     const records = await AcademicRecord.find({
       student: student._id,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import AccountStatusButton from '../components/AccountStatusButton';
 import AdvisorSelect from '../components/AdvisorSelect';
 import PreferencesPanel from '../components/PreferencesPanel';
@@ -8,6 +9,13 @@ import PreferencesPanel from '../components/PreferencesPanel';
 export default function StudentDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Advisors come from the Advising Students list; coordinators and administrators from Students
+  const back =
+    user?.role === 'advisor'
+      ? { path: '/advising-students', label: 'Back to Advising Students' }
+      : { path: '/students', label: 'Back to Students' };
 
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,8 +63,8 @@ export default function StudentDetails() {
       <div>
         <h1>Student Details</h1>
         <p role="alert">{error}</p>
-        <button type="button" onClick={() => navigate('/advising-students')}>
-          Back to Advising Students
+        <button type="button" onClick={() => navigate(back.path)}>
+          {back.label}
         </button>
       </div>
     );
@@ -70,10 +78,10 @@ export default function StudentDetails() {
     <div>
       <button
         type="button"
-        onClick={() => navigate('/advising-students')}
+        onClick={() => navigate(back.path)}
         style={{ marginBottom: '1rem' }}
       >
-        ← Back to Advising Students
+        ← {back.label}
       </button>
 
       <h1>Student Details</h1>

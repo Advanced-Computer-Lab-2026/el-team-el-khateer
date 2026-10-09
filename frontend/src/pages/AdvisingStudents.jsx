@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
-import StudentTable from '../components/StudentTable';
+import StudentTable, { DEFAULT_COLUMNS } from '../components/StudentTable';
+import StudentSchedulePopup from '../components/schedule/StudentSchedulePopup';
+import { withViewScheduleButton } from '../components/schedule/ViewScheduleButton';
 
 const EMPTY_FILTERS = {
   search: '',
@@ -35,6 +37,10 @@ export default function AdvisingStudents() {
   const [advisors, setAdvisors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [scheduleStudent, setScheduleStudent] = useState(null);
+
+  // A "View schedule" button next to each name opens that student's schedule popup
+  const columns = withViewScheduleButton(DEFAULT_COLUMNS, setScheduleStudent);
 
   useEffect(() => {
     let cancelled = false;
@@ -191,9 +197,15 @@ export default function AdvisingStudents() {
       {!loading && !error && (
         <StudentTable
           students={students}
+          columns={columns}
           onSelect={handleSelect}
         />
       )}
+
+      <StudentSchedulePopup
+        student={scheduleStudent}
+        onClose={() => setScheduleStudent(null)}
+      />
     </div>
   );
 }

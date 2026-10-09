@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import AccountStatusButton from '../components/AccountStatusButton';
 import AdvisorSelect from '../components/AdvisorSelect';
 import PreferencesPanel from '../components/PreferencesPanel';
+import MandatoryCandidates from '../components/MandatoryCandidates';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -173,6 +174,7 @@ export default function StudentDetails() {
         onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
       />
       <PreferencesPanel studentId={student._id} />
+      <MandatoryCandidates studentId={student._id} />
     </div>
   );
 

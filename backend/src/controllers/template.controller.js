@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const StandardGroup = require('../models/StandardGroup');
 const Offering = require('../models/Offering');
 const Term = require('../models/Term'); // CHECK: file name in backend/src/models
+const StudentSchedule = require('../models/StudentSchedule');
 const { HttpError } = require('../middleware/errorHandler');
 
 const MAJORS = ['CS', 'DMET'];
@@ -200,6 +201,17 @@ exports.updateTemplate = async (req, res, next) => {
     const status = body.status !== undefined ? body.status : template.status;
     if (!['draft', 'published'].includes(status)) {
       throw new HttpError(400, 'Status must be draft or published');
+    }
+    const changingCourses = body.entries !== undefined;
+    const unpublishing = template.status === 'published' && status === 'draft';
+    if (changingCourses || unpublishing) {
+      const assigned = await StudentSchedule.countDocuments({ group: template._id });
+      if (assigned > 0) {
+        throw new HttpError(
+          409,
+          'Students are assigned to this template. Reassign them before changing its courses or unpublishing it.'
+        );
+      }
     }
 
     // Re-check against the offerings when the courses change, or when publishing.

@@ -181,11 +181,17 @@ export default function AcademicHistory() {
         {remainingCourses.length === 0 ? (
           <p>No remaining courses.</p>
         ) : (
+          <>
+          <p>
+            <strong>Remaining Hours:</strong> {history.remainingHours} ({remainingCourses.length} courses)
+          </p>
           <table>
             <thead>
               <tr>
+                <th>Semester</th>
                 <th>Course</th>
                 <th>Name</th>
+                <th>Type</th>
                 <th>Credit Hours</th>
                 <th>Prerequisites</th>
                 <th>Offering Seasons</th>
@@ -195,8 +201,10 @@ export default function AcademicHistory() {
             <tbody>
               {remainingCourses.map((course) => (
                 <tr key={course._id}>
+                  <td>{course.recommendedSemester ?? 'N/A'}</td>
                   <td>{course.code}</td>
                   <td>{course.name}</td>
+                  <td>{course.type}</td>
                   <td>{course.creditHours}</td>
 
                   <td>
@@ -216,6 +224,7 @@ export default function AcademicHistory() {
               ))}
             </tbody>
           </table>
+          </>
         )}
       </section>
     </div>

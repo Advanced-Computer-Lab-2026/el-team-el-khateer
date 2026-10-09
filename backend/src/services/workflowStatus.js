@@ -1,14 +1,18 @@
-// Pure functions: student data (+ optional workflow facts) in, status out.
-// `facts` will be filled from other members' models once they merge:
-//   latestSwapRequest: { status: 'Open'|'Completed'|'Withdrawn'|'Expired' }
-//   schedule: { state: 'draft'|'ready_for_review'|'processed'|'reopened' }
+// Pure functions: student data + workflow facts in, status / blocking step / last update out.
+//
+// `facts` is built by services/workflowFacts.js from real data:
+//   schedule:     { state: 'draft' | 'ready_for_review' | 'processed', updatedAt }   (StudentSchedule.status)
+//   lastActionAt: Date of the latest workflow action
+//
+// Facts with NO data source yet (no model exists), already supported here so they work once added:
+//   latestSwapRequest: { status: 'Open' | 'Completed' | 'Withdrawn' | 'Expired' }
 //   pendingChangeRequests: number
-//   extraHours: { decision: 'pending'|'approved'|'rejected',
-//                 settlement: 'awaiting_payment_choice'|'paid'|'deferred' }
+//   extraHours: { decision: 'pending'|'approved'|'rejected', settlement: 'awaiting_payment_choice'|'paid'|'deferred' }
 //   readyToProcess: boolean
-//   lastActionAt: Date
+//   (the 'reopened' schedule state is also not in the StudentSchedule enum yet)
 
 const BLOCKING_STEPS = {
+  'Schedule Not Assigned': 'Coordinator must assign the student to a standard schedule group',
   'Schedule Assigned': 'None',
   'Swap Request Open': 'Waiting for an eligible student to complete the swap',
   'Swap Completed': 'None',
@@ -32,7 +36,7 @@ function getNormalStatus(facts) {
     case 'Completed': return 'Swap Completed';
     case 'Withdrawn': return 'Swap Withdrawn';
     case 'Expired': return 'Swap Expired';
-    default: return 'Schedule Assigned';
+    default: return facts.schedule ? 'Schedule Assigned' : 'Schedule Not Assigned';
   }
 }
 
@@ -55,7 +59,12 @@ function getAdvisingStatus(facts) {
   return 'Ready for Student Review';
 }
 
-function getWorkflowStatus(student, facts = {}) {
+// `facts` omitted (undefined) = the caller has not loaded workflow data, so keep the old placeholder
+// behaviour. Pass `{}` for "loaded, but this student has no workflow data".
+function getWorkflowStatus(student, facts) {
+  if (facts === undefined) {
+    return student.studentType === 'normal' ? 'Schedule Assigned' : 'Not Started';
+  }
   return student.studentType === 'normal' ? getNormalStatus(facts) : getAdvisingStatus(facts);
 }
 
@@ -63,4 +72,9 @@ function getBlockingStep(status) {
   return BLOCKING_STEPS[status] || 'None';
 }
 
-module.exports = { getWorkflowStatus, getBlockingStep };
+// Time of the latest workflow action; falls back to the account's last update.
+function getLastUpdate(student, facts) {
+  return (facts && facts.lastActionAt) || student.updatedAt;
+}
+
+module.exports = { getWorkflowStatus, getBlockingStep, getLastUpdate };

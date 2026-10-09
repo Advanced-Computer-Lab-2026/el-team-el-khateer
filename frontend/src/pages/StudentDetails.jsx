@@ -174,7 +174,7 @@ export default function StudentDetails() {
         onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
       />
       <PreferencesPanel studentId={student._id} />
-      <MandatoryCandidates studentId={student._id} />
+      <MandatoryCandidates studentId={student.studentId} />
     </div>
   );
 

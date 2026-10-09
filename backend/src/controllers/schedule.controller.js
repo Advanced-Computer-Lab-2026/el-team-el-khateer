@@ -53,13 +53,13 @@ function canView(viewer, schedule) {
     return false;
   }
 
-  if (role === 'advisor' || role === 'coordinator') {
-    // Advisors/Coordinators see advising schedules regardless of status
+  if (role === 'advisor') {
+    // Advisors see advising schedules regardless of status
     return studentType === 'advising';
   }
 
-  if (role === 'administrator') {
-    // Admins see everything
+  if (role === 'coordinator' || role === 'administrator') {
+    // Coordinators and admins see every schedule, normal or advising, regardless of status
     return true;
   }
 

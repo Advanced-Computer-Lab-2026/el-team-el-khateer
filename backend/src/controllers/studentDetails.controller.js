@@ -8,11 +8,13 @@ async function getStudentDetails(req, res, next) {
   try {
     const { studentId } = req.params;
 
-    const student = await User.findOne({
-      studentId,
-      role: 'student',
-      studentType: 'advising',
-    })
+    // Advisors only open advising students; coordinators and administrators open any student
+    const query = { studentId, role: 'student' };
+    if (req.user.role === 'advisor') {
+      query.studentType = 'advising';
+    }
+
+    const student = await User.findOne(query)
       .select(
         'fullName email studentId studentType faculty major currentSemester studyGroup gpa academicStanding probationCount consecutiveProbationSemesters advisor isActive updatedAt'
       )
@@ -21,7 +23,7 @@ async function getStudentDetails(req, res, next) {
 
     if (!student) {
       return res.status(404).json({
-        message: 'Advising student not found',
+        message: 'Student not found',
       });
     }
 

@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function AcademicHistory() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  // Advising students always see their own history.
+  // Advisors and coordinators choose any advising student by GUC ID (?studentId=64-10001).
+  const isStudent = user?.role === 'student';
+  const studentId = isStudent ? user?.studentId : searchParams.get('studentId');
+
+  const [searchInput, setSearchInput] = useState(studentId || '');
   const [history, setHistory] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function loadHistory() {
-      if (!user?.studentId) {
-        setError('No student ID found for the logged-in user.');
-        setLoading(false);
+      setHistory(null);
+      setError('');
+
+      if (!studentId) {
+        if (isStudent) setError('No student ID found for the logged-in user.');
         return;
       }
 
+      setLoading(true);
       try {
-        const data = await api.get(`/history/${user.studentId}`);
+        const data = await api.get(`/history/${encodeURIComponent(studentId)}`);
         setHistory(data);
       } catch (err) {
         setError(err.message);
@@ -28,12 +39,33 @@ export default function AcademicHistory() {
     }
 
     loadHistory();
-  }, [user]);
+  }, [studentId, isStudent]);
+
+  function handleSearch(e) {
+    e.preventDefault();
+    const value = searchInput.trim();
+    setSearchParams(value ? { studentId: value } : {});
+  }
+
+  const studentSearch = !isStudent && (
+    <form onSubmit={handleSearch}>
+      <label>
+        Student ID{' '}
+        <input
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="e.g. 64-10001"
+        />
+      </label>{' '}
+      <button type="submit">View history</button>
+    </form>
+  );
 
   if (loading) {
     return (
       <div>
         <h1>Academic History</h1>
+        {studentSearch}
         <p>Loading academic history...</p>
       </div>
     );
@@ -43,6 +75,7 @@ export default function AcademicHistory() {
     return (
       <div>
         <h1>Academic History</h1>
+        {studentSearch}
         <p>{error}</p>
       </div>
     );
@@ -52,7 +85,12 @@ export default function AcademicHistory() {
     return (
       <div>
         <h1>Academic History</h1>
-        <p>No academic history found.</p>
+        {studentSearch}
+        <p>
+          {isStudent
+            ? 'No academic history found.'
+            : "Enter an advising student's ID to view their academic history."}
+        </p>
       </div>
     );
   }
@@ -64,9 +102,15 @@ export default function AcademicHistory() {
       <div className="topbar">
         <div>
           <h1>Academic History</h1>
-          <p>View your academic progress and remaining courses.</p>
+          <p>
+            {isStudent
+              ? 'View your academic progress and remaining courses.'
+              : `Academic progress and remaining courses for ${student.fullName}.`}
+          </p>
         </div>
       </div>
+
+      {studentSearch}
 
       {/* Student Information */}
       <section>

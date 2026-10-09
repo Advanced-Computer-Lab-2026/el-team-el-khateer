@@ -1,5 +1,5 @@
 // Owner: M3 (Jolie) | Requirement 4: view my profile information applicable to my role
-const { getWorkflowStatus } = require('../services/workflowStatus'); // M4's workflow status service
+const { getStudentWorkflow } = require('../services/workflowFacts'); // M4: same status as the Students list
 
 // GET /api/profile  (any logged-in role)
 // Always returns the profile of the logged-in user only (req.user, set by the protect middleware).
@@ -27,9 +27,10 @@ async function getMyProfile(req, res, next) {
       profile.advisor = user.advisor
         ? { fullName: user.advisor.fullName, email: user.advisor.email }
         : null;
-      // System-calculated status, computed the same way as the Students list (M4)
-      // TODO: pass real workflow facts here too once schedule/swap/extra-hours models are merged.
-      profile.scheduleStatus = getWorkflowStatus(user);
+      // System-calculated status, the same calculation as the Students list (M4)
+      const { workflowStatus } = await getStudentWorkflow(user);
+      // Req 31: drafts are hidden from the student, so a draft shows as "Not Started" here
+      profile.scheduleStatus = workflowStatus === 'Draft' ? 'Not Started' : workflowStatus;
     }
 
     res.json(profile);

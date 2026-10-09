@@ -122,7 +122,7 @@ export default function Students() {
         <StudentTable
           students={students}
           columns={columns}
-          onSelect={(s) => navigate(`/students/${s._id}`)}
+          onSelect={(s) => navigate(`/students/${encodeURIComponent(s.studentId)}`)}
         />
       )}
 

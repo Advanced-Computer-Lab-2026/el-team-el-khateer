@@ -1,8 +1,8 @@
 // backend/seed/seedNotifications.js
 require('dotenv').config();
 const mongoose = require('mongoose');
-const User = require('../src/models/User'); // Adjust relative path if needed
-const { notify, notifyRole, ROLES } = require('../src/services/notificationService');
+const User = require('../models/User'); // Adjust relative path if needed
+const { notify, notifyRole, ROLES } = require('../services/notificationService');
 
 async function seedNotifications() {
   try {

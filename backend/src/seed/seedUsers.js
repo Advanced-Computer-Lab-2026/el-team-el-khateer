@@ -27,15 +27,15 @@ async function seed() {
   // 10 advising students. GUC scale: GPA 3.70 or above = probation.
   const advisingData = [
     ['Omar Hassan', 3.9, 3, 'CS', true],
-    ['Sara Mostafa', 1.4, 4, 'DMET', true],
+    ['Sara Mostafa', 1.4, 3, 'DMET', true],
     ['Youssef Adel', 3.75, 5, 'CS', true],
     ['Nour Khaled', 2.1, 5, 'DMET', true],
-    ['Mariam Samir', 1.9, 6, 'CS', true],
-    ['Ahmed Tarek', 2.6, 6, 'DMET', true],
+    ['Mariam Samir', 1.9, 5, 'CS', true],
+    ['Ahmed Tarek', 2.6, 7, 'DMET', true],
     ['Hana Ibrahim', 3.8, 7, 'CS', true],
-    ['Karim Fathy', 1.2, 8, 'CS', true],
+    ['Karim Fathy', 1.2, 7, 'CS', true],
     ['Laila Magdy', 2.3, 9, 'DMET', true],
-    ['Ziad Nabil', 2.8, 10, 'CS', false], // inactive account, for req 10 testing
+    ['Ziad Nabil', 2.8, 9, 'CS', false], // inactive account, for req 10 testing
   ];
   const advising = advisingData.map(([fullName, gpa, sem, major, active], i) => ({
     fullName,
@@ -55,7 +55,7 @@ async function seed() {
 
   // A few normal students so the lists show both types.
   const normal = [
-    ['Dina Ashraf', 'CS', 1], ['Mostafa Reda', 'CS', 2], ['Salma Wael', 'DMET', 3], ['Tamer Sherif', 'DMET', 4],
+    ['Dina Ashraf', 'CS', 1], ['Mostafa Reda', 'CS', 3], ['Salma Wael', 'DMET', 3], ['Tamer Sherif', 'DMET', 5],
   ].map(([fullName, major, sem], i) => ({
     fullName,
     email: `${fullName.toLowerCase().replace(/ /g, '.')}@student.guc.edu.eg`,

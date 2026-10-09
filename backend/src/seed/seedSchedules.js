@@ -22,7 +22,13 @@ const StandardGroup = require('../models/StandardGroup');
 const TERM_NAME = 'Winter 2026-2027';
 const GROUP_LETTERS = ['A', 'B', 'C'];
 
-const { DAYS, TIME_SLOTS } = StudentSchedule;
+const { DAYS } = StudentSchedule;
+
+/**
+ * "Winter 2026-2027" style name of a Term document.
+ */
+const termLabel = (term) =>
+  `${term.season} ${term.academicYear}`;
 
 /**
  * Small seeded random generator.
@@ -104,11 +110,11 @@ function clashes(a, b) {
 /**
  * Returns all course offerings for the selected term.
  */
-async function getOfferingsForCourses(courses, termId) {
+async function getOfferingsForCourses(courses, term) {
   const courseIds = courses.map((course) => course._id);
 
   const offerings = await Offering.find({
-    term: termId,
+    term: term._id,
     course: { $in: courseIds },
   });
 
@@ -121,7 +127,7 @@ async function getOfferingsForCourses(courses, termId) {
   for (const course of courses) {
     if (!byCourse.has(String(course._id))) {
       throw new Error(
-        `No offering found for course ${course.code} in ${TERM_NAME}`
+        `No offering found for course ${course.code} in ${termLabel(term)}`
       );
     }
   }
@@ -158,12 +164,12 @@ async function getOfferingsForCourses(courses, termId) {
  *   ]
  * }
  */
-async function buildTimetable(courses, major, semester, termId, key) {
+async function buildTimetable(courses, major, semester, term, key) {
   const rand = seededRandom(key);
 
   const offeringsByCourse = await getOfferingsForCourses(
     courses,
-    termId
+    term
   );
 
   /*
@@ -199,11 +205,11 @@ async function buildTimetable(courses, major, semester, termId, key) {
    *
    * Do not remove days before solving the timetable.
    *
-   * Forcing 1-2 days off can make a perfectly valid timetable
-   * impossible.
+   * Forcing a specific day off can make a perfectly valid
+   * timetable impossible.
    *
-   * We use all available days while solving and calculate the
-   * actual days off after the timetable is complete.
+   * We use all available days while solving, and only require
+   * that at least one of them stays free (see usesLastFreeDay).
    */
   const offDays = [];
 
@@ -215,11 +221,17 @@ async function buildTimetable(courses, major, semester, termId, key) {
    * A -> 1
    * B -> 2
    * C -> 3
+   *
+   * seedOfferings.js gives group g the groupNumbers g, g + 3, g + 6, ...
+   * of each slot type, and those slots never clash within a cohort.
    */
   const groupLetter = key.split('-').at(-1);
 
   const preferredGroupNumber =
     GROUP_LETTERS.indexOf(groupLetter) + 1;
+
+  const groupOf = (slot) =>
+    ((slot.groupNumber - 1) % GROUP_LETTERS.length) + 1;
 
   /*
    * StandardGroup entries.
@@ -245,7 +257,7 @@ async function buildTimetable(courses, major, semester, termId, key) {
      */
     if (!offering) {
       throw new Error(
-        `Offering missing for course ${course.code} in ${TERM_NAME}`
+        `Offering missing for course ${course.code} in ${termLabel(term)}`
       );
     }
 
@@ -302,10 +314,10 @@ async function buildTimetable(courses, major, semester, termId, key) {
      */
     return shuffled.sort((a, b) => {
       const aPreferred =
-        a.groupNumber === preferredGroupNumber;
+        groupOf(a) === preferredGroupNumber;
 
       const bPreferred =
-        b.groupNumber === preferredGroupNumber;
+        groupOf(b) === preferredGroupNumber;
 
       if (aPreferred && !bPreferred) {
         return -1;
@@ -372,6 +384,21 @@ async function buildTimetable(courses, major, semester, termId, key) {
   }
 
   /**
+   * Returns true if choosing the slot would leave no day off.
+   * Every schedule must keep at least one day (besides Friday)
+   * free.
+   */
+  function usesLastFreeDay(slot) {
+    const usedDays = new Set(
+      selectedPositions.map((selected) => selected.day)
+    );
+
+    usedDays.add(slot.day);
+
+    return usedDays.size >= DAYS.length;
+  }
+
+  /**
    * Backtracking timetable builder.
    */
   function assignClass(index) {
@@ -391,10 +418,10 @@ async function buildTimetable(courses, major, semester, termId, key) {
     );
 
     /*
-     * Only try slots that don't clash.
+     * Only try slots that don't clash and keep a day off.
      */
     const available = candidates.filter(
-      (slot) => !hasClash(slot)
+      (slot) => !hasClash(slot) && !usesLastFreeDay(slot)
     );
 
     /*
@@ -453,7 +480,7 @@ async function buildTimetable(courses, major, semester, termId, key) {
       .join(', ');
 
     throw new Error(
-      `Could not build a clash-free timetable for ` +
+      `Could not build a clash-free timetable with a day off for ` +
         `${major} semester ${semester}. ` +
         `Classes: ${classDescription}`
     );
@@ -552,9 +579,17 @@ function semesterCourses(
 }
 
 /**
- * Seeds StandardGroups and normal students.
+ * Seeds StandardGroups for every major + semester, and the
+ * schedules of normal students.
+ *
+ * Odd semesters are grouped in the Winter term and even
+ * semesters in the Spring term, because that is where their
+ * courses are offered.
+ *
+ * Normal students only get schedules in the current (Winter)
+ * term, so they must be in odd semesters.
  */
-async function seedStandardGroups(termId) {
+async function seedStandardGroups(winterTerm, springTerm) {
   console.log(
     'Seeding standard groups and normal student schedules...'
   );
@@ -564,32 +599,53 @@ async function seedStandardGroups(termId) {
     studentType: 'normal',
   }).sort({ studentId: 1 });
 
+  const evenStudents = students.filter(
+    (s) => s.currentSemester % 2 === 0
+  );
+
+  if (evenStudents.length) {
+    throw new Error(
+      `Normal students must be in odd semesters for ${TERM_NAME}: ` +
+        evenStudents
+          .map((s) => `${s.fullName} (semester ${s.currentSemester})`)
+          .join(', ')
+    );
+  }
+
+  const allCourses = await Course.find({});
+
   const combos = [
-    ...new Map(
-      students.map((student) => [
-        `${student.major}-${student.currentSemester}`,
-        student,
-      ])
-    ).values(),
-  ].map((student) => ({
-    major: student.major,
-    semester: student.currentSemester,
-  }));
+    ...new Set(
+      allCourses.flatMap((course) =>
+        course.majors.map(
+          (m) => `${m.major}-${m.recommendedSemester}`
+        )
+      )
+    ),
+  ]
+    .map((combo) => {
+      const [major, semester] = combo.split('-');
+      return { major, semester: Number(semester) };
+    })
+    .sort(
+      (a, b) =>
+        a.semester - b.semester ||
+        a.major.localeCompare(b.major)
+    );
 
   for (const {
     major,
     semester,
   } of combos) {
+    const term =
+      semester % 2 === 1 ? winterTerm : springTerm;
+
+    const termName = termLabel(term);
+
     const courses = await semesterCourses(
       major,
       semester
     );
-
-    if (!courses.length) {
-      throw new Error(
-        `No courses found for ${major} semester ${semester}`
-      );
-    }
 
     const groups = [];
 
@@ -604,29 +660,13 @@ async function seedStandardGroups(termId) {
           courses,
           major,
           semester,
-          termId,
-          `${TERM_NAME}-${major}-${studyGroup}`
+          term,
+          `${termName}-${major}-${studyGroup}`
         );
-
-      /*
-       * Safety check before inserting.
-       *
-       * Every StandardGroup entry must have an offering.
-       */
-      for (
-        const entry of timetable.standardEntries
-      ) {
-        if (!entry.offering) {
-          throw new Error(
-            `Missing offering for course ${entry.course} ` +
-              `in StandardGroup ${studyGroup}`
-          );
-        }
-      }
 
       const group =
         await StandardGroup.create({
-          term: termId,
+          term: term._id,
           major,
           semester,
           studyGroup,
@@ -642,12 +682,19 @@ async function seedStandardGroups(termId) {
       });
 
       console.log(
-        `Group: ${major} ${studyGroup} | ` +
+        `Group: ${termName} | ${major} ${studyGroup} | ` +
           `Courses: ${courses.length} | ` +
           `Days off: ${daysOffOf(
             timetable.studentEntries
           ).join(', ') || 'None'}`
       );
+    }
+
+    /*
+     * Only Winter (odd-semester) groups get students.
+     */
+    if (term !== winterTerm) {
+      continue;
     }
 
     /*
@@ -679,7 +726,7 @@ async function seedStandardGroups(termId) {
 
       console.log(
         `Student: ${student.fullName} | ` +
-          `Group: ${major} ${group.document.studyGroup} | ` +
+          `Group: ${termName} | ${major} ${group.document.studyGroup} | ` +
           `Status: processed`
       );
     }
@@ -689,7 +736,7 @@ async function seedStandardGroups(termId) {
 /**
  * Seeds advising students' schedules.
  */
-async function seedAdvisingSchedules(termId) {
+async function seedAdvisingSchedules(term) {
   console.log(
     'Seeding advising schedules...'
   );
@@ -755,96 +802,62 @@ async function seedAdvisingSchedules(termId) {
 
     const numCourses = isDraft ? 3 : 5;
 
-    let courseCodes = [];
-
     /*
-     * 1. Current semester courses.
+     * Only courses offered this term can go on the
+     * schedule, so a student in an even semester takes
+     * odd-semester courses (catch-up or ahead) instead.
      */
-    const currentSemCourses =
+    const termCourses = (
       await Course.find({
-        majors: {
-          $elemMatch: {
-            recommendedSemester:
-              user.currentSemester,
-            major: user.major,
-          },
-        },
-      });
-
-    courseCodes =
-      currentSemCourses
-        .map((course) => course.code)
-        .slice(0, numCourses - 1);
+        offeringSeasons: term.season,
+        'majors.major': user.major,
+      })
+    ).map((course) => ({
+      course,
+      semester: course.majors.find(
+        (m) => m.major === user.major
+      ).recommendedSemester,
+    }));
 
     /*
-     * 2. Add other courses if needed.
+     * 1. Main courses: closest to the student's
+     *    semester (never more than one ahead),
+     *    core before electives.
      */
-    if (
-      courseCodes.length <
-      numCourses - 1
-    ) {
-      const otherCourses =
-        await Course.find({
-          majors: {
-            $elemMatch: {
-              major: user.major,
-            },
-          },
-        }).limit(
-          numCourses -
-            1 -
-            courseCodes.length
-        );
-
-      courseCodes.push(
-        ...otherCourses.map(
-          (course) => course.code
-        )
-      );
-    }
+    const main = termCourses
+      .filter(
+        ({ semester }) =>
+          semester <= user.currentSemester + 1
+      )
+      .sort(
+        (a, b) =>
+          Math.abs(a.semester - user.currentSemester) -
+            Math.abs(b.semester - user.currentSemester) ||
+          a.semester - b.semester ||
+          (a.course.type === 'elective') -
+            (b.course.type === 'elective') ||
+          a.course.code.localeCompare(b.course.code)
+      )
+      .slice(0, numCourses - 1);
 
     /*
-     * 3. Add one retake from a previous semester.
+     * 2. One retake from an earlier semester than
+     *    any main course.
      */
-    const prevCourses =
-      await Course.find({
-        majors: {
-          $elemMatch: {
-            recommendedSemester: {
-              $lt: user.currentSemester,
-            },
-            major: user.major,
-          },
-        },
-      });
+    const earliestMain = Math.min(
+      ...main.map(({ semester }) => semester)
+    );
 
-    if (prevCourses.length > 0) {
-      courseCodes.push(
-        prevCourses[0].code
-      );
-    }
+    const retake = termCourses
+      .filter(({ semester }) => semester < earliestMain)
+      .sort(
+        (a, b) =>
+          a.semester - b.semester ||
+          a.course.code.localeCompare(b.course.code)
+      )[0];
 
-    /*
-     * Remove duplicates.
-     */
-    courseCodes = [
-      ...new Set(courseCodes),
-    ];
-
-    const courses = [];
-
-    for (const code of courseCodes) {
-      const course =
-        await Course.findOne({ code });
-
-      if (!course) {
-        throw new Error(
-          `Course not found for code: ${code}`
-        );
-      }
-
-      courses.push(course);
-    }
+    const courses = [...main, ...(retake ? [retake] : [])]
+      .map(({ course }) => course);
 
     /*
      * Use actual offerings for the advising
@@ -855,7 +868,7 @@ async function seedAdvisingSchedules(termId) {
         courses,
         user.major,
         user.currentSemester,
-        termId,
+        term,
         `${TERM_NAME}-${data.id}`
       );
 
@@ -947,26 +960,33 @@ async function seed() {
     );
 
     /*
-     * Find the actual Term document.
+     * Find the actual Term documents.
      *
-     * Your Term model stores:
-     * academicYear = "2026-2027"
-     * season = "Winter"
+     * Student schedules live in Winter 2026-2027.
+     * Even-semester StandardGroups live in the next
+     * term, Spring 2026-2027, where their courses run.
      */
-    const term = await Term.findOne({
-      academicYear: '2026-2027',
-      season: 'Winter',
-    });
+    const findTerm = async (season) => {
+      const found = await Term.findOne({
+        academicYear: '2026-2027',
+        season,
+      });
 
-    if (!term) {
-      throw new Error(
-        'Term not found: Winter 2026-2027'
+      if (!found) {
+        throw new Error(
+          `Term not found: ${season} 2026-2027`
+        );
+      }
+
+      console.log(
+        `Using term: ${termLabel(found)} (${found._id})`
       );
-    }
 
-    console.log(
-      `Using term: Winter ${term.academicYear} (${term._id})`
-    );
+      return found;
+    };
+
+    const winterTerm = await findTerm('Winter');
+    const springTerm = await findTerm('Spring');
 
     /*
      * Re-runnable:
@@ -984,15 +1004,16 @@ async function seed() {
      * not the string TERM_NAME.
      */
     await StandardGroup.deleteMany({
-      term: term._id,
+      term: { $in: [winterTerm._id, springTerm._id] },
     });
 
     await seedStandardGroups(
-      term._id
+      winterTerm,
+      springTerm
     );
 
     await seedAdvisingSchedules(
-      term._id
+      winterTerm
     );
 
     console.log(

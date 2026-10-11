@@ -26,11 +26,7 @@ async function api(path, options = {}) {
 
 // CHECK: adjust to the fields in M6's Term model (see GET /api/terms)
 function termName(t) {
-  if (!t) return '';
-  if (t.name) return t.name;
-  const season = t.season || t.semester || '';
-  const year = t.academicYear || t.year || '';
-  return `${season} ${year}`.trim() || t._id;
+  return t ? `${t.season} ${t.academicYear}` : '';
 }
 
 function slotLabel(s) {

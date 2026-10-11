@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
+import { api } from '../api/client';
 
 // Owner: M8 | Requirement 58 - advisor/coordinator views an advising student's preferences
 // Usage: <PreferencesPanel studentId={student._id} />
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
 const LABELS = {
   desiredDaysOff: 'Desired days off',
   preferredDays: 'Preferred days',
@@ -12,11 +11,6 @@ const LABELS = {
   avoidedTimeRanges: 'Avoided time ranges',
   preferredGroups: 'Preferred groups',
 };
-
-function getToken() {
-  // CHECK: use the same key your login code saves the token under
-  return localStorage.getItem('token');
-}
 
 function formatValue(key, prefs) {
   const value = prefs[key];
@@ -31,30 +25,34 @@ export default function PreferencesPanel({ studentId }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!studentId) return;
+    if (!studentId) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
     async function load() {
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`${API_URL}/api/preferences/student/${studentId}`, {
-          headers: { Authorization: `Bearer ${getToken()}` },
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message || 'Could not load preferences');
-        setData(json);
+        const json = await api.get(`/preferences/student/${encodeURIComponent(studentId)}`);
+        if (!cancelled) setData(json);
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message || 'Could not load preferences');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [studentId]);
 
+  if (!studentId) return <p>No student selected.</p>;
   if (loading) return <p>Loading preferences...</p>;
-  if (error) return <p style={{ color: 'crimson' }}>{error}</p>;
+  if (error) return <p role="alert">{error}</p>;
 
-  const prefs = data.preferences;
+  const prefs = data && data.preferences;
 
   return (
     <div style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20, marginTop: 16 }}>
@@ -62,33 +60,34 @@ export default function PreferencesPanel({ studentId }) {
 
       {!prefs ? (
         <p>
-          This student has not submitted any scheduling preferences yet. A schedule can still
-          be created without them.
+          This student has not submitted any scheduling preferences. A schedule can still be
+          created without them.
         </p>
       ) : (
         <>
-          <p style={{ color: '#555' }}>
-            Last updated: {new Date(prefs.updatedAt).toLocaleString('en-GB')}
-          </p>
+          <p>Last updated: {new Date(prefs.updatedAt).toLocaleString('en-GB')}</p>
 
-          <h3>Priority order (top = most important)</h3>
+          <h3>Priority order (1 = most important)</h3>
           <ol>
-            {(prefs.priorityOrder?.length ? prefs.priorityOrder : Object.keys(LABELS)).map((key) => (
+            {(prefs.priorityOrder && prefs.priorityOrder.length
+              ? prefs.priorityOrder
+              : Object.keys(LABELS)
+            ).map((key) => (
               <li key={key} style={{ marginBottom: 4 }}>
                 <strong>{LABELS[key]}:</strong> {formatValue(key, prefs)}
               </li>
             ))}
           </ol>
 
-          <h3>Note</h3>
+          <h3>Note from the student</h3>
           <p>{prefs.note ? prefs.note : 'No note.'}</p>
-
-          <p style={{ color: '#777', fontSize: 14 }}>
-            Preferences are not guaranteed and cannot override course requirements,
-            prerequisites, capacity, clashes or credit-hour limits.
-          </p>
         </>
       )}
+
+      <p style={{ fontSize: 14, marginBottom: 0 }}>
+        Preferences can be satisfied when feasible, but all academic and scheduling rules
+        (prerequisites, capacity, clashes, credit-hour limits) must still be followed.
+      </p>
     </div>
   );
 }

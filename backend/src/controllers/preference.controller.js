@@ -1,15 +1,22 @@
 const mongoose = require('mongoose');
 const SchedulingPreference = require('../models/SchedulingPreference');
 const User = require('../models/User');
+const Term = require('../models/Term');
+const { assertBeforeDeadline } = require('../services/termDeadlines'); // M6's deadline guard
 const { HttpError } = require('../middleware/errorHandler');
 
 const { DAYS, CATEGORIES } = SchedulingPreference;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// Optional advising deadline, e.g. ADVISING_DEADLINE=2026-11-15T23:59:00 in .env.
-// If it is not set, there is no deadline check.
-function getDeadline() {
-  return process.env.ADVISING_DEADLINE ? new Date(process.env.ADVISING_DEADLINE) : null;
+// The term the advising deadline applies to: the one running today,
+// otherwise the next upcoming one, otherwise the most recent one.
+async function getCurrentTerm() {
+  const now = new Date();
+  return (
+    (await Term.findOne({ termStart: { $lte: now }, termEnd: { $gte: now } })) ||
+    (await Term.findOne({ termStart: { $gt: now } }).sort({ termStart: 1 })) ||
+    (await Term.findOne().sort({ termStart: -1 }))
+  );
 }
 
 function cleanDays(value, field) {
@@ -47,19 +54,19 @@ function cleanPriority(value) {
 exports.getMyPreferences = async (req, res, next) => {
   try {
     const preferences = await SchedulingPreference.findOne({ student: req.user._id });
-    res.json({ preferences: preferences || null, deadline: getDeadline() });
+    const term = await getCurrentTerm();
+    res.json({ preferences: preferences || null, deadline: term ? term.advisingDeadline : null });
   } catch (err) {
     next(err);
   }
 };
 
-// PUT /api/preferences/me  (req 57 - submit the first time, update afterwards)
+// PUT /api/preferences/me  (req 57 - submit the first time, update afterwards, before the advising deadline)
 exports.saveMyPreferences = async (req, res, next) => {
   try {
-    const deadline = getDeadline();
-    if (deadline && new Date() > deadline) {
-      throw new HttpError(403, 'The advising deadline has passed');
-    }
+    const term = await getCurrentTerm();
+    if (!term) throw new HttpError(404, 'No academic term has been set up yet');
+    await assertBeforeDeadline(term._id, 'advising');
 
     const body = req.body || {};
     const preferredDays = cleanDays(body.preferredDays, 'preferredDays');
@@ -102,18 +109,14 @@ exports.saveMyPreferences = async (req, res, next) => {
 exports.getStudentPreferences = async (req, res, next) => {
   try {
     const { studentId } = req.params;
-    if (!mongoose.isValidObjectId(studentId)) {
-      throw new HttpError(400, 'Invalid student id');
-    }
 
-    const student = await User.findById(studentId);
+    // Accept the database _id or the student number like 64-10001.
+    const student = mongoose.isValidObjectId(studentId)
+      ? await User.findById(studentId)
+      : await User.findOne({ studentId });
+
     if (!student || student.role !== 'student' || student.studentType !== 'advising') {
       throw new HttpError(404, 'Advising student not found');
-    }
-
-    // An advisor can only see their own advisees. A coordinator can see any advising student.
-    if (req.user.role === 'advisor' && String(student.advisor) !== String(req.user._id)) {
-      throw new HttpError(403, 'You can only view preferences of your own advisees');
     }
 
     const preferences = await SchedulingPreference.findOne({ student: student._id });

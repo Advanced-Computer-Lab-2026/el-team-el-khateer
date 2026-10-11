@@ -12,10 +12,7 @@ const MAJORS = ['CS', 'DMET'];
 // CHECK against backend/src/models/Term.js and adjust the field names to match.
 function termLabel(term) {
   if (!term) throw new HttpError(404, 'Term not found');
-  if (term.name) return term.name;
-  const season = term.season || term.semester || '';
-  const year = term.academicYear || term.year || '';
-  return `${season} ${year}`.trim() || String(term._id);
+  return `${term.season} ${term.academicYear}`;
 }
 
 // Reads the group's template and checks it can be used right now.

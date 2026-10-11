@@ -33,7 +33,7 @@ This project was built as a team coursework project for CSEN 703 — Advanced Co
 
 ## Build Status
 
-The Sprint 1 requirements listed under [Features](#features) are implemented and merged into the `develop` branch. Sprint 2 and Sprint 3 requirements are not part of this build.
+The Sprint 1 requirements listed under [Features](#features) are implemented and merged into the `main` branch, which always holds the final version of the latest finished sprint. Sprint 2 and Sprint 3 requirements are not part of this build.
 
 The issues below are known. If you run into one of them, it is not a mistake in your setup.
 
@@ -467,8 +467,10 @@ Requirements: Node.js, npm, and a local MongoDB instance (MongoDB Compass is use
 ```bash
 git clone https://github.com/Advanced-Computer-Lab-2026/el-team-el-khateer.git
 cd el-team-el-khateer
-git checkout develop
+git checkout main
 ```
+
+Always use the `main` branch to run the project. It holds the final version after each sprint. The `develop` branch is the team's working branch between sprints and may be unfinished or broken.
 
 **Backend**
 
@@ -701,14 +703,16 @@ HUMA 101,Academic Writing,2,huma,ALL,1,Winter|Spring|Summer,
 
 Contributions are welcome. To add a feature or fix a bug:
 
-1. Create a branch from the latest `develop`, named `feature/<short-description>`.
+1. Start from the latest `main` (the final version of the last sprint) and create a branch named `feature/<short-description>`.
 2. Make small commits with descriptive messages and follow the [Code Style](#code-style).
-3. Pull `develop` again before you push, and resolve any conflicts locally.
-4. Open a pull request into `develop` and describe what changed and how you tested it.
+3. Pull the latest changes again before you push, and resolve any conflicts locally.
+4. Open a pull request and describe what changed and how you tested it. The team merges accepted work into `develop` first, and `develop` is merged into `main` at the end of each sprint.
 
 ### Git workflow
 
-- Branches: `main` (stable), `develop` (integration), `feature/*` for each task, plus `chore/seed-all`, `reports` and `ai-chatlogs`.
+- `main` holds the final, working version after each sprint. Anyone who wants to use or review the project clones or pulls `main`. Nobody commits to `main` directly.
+- `develop` is the team's working branch. We use it to integrate new work during and between sprints, and it is merged into `main` once at the end of each sprint.
+- Other branches: `feature/*` for each task, plus `chore/seed-all`, `reports` and `ai-chatlogs`.
 - Each member works on their own feature branch, opens a pull request into `develop`, and pulls `develop` before pushing.
 - Every member keeps at least three commits per sprint, with descriptive messages.
 - AI chat logs for each member are stored on the `ai-chatlogs` branch.

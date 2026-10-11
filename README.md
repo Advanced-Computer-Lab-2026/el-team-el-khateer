@@ -63,7 +63,13 @@ No linter configuration is enforced, so follow the style of the surrounding file
 - **Pure logic:** calculations that several pages share, such as the workflow status and course validation, are pure functions in `services/` and never touch the database.
 - **Notifications:** `notify()` never throws, so a failed notification cannot break the action that triggered it.
 - **Frontend:** React function components, with one file per page in `pages/` and reusable pieces in `components/`.
-- **Naming:** `*.controller.js` and `*.routes.js` for backend files, PascalCase for React components and Mongoose models.
+- **Naming conventions:**
+  - `camelCase` for variables, functions and object fields (`creditHours`, `parseCode`, `getCurrentTerm`).
+  - `PascalCase` for React components and pages (`StudentDetails.jsx`, `TranscriptTable.jsx`) and for Mongoose model files (`AcademicRecord.js`, `User.js`).
+  - Backend files: `name.controller.js` and `name.routes.js` for controllers and routes (`auth.controller.js`, `advisingStudents.routes.js`), `camelCase.js` for services, middleware and seeds (`notificationService.js`, `historyAccess.js`, `seedUsers.js`).
+  - `UPPER_SNAKE_CASE` for constants and notification event keys (`COURSE_TYPES`, `ADVISOR_ADDED`).
+  - `kebab-case` for URL paths (`/forgot-password`, `/unread-count`, `/mandatory-candidates`, `/academic-history`).
+  - Course codes are stored in uppercase with one space (`CSEN 301`).
 
 ---
 
@@ -137,14 +143,14 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 ### Contributions by member
 
-#### M1 (jjanahassan) — Project setup, authentication and coordination
+#### M1 ([jjanahassan](https://github.com/jjanahassan)) — Project setup, authentication and coordination
 
 - Built the project skeleton (backend, frontend, authentication) and pushed it to `develop` for the team to branch from.
 - Split the Sprint 1 requirements evenly across the ten members, with a branch name for each task, shared-branch pairs where two members touch the same area, and a per-member workflow to avoid clashes.
 - Acted as scrum master: kept `develop` in sync, resolved merge conflicts and rejected pushes, and collected the AI chat logs on the `ai-chatlogs` branch.
 - Prepared a test CSV for the course import (Req 128) that matches the importer's columns and allowed values (see [Course CSV Import Format](#course-csv-import-format)).
 
-#### M2 (alighanim20) — OTP password reset, notifications and advisor emails
+#### M2 ([alighanim20](https://github.com/alighanim20)) — OTP password reset, notifications and advisor emails
 
 **Req 2 — Password reset with OTP**
 - User model extended with hidden fields `resetPasswordOtp` and `resetPasswordExpires`.
@@ -161,7 +167,7 @@ No linter configuration is enforced, so follow the style of the surrounding file
 - Two email-only events, `ADVISOR_ADDED` and `ADVISOR_REMOVED`, sent through `emailService.sendEmail` after the advisor is saved, so a failed request never sends an email.
 - Demo script: `node src/seed/seedAdvisorEmails.js [advisor-email]` sends both emails to the seeded advisors and changes no data.
 
-#### M3 (jolie-fouad) — Profile and advisor management
+#### M3 ([jolie-fouad](https://github.com/jolie-fouad)) — Profile and advisor management
 
 - **Req 4 — Profile (all roles):** `GET /api/profile` returns the logged-in user's own information. Students also see student ID, type, major, semester, standing, assigned advisor (advising students only) and schedule status. The status comes from M4's `getStudentWorkflow`, the same calculation as the Students list. A draft schedule appears as "Not Started" to the student.
 - **Req 11 — Add advisor (Coordinator):** enter an advisor's GUC email, confirm the full name shown, and add them (`POST /api/advisors`). Sends the Req 13 "added" email.
@@ -169,7 +175,7 @@ No linter configuration is enforced, so follow the style of the surrounding file
 - **Req 14 — Assign or reassign advisor (Coordinator):** from the Advisors page or the Student Details dropdown (`PUT /api/advisors/assignments/:studentId`). Only the advisor changes, the schedule is untouched. Every change is stored in `AdvisorAssignment` and shown in a History panel. The advisor receives an in-app notification (Req 119).
 - **Req 15 — My advisor (Advising student):** `GET /api/advisors/me` shows the assigned advisor's name and GUC email.
 
-#### M4 (Habibaaomarr) — Students list
+#### M4 ([Habibaaomarr](https://github.com/Habibaaomarr)) — Students list
 
 - **Req 6:** `GET /api/students` (coordinator and administrator only) with the workflow status for each student. Built with the `StudentTable` component and the Students page.
 - **Req 7:** search by student ID, name or email, case-insensitive and partial.
@@ -177,14 +183,14 @@ No linter configuration is enforced, so follow the style of the surrounding file
 - **Req 9:** each row is clickable (with keyboard support) and opens `/students/:id`.
 - **Workflow status:** `workflowStatus.js` is a pure function shared with M3's profile page, fed by `workflowFacts.js`, which reads the `StudentSchedule` data. Schedules for all listed students are loaded in one query instead of one query per row. Workflow status and blocking step are filtered after calculation because they are not stored in the database. A "Schedule Not Assigned" status was added for normal students with no schedule.
 
-#### M5 (yayagamdalelghaya) — Advising students and Student Details
+#### M5 ([yayagamdalelghaya](https://github.com/yayagamdalelghaya)) — Advising students and Student Details
 
 - `GET /api/advising-students` with search by student ID and name and a filter by major. Returns student ID and name, major, current semester, assigned advisor, workflow status and blocking step.
 - Integrated the `MandatoryCandidates` component into the Student Details page, passing `student.studentId` (the university ID the backend queries by).
 - Advisor student selection (`feature/advisor-student-select`).
 - `seed:all` script and orchestration file that runs the seed scripts in sequence in separate Node.js processes (`chore/seed-all`).
 
-#### M6 (Mahmoud-Hameed) — Academic terms and course catalogue
+#### M6 ([Mahmoud-Hameed](https://github.com/Mahmoud-Hameed)) — Academic terms and course catalogue
 
 **Academic terms (Reqs 16, 17)**
 - The administrator creates and updates terms. Each term has an academic year (for example `2026-2027`), a season (Winter, Spring or Summer), term start and end, teaching start and end, an advising deadline and a whole-schedule-swap deadline.
@@ -198,7 +204,7 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 Code samples for these features are under [Code Examples](#code-examples) and the tests under [Tests](#tests).
 
-#### M7 (aly005) — Course offerings and bulk course import
+#### M7 ([aly005](https://github.com/aly005)) — Course offerings and bulk course import
 
 - **Req 22 — Create offerings:** for a specific academic year and term, with instructor assignments, eligible majors and semesters, publication status, and lecture, tutorial and lab slots.
 - **Req 23 — View offerings:** browse by academic term and see details and slots.
@@ -207,7 +213,7 @@ Code samples for these features are under [Code Examples](#code-examples) and th
 - **Req 27 — Publish and unpublish:** controls availability for scheduling, graduation planning and slot-change requests. Unpublishing is blocked when it would invalidate an active or processed schedule.
 - **Req 128 — CSV course import:** validates required columns and every row, reports errors per row, creates new courses and updates existing ones by course code without creating duplicates, and rejects the whole import if any row is invalid so nothing is imported partially. See [Course CSV Import Format](#course-csv-import-format).
 
-#### M8 (janaahmedibrahim15) — Preferences, wallet, templates and assignment
+#### M8 ([janaahmedibrahim15](https://github.com/janaahmedibrahim15)) — Preferences, wallet, templates and assignment
 
 - **Wallet (Req 89):** `WalletTransaction` model, `GET /api/wallet` (advising students only, 401 or 403 otherwise), seed script `npm run seed:wallet`, and `Wallet.jsx` showing the balance and a history table (date, type, related request, amount, balance after).
 - **Preferences (Req 57):** `SchedulingPreference` model, `GET` and `PUT /api/preferences/me`. Validation covers valid days, time ranges, no day both preferred and avoided, and priority order. The page has a priority ranking and a "not guaranteed" notice. The advising deadline check uses M6's `assertBeforeDeadline(termId, 'advising')` with the current term.
@@ -215,7 +221,7 @@ Code samples for these features are under [Code Examples](#code-examples) and th
 - **Templates (Reqs 28, 29):** `StandardGroup` model (term, major, semester, study group, entries of offering plus chosen slot ids, draft or published) and `template.controller.js` with list, get, create, update and an "available offerings" endpoint. Rules: published offerings only, same term, eligible for the major and semester, no time clashes, one template per term, major, semester and study group, and an empty template cannot be published.
 - **Assignment (Req 30):** `groupAssignment.controller.js` assigns several students at once to a published template, reassigns them, and lists assignable students. It creates or updates the `StudentSchedule` as processed, takes and releases seats on each slot's `assignedCount`, and only accepts normal students of the matching major and semester. The page has an "Assign students" tab.
 
-#### M9 (JoannaAprahamian) — Schedules and student services
+#### M9 ([JoannaAprahamian](https://github.com/JoannaAprahamian)) — Schedules and student services
 
 - **Weekly schedule view:** calendar display of courses, lectures, tutorials, labs, locations and days off. Normal students see only their own processed standard schedule. Advising students see a completed draft only after an advisor or coordinator marks it ready for review, and the final schedule once processed. Advisors and coordinators see advising students' drafts and schedules. Administrators have read-only access.
 - **Registered courses and credit hours:** normal and advising students see their registered courses, each course's credit hours and the total.
@@ -224,7 +230,7 @@ Code samples for these features are under [Code Examples](#code-examples) and th
 - **Download and print:** normal and advising students can download or print processed schedules. Advising students cannot print or download drafts that are not processed.
 - **Data:** contributed to the scheduling data models, the preferences feature and the wallet, and prepared processed sample schedules in the seed data.
 
-#### M10 (laraahmeddd) — Academic history and transcript
+#### M10 ([laraahmeddd](https://github.com/laraahmeddd)) — Academic history and transcript
 
 - **Req 54 — Academic history** (`/academic-history`): student info (name, student ID, major, GPA, current semester, completed hours, advisor) and three sections — completed courses with grades, current courses, and remaining courses. Remaining courses are the major's courses not yet passed and not currently taken, each with semester, type, credit hours, prerequisites and offering seasons, plus total remaining hours. Completed hours count passed courses only, and a failed course stays in remaining. Advisors and coordinators search by student ID (`/academic-history?studentId=64-10001`).
 - **Req 55 — Transcript** (`/transcript` for students; at the bottom of Academic history for advisors and coordinators): a year selector listing only attended years, courses grouped by Winter, Spring and Summer, with grade, first makeup, second makeup, final grade and result (Passed, Failed or In progress). Final grade is the second makeup, else the first makeup, else the term grade.
@@ -236,7 +242,141 @@ Code samples for these features are under [Code Examples](#code-examples) and th
 
 ## Code Examples
 
-Short examples of the main building blocks.
+The functions below come from `backend/src/services/courseValidator.js`, which validates courses and powers the CSV import (Req 128) and the course catalogue (Reqs 18–21).
+
+### Functions
+
+**1. `parseCode` — normalise a course code**
+
+```js
+function parseCode(raw) {
+  const match = String(raw).trim().replace(/\s+/g, ' ').match(/^([A-Za-z]{2,6}) ?(\d{3,4})$/);
+  return match ? `${match[1].toUpperCase()} ${match[2]}` : null;
+}
+```
+
+**2. `normalizeHeader` and `splitList` — match loose header names and split multi-value cells**
+
+```js
+const normalizeHeader = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, '');
+const splitList = (text) => String(text).split(/[|;/]/).map((t) => t.trim()).filter(Boolean);
+```
+
+**3. `readCsv` — parse the file, detect the delimiter and map header columns**
+
+```js
+function readCsv(buffer) {
+  const text = buffer.toString('utf8');
+  const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0];
+  const count = (ch) => firstLine.split(ch).length - 1;
+  const delimiter = count(';') > count(',') ? ';' : ',';
+
+  let records;
+  try {
+    records = parse(text, { bom: true, delimiter, skip_empty_lines: true, trim: true, relax_column_count: true, info: true });
+  } catch (err) {
+    throw new HttpError(400, `The file is not a valid CSV (${err.message}).`);
+  }
+  if (records.length === 0) throw new HttpError(400, 'The file is empty.');
+
+  const header = records[0].record;
+  const columnOf = {};
+  header.forEach((cell, i) => {
+    const key = HEADER_LOOKUP[normalizeHeader(cell)];
+    if (!key) return;
+    if (key in columnOf) throw new HttpError(400, `The column "${key}" appears more than once in the header row.`);
+    columnOf[key] = i;
+  });
+
+  const missing = REQUIRED.filter((key) => !(key in columnOf));
+  if (missing.length) throw new HttpError(400, `Missing required column(s): ${missing.join(', ')}.`);
+  if (records.length === 1) throw new HttpError(400, 'The file has a header row but no courses.');
+
+  return records.slice(1).map(({ record, info }) => ({ line: info.lines, cells: record, columnOf, width: header.length }));
+}
+```
+
+**4. `parseRow` — validate one row and build the course (shortened)**
+
+```js
+function parseRow(row) {
+  const get = (key) => (key in row.columnOf ? String(row.cells[row.columnOf[key]] ?? '').trim() : undefined);
+  const errors = [];
+  const rawCode = get('code');
+  const code = parseCode(rawCode);
+  const fail = (message) => errors.push({ row: row.line, code: code || rawCode || '', message });
+
+  if (row.cells.length !== row.width) {
+    fail(`The row has ${row.cells.length} cells but the header has ${row.width}.`);
+    return { errors, code };
+  }
+  if (!rawCode) fail('Course code is required.');
+  else if (!code) fail(`Invalid course code "${rawCode}".`);
+
+  const type = (get('type') || '').toLowerCase();
+  if (!type) fail('Course type is required.');
+  else if (!COURSE_TYPES.includes(type)) fail(`Invalid course type "${get('type')}".`);
+
+  // ... the same pattern validates name, credit hours, majors, recommended
+  // semesters (1-10), offering seasons and prerequisites ...
+
+  if (errors.length) return { errors, code };
+  return { errors, code, course: { code, name, creditHours, type, majors, offeringSeasons: seasons, prerequisiteCodes } };
+}
+```
+
+**5. `validateRows` — validate every row and reject duplicate codes in the file**
+
+```js
+function validateRows(rows) {
+  const courses = [];
+  const errors = [];
+  const fileCodes = new Set();
+  const firstLineOf = new Map();
+
+  rows.forEach((row) => {
+    const parsed = parseRow(row);
+    errors.push(...parsed.errors);
+    if (!parsed.code) return;
+    if (firstLineOf.has(parsed.code)) {
+      errors.push({ row: row.line, code: parsed.code, message: `Duplicate course code: ${parsed.code}.` });
+      return;
+    }
+    firstLineOf.set(parsed.code, row.line);
+    fileCodes.add(parsed.code);
+    if (parsed.course) courses.push(parsed.course);
+  });
+
+  return { courses, errors, fileCodes };
+}
+```
+
+**6. `validateCourse` — reuse the CSV rules when a course is created or edited in the catalogue**
+
+```js
+async function validateCourse(data, _courseId) {
+  const majorString = data.majors
+    ? (Array.isArray(data.majors)
+        ? data.majors.map(m => `${m.major}:${m.recommendedSemester}`).join('|')
+        : data.majors)
+    : '';
+  const seasonString = data.offeringSeasons
+    ? (Array.isArray(data.offeringSeasons) ? data.offeringSeasons.join('|') : data.offeringSeasons)
+    : '';
+
+  const mockRow = {
+    line: 1,
+    width: 8,
+    columnOf: { code: 0, name: 1, creditHours: 2, type: 3, major: 4, recommendedSemester: 5, offeringSeasons: 6, prerequisites: 7 },
+    cells: [data.code, data.name, data.creditHours, data.type, majorString, '', seasonString, data.prerequisites || ''],
+  };
+
+  const { errors } = parseRow(mockRow);
+  return { errors: errors.map(e => e.message), prerequisites: data.prerequisites || [] };
+}
+```
+
+### Usage examples
 
 Request body for `POST /api/terms`:
 
@@ -580,23 +720,45 @@ Contributions are welcome. To add a feature or fix a bug:
 
 Built by Team El Khateer for CSEN 703 — Advanced Computer Lab.
 
-| Member | Area |
-|---|---|
-| M1 (Scrum master) | Project setup, authentication, repository and branch workflow, team coordination |
-| M2 | Password reset by OTP (Req 2), notifications (Req 5), advisor emails (Req 13) |
-| M3 | Profile (Req 4), add and remove advisor (Reqs 11, 12), assign and reassign advisor (Req 14), my advisor (Req 15) |
-| M4 | Students list, search, filters and details link (Reqs 6, 7, 8, 9), workflow status calculation |
-| M5 | Advising students list (`GET /api/advising-students`), Student Details integration, advisor student selection, seed orchestration (`seed:all`) |
-| M6 | Academic terms (Reqs 16, 17), course catalogue (Reqs 18, 19, 20, 21) |
-| M7 | Course offerings (Reqs 22, 23, 25, 26, 27), CSV course import (Req 128) |
-| M8 | Scheduling preferences (Reqs 57, 58), wallet (Req 89), standard templates (Reqs 28, 29), group assignment (Req 30) |
-| M9 | Weekly schedule view, registered courses and credit hours, course details, whole-schedule swap eligibility, schedule download and print, schedule seed data |
-| M10 | Academic history (Req 54), transcript (Req 55), transcript PDF (Req 56), mandatory-course candidates (Req 61) |
+| Member | GitHub | Area |
+|---|---|---|
+| M1 (Scrum master) | [jjanahassan](https://github.com/jjanahassan) | Project setup, authentication, repository and branch workflow, team coordination |
+| M2 | [alighanim20](https://github.com/alighanim20) | Password reset by OTP (Req 2), notifications (Req 5), advisor emails (Req 13) |
+| M3 | [jolie-fouad](https://github.com/jolie-fouad) | Profile (Req 4), add and remove advisor (Reqs 11, 12), assign and reassign advisor (Req 14), my advisor (Req 15) |
+| M4 | [Habibaaomarr](https://github.com/Habibaaomarr) | Students list, search, filters and details link (Reqs 6, 7, 8, 9), workflow status calculation |
+| M5 | [yayagamdalelghaya](https://github.com/yayagamdalelghaya) | Advising students list (`GET /api/advising-students`), Student Details integration, advisor student selection, seed orchestration (`seed:all`) |
+| M6 | [Mahmoud-Hameed](https://github.com/Mahmoud-Hameed) | Academic terms (Reqs 16, 17), course catalogue (Reqs 18, 19, 20, 21) |
+| M7 | [aly005](https://github.com/aly005) | Course offerings (Reqs 22, 23, 25, 26, 27), CSV course import (Req 128) |
+| M8 | [janaahmedibrahim15](https://github.com/janaahmedibrahim15) | Scheduling preferences (Reqs 57, 58), wallet (Req 89), standard templates (Reqs 28, 29), group assignment (Req 30) |
+| M9 | [JoannaAprahamian](https://github.com/JoannaAprahamian) | Weekly schedule view, registered courses and credit hours, course details, whole-schedule swap eligibility, schedule download and print, schedule seed data |
+| M10 | [laraahmeddd](https://github.com/laraahmeddd) | Academic history (Req 54), transcript (Req 55), transcript PDF (Req 56), mandatory-course candidates (Req 61) |
 
-Thanks to the open-source projects this system relies on: Express, React, Mongoose, `csv-parse`, `pdfkit` and `node-cron`.
+**Documentation and tools used for help**
+
+- Express: https://expressjs.com
+- React: https://react.dev
+- Mongoose: https://mongoosejs.com
+- MongoDB: https://www.mongodb.com/docs
+- `csv-parse`: https://csv.js.org/parse/
+- `pdfkit`: https://pdfkit.org
+- `node-cron`: https://github.com/node-cron/node-cron
+- AI assistants were used for debugging and drafting. Each member's chat log is stored on the `ai-chatlogs` branch.
 
 ---
 
 ## License
 
-This project was built as university coursework. No open-source license has been chosen, so all rights remain with the authors unless a `LICENSE` file is added to the repository.
+This project is released under the [MIT License](LICENSE).
+
+The project depends on third-party software that keeps its own license:
+
+| Software | License |
+|---|---|
+| Node.js | MIT |
+| Express.js | MIT |
+| React | MIT |
+| Mongoose | MIT |
+| `csv-parse` | MIT |
+| `pdfkit` | MIT |
+| `node-cron` | ISC |
+| MongoDB Community Server | SSPL 1.0 |

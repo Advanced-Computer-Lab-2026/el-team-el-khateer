@@ -1,6 +1,6 @@
 // Owner: M10 - Requirement 61 - Mandatory-course candidates
 const Course = require('../models/Course');
-const { isFailingGrade } = require('./remainingCourses');
+const { isFailingGrade, getFinalGrade } = require('./remainingCourses');
 
 const seasonOrder = { Winter: 1, Spring: 2, Summer: 3 };
 
@@ -23,7 +23,7 @@ function toCandidate(course, major, reason, lastRecord) {
     offeringSeasons: course.offeringSeasons || [],
     recommendedSemester: majorEntry?.recommendedSemester ?? null,
     reason, // 'failed' | 'unattended'
-    lastGrade: lastRecord?.grade ?? null,
+    lastGrade: lastRecord ? getFinalGrade(lastRecord) : null,
     lastTerm: lastRecord?.term
       ? `${lastRecord.term.season} ${lastRecord.term.academicYear}`
       : null,
@@ -71,7 +71,7 @@ async function getMandatoryCandidates(student, records) {
       .filter((record) => record.status === 'completed')
       .sort(compareRecordsNewestFirst)[0];
 
-    if (latest && isFailingGrade(latest.grade)) {
+    if (latest && isFailingGrade(getFinalGrade(latest))) {
       failed.push(toCandidate(course, student.major, 'failed', latest));
     }
   }

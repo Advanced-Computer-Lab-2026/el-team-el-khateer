@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import MandatoryCandidates from '../components/MandatoryCandidates';
+import TranscriptTable from '../components/TranscriptTable';
 
 export default function AcademicHistory() {
   const { user } = useAuth();
@@ -275,6 +276,9 @@ export default function AcademicHistory() {
           </>
         )}
       </section>
+
+      {/* Transcript by attended academic year + PDF download (reqs 55, 56) */}
+      <TranscriptTable studentId={student.studentId} />
     </div>
   );
 }

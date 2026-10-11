@@ -10,10 +10,15 @@ function isFailingGrade(grade) {
   return !Number.isNaN(numeric) && numeric > 4.0;
 }
 
-// A completed record only counts as passed when its grade is not failing.
+// The grade that counts: second makeup, else first makeup, else the term grade.
+function getFinalGrade(record) {
+  return record.secondMakeupGrade || record.firstMakeupGrade || record.grade;
+}
+
+// A completed record only counts as passed when its final grade is not failing.
 function getPassedRecords(records) {
   return records.filter(
-    (record) => record.status === 'completed' && !isFailingGrade(record.grade)
+    (record) => record.status === 'completed' && !isFailingGrade(getFinalGrade(record))
   );
 }
 
@@ -64,6 +69,7 @@ async function getRemainingCourses(student, records) {
 
 module.exports = {
   isFailingGrade,
+  getFinalGrade,
   getPassedRecords,
   getRemainingCourses,
 };

@@ -1,35 +1,43 @@
-
+// Owner: M10 - Requirements 54, 56, 61 - Academic history
 const AcademicRecord = require('../models/AcademicRecord');
 const { generateTranscriptPdf } = require('../services/transcriptPdf');
+const { buildTranscript } = require('../services/transcript');
 const {
+  getFinalGrade,
   getPassedRecords,
   getRemainingCourses,
 } = require('../services/remainingCourses');
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 
+const seasonOrder = { Winter: 1, Spring: 2, Summer: 3 };
+
+// Oldest term first, then course code.
+function compareByTermThenCode(a, b) {
+  const yearA = a.term?.academicYear || '';
+  const yearB = b.term?.academicYear || '';
+  if (yearA !== yearB) return yearA.localeCompare(yearB);
+  const seasonDiff = (seasonOrder[a.term?.season] || 99) - (seasonOrder[b.term?.season] || 99);
+  if (seasonDiff !== 0) return seasonDiff;
+  return (a.course?.code || '').localeCompare(b.course?.code || '');
+}
+
+// Req 54: completed courses with grades, current courses and remaining courses.
 async function getAcademicHistory(req, res, next) {
   try {
     // Student lookup and access rules are handled by middleware/historyAccess.js
     const student = req.student;
 
-    // Get all academic records for this student.
-    const records = await AcademicRecord.find({
-      student: student._id,
-    })
-      .populate(
-        'course',
-        'code name creditHours prerequisites offeringSeasons type faculty'
-      )
-      .populate('term', 'academicYear season')
-      .sort({ 'term.academicYear': 1, 'term.season': 1 });
+    const records = (
+      await AcademicRecord.find({ student: student._id })
+        .populate('course', 'code name creditHours type')
+        .populate('term', 'academicYear season')
+        .lean()
+    )
+      .filter((record) => record.course)
+      .sort(compareByTermThenCode);
 
-    const completedRecords = records.filter(
-      (record) => record.status === 'completed'
-    );
-
-    const currentRecords = records.filter(
-      (record) => record.status === 'current'
-    );
+    const completedRecords = records.filter((record) => record.status === 'completed');
+    const currentRecords = records.filter((record) => record.status === 'current');
 
     // Remaining = major courses not yet passed and not currently taken (failed ones stay remaining).
     const remainingCourses = await getRemainingCourses(student, records);
@@ -40,9 +48,10 @@ async function getAcademicHistory(req, res, next) {
     );
 
     // Completed credit hours only count passed courses.
-    const completedHours = getPassedRecords(records).reduce((total, record) => {
-      return total + (record.course?.creditHours || 0);
-    }, 0);
+    const completedHours = getPassedRecords(records).reduce(
+      (total, record) => total + (record.course.creditHours || 0),
+      0
+    );
 
     res.json({
       student: {
@@ -62,7 +71,8 @@ async function getAcademicHistory(req, res, next) {
 
       completedCourses: completedRecords.map((record) => ({
         course: record.course,
-        grade: record.grade,
+        // Final grade: the latest result among the term exam and the makeups.
+        grade: getFinalGrade(record),
         term: record.term,
       })),
 
@@ -77,78 +87,18 @@ async function getAcademicHistory(req, res, next) {
     next(err);
   }
 }
+
+// Req 56: the PDF is built from the same data as the transcript shown on screen.
 async function downloadTranscriptPdf(req, res, next) {
   try {
-    const { academicYear } = req.query;
-
-    if (!academicYear) {
-      return res.status(400).json({
-        message: 'academicYear query parameter is required',
-      });
-    }
-
-    const student = req.student;
-
-    const records = await AcademicRecord.find({
-      student: student._id,
-    })
-      .populate(
-        'course',
-        'code name creditHours lectureHours tutorialHours labHours'
-      )
-      .populate('term', 'academicYear season')
-      .lean();
-
-    const yearRecords = records.filter(
-      (record) => record.term?.academicYear === academicYear
-    );
-
-    const seasonOrder = {
-      Winter: 1,
-      Spring: 2,
-      Summer: 3,
-    };
-
-    yearRecords.sort((a, b) => {
-      const aOrder = seasonOrder[a.term?.season] || 99;
-      const bOrder = seasonOrder[b.term?.season] || 99;
-      return aOrder - bOrder;
-    });
-
-    const totalCreditHours = yearRecords.reduce(
-      (total, record) => total + (record.course?.creditHours || 0),
-      0
-    );
-
-    const transcriptData = {
-      student: {
-        fullName: student.fullName,
-        email: student.email,
-        studentId: student.studentId,
-        major: student.major,
-      },
-      academicYear,
-      totalCreditHours,
-      terms: yearRecords.map((record) => ({
-        season: record.term?.season,
-        courses: [
-          {
-            code: record.course?.code,
-            name: record.course?.name,
-            creditHours: record.course?.creditHours,
-            grade: record.grade,
-            status: record.status,
-          },
-        ],
-      })),
-    };
-
-    generateTranscriptPdf(res, transcriptData);
+    const transcript = await buildTranscript(req.student, req.query.academicYear);
+    generateTranscriptPdf(res, transcript);
   } catch (err) {
     next(err);
   }
 }
-// Owner: M10 - Requirement 61 - failed and unattended courses as mandatory-course candidates.
+
+// Req 61: failed and unattended courses as mandatory-course candidates.
 async function getMandatoryCourseCandidates(req, res, next) {
   try {
     // Student lookup and access rules are handled by middleware/historyAccess.js

@@ -1,5 +1,6 @@
 // Owner: M3 (Jolie) | Requirements 11, 12: Coordinator adds/removes advisors using their GUC email
 const User = require('../models/User');
+const AdvisorAssignment = require('../models/AdvisorAssignment');
 const { HttpError } = require('../middleware/errorHandler');
 const { notify } = require('../services/notificationService');
 
@@ -88,6 +89,8 @@ async function addAdvisor(req, res, next) {
 // DELETE /api/advisors/:email  (Coordinator, Req 12)
 // Removes an advisor from the advising system WITHOUT deleting the account,
 // so their previous actions stay in the schedule activity history.
+// Their students become unassigned everywhere in the app until the Coordinator
+// assigns them a new advisor (Req 14). Their advisor history is kept.
 async function removeAdvisor(req, res, next) {
   try {
     const email = normalizeAdvisorEmail(req.params.email);
@@ -100,19 +103,41 @@ async function removeAdvisor(req, res, next) {
     advisor.isInAdvisingSystem = false; // no delete: the user and their history stay
     await advisor.save();
 
+    // The students currently assigned to this advisor
+    const students = await User.find({ role: 'student', advisor: advisor._id }).select('_id');
+    const now = new Date();
+
+    // Close each student's current advisor-history record (kept, not deleted)
+    for (const student of students) {
+      const closed = await AdvisorAssignment.findOneAndUpdate(
+        { student: student._id, endedAt: null },
+        { endedAt: now }
+      );
+      // Seeded students have an advisor but no history yet: record this advisor so it is not lost
+      if (!closed) {
+        await AdvisorAssignment.create({
+          student: student._id,
+          advisor: advisor._id,
+          assignedAt: null, // unknown: assigned before history tracking started
+          endedAt: now,
+        });
+      }
+    }
+
+    // Unassign them: every page reads student.advisor, so they now show "Not assigned" everywhere
+    await User.updateMany({ role: 'student', advisor: advisor._id }, { $unset: { advisor: 1 } });
+
     await notify(advisor._id, 'ADVISOR_REMOVED');
 
-    // Not blocking: just tell the Coordinator if students still need reassigning (Req 14)
-    const assigned = await User.countDocuments({ role: 'student', advisor: advisor._id });
     const note =
-      assigned > 0
-        ? ` Note: ${assigned} student(s) are still assigned to this advisor and should be reassigned.`
+      students.length > 0
+        ? ` ${students.length} student(s) are now unassigned and need a new advisor.`
         : '';
 
     res.json({
       message: `${advisor.fullName} was removed from the advising system.${note}`,
       advisor: advisorSummary(advisor),
-      studentsStillAssigned: assigned,
+      studentsUnassigned: students.length,
     });
   } catch (err) {
     next(err);

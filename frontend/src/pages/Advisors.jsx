@@ -81,7 +81,13 @@ export default function Advisors() {
 
   // Req 12: remove an advisor from the advising system (asks for confirmation first)
   function handleRemove(advisor) {
-    if (!window.confirm(`Remove ${advisor.fullName} from the advising system?`)) return;
+        if (
+      !window.confirm(
+        `Remove ${advisor.fullName} from the advising system? Their assigned students will become unassigned until you choose a new advisor.`
+      )
+    ) {
+      return;
+    }
     runAction(() => api.delete(`/advisors/${encodeURIComponent(advisor.email)}`));
   }
 

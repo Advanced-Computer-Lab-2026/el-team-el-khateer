@@ -353,8 +353,16 @@ function AssignTab({ term, major, semester }) {
           <button type="button" onClick={() => setPicked(students.map((s) => s._id))}>Select all</button>{' '}
           <button type="button" onClick={() => setPicked([])}>Clear</button>{' '}
           <button type="button" onClick={assign} disabled={!groupId || picked.length === 0}>
-            Assign {picked.length} student(s)
+          Assign {picked.length} student(s)
           </button>
+          {!groupId && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>
+              Choose a published group above first.
+            </span>
+          )}
+          {groupId && picked.length === 0 && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>Tick at least one student.</span>
+          )}
         </div>
       </div>
 

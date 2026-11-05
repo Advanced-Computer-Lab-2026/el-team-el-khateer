@@ -2,7 +2,7 @@
 const User = require('../models/User');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const { HttpError } = require('../middleware/errorHandler');
-const { notify } = require('../services/notificationService');
+const { notify } = require('../services/notificationService'); // Req 13 (M2): advisor email
 
 const STAFF_DOMAIN = '@guc.edu.eg';
 
@@ -74,8 +74,9 @@ async function addAdvisor(req, res, next) {
 
     advisor.isInAdvisingSystem = true;
     await advisor.save();
-
-    await notify(advisor._id, 'ADVISOR_ADDED');
+    // Req 13 (M2): emails the advisor "you were added". Not awaited, so the Coordinator's
+    // button answers at once; notify() never throws and logs its own errors.
+    notify(advisor._id, 'ADVISOR_ADDED');
 
     res.json({
       message: `${advisor.fullName} was added to the advising system`,
@@ -127,7 +128,9 @@ async function removeAdvisor(req, res, next) {
     // Unassign them: every page reads student.advisor, so they now show "Not assigned" everywhere
     await User.updateMany({ role: 'student', advisor: advisor._id }, { $unset: { advisor: 1 } });
 
-    await notify(advisor._id, 'ADVISOR_REMOVED');
+    // Req 13 (M2): emails the advisor "you were removed". Not awaited, same as in addAdvisor:
+    // the Coordinator's button answers at once; notify() never throws and logs its own errors.
+    notify(advisor._id, 'ADVISOR_REMOVED');
 
     const note =
       students.length > 0

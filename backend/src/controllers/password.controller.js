@@ -1,134 +1,151 @@
+// Owner: M2 | Requirement 2: reset my password using a one-time password sent to my GUC email
+// Works for every role (student, advisor, coordinator, administrator).
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
-const Otp = require('../models/Otp');
-const { sendEmail } = require('../services/emailService');
+const PasswordResetOtp = require('../models/PasswordResetOtp');
+const emailService = require('../services/emailService');
 const { HttpError } = require('../middleware/errorHandler');
 
-const STUDENT_DOMAIN = '@student.guc.edu.eg';
-const STAFF_DOMAIN = '@guc.edu.eg';
+const OTP_MINUTES = 10; // how long a code stays valid
+const MAX_ATTEMPTS = 5; // wrong guesses before the code is thrown away
+const RESEND_SECONDS = 60; // one new code per minute
+const MIN_PASSWORD_LENGTH = 8; // change this to match the password rule M1 uses at registration
 
-// POST /api/password/request-otp
-exports.requestOtp = async (req, res, next) => {
+// Same answer whether or not the account exists, so nobody can use this form to find out who has an account.
+const SENT_MESSAGE =
+  'If an account exists for this email, a one-time password has been sent to it. You can request a new one after a minute.';
+
+const normalizeEmail = (raw) => String(raw || '').trim().toLowerCase();
+const invalidOtp = () => new HttpError(400, 'The one-time password is invalid or has expired');
+
+// POST /api/password/forgot  body: { email }   (public: the user is logged out)
+// Creates a 6-digit code, stores only its hash, and emails the code to the account.
+async function requestOtp(req, res, next) {
   try {
-    const { email } = req.body;
-    if (!email) throw new HttpError(400, 'Email is required');
+    const email = normalizeEmail(req.body.email);
+    if (!email) throw new HttpError(400, 'Please enter your GUC email');
 
-    const normalized = String(email).trim().toLowerCase();
-    if (!normalized.endsWith(STUDENT_DOMAIN) && !normalized.endsWith(STAFF_DOMAIN)) {
-      throw new HttpError(400, 'Please enter a valid GUC email address');
+    const user = await User.findOne({ email });
+    if (!user || !user.isActive) return res.json({ message: SENT_MESSAGE });
+
+    const existing = await PasswordResetOtp.findOne({ user: user._id });
+    if (existing && Date.now() - existing.sentAt.getTime() < RESEND_SECONDS * 1000) {
+      return res.json({ message: SENT_MESSAGE }); // asked again too soon: keep the code already sent
     }
 
-    const user = await User.findOne({ email: normalized });
-    if (!user) {
-      throw new HttpError(404, 'No account found with this email');
+    const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    await PasswordResetOtp.findOneAndUpdate(
+      { user: user._id },
+      {
+        otpHash: await bcrypt.hash(otp, 10),
+        attempts: 0,
+        sentAt: new Date(),
+        expiresAt: new Date(Date.now() + OTP_MINUTES * 60 * 1000),
+      },
+      { upsert: true, setDefaultsOnInsert: true }
+    );
+
+    try {
+      await emailService.sendEmail({
+        to: user.email,
+        subject: 'Your password reset code',
+        text:
+          `Hello ${user.fullName},\n\n` +
+          `Your one-time password is: ${otp}\n\n` +
+          `It expires in ${OTP_MINUTES} minutes. If you did not ask to reset your password, ignore this email.`,
+      });
+    } catch (err) {
+      console.error('[password] could not send the reset email:', err.message);
+      await PasswordResetOtp.deleteOne({ user: user._id });
+      throw new HttpError(503, 'We could not send the email right now. Please try again in a few minutes.');
     }
 
-    // Req 1.0 & 2.0: Only active accounts can request a password reset
-    if (!user.isActive) {
-      throw new HttpError(403, 'This account is deactivated. Contact the administrator.');
-    }
-
-    // Generate 6-digit random numeric OTP
-    const otpCode = crypto.randomInt(100000, 999999).toString();
-    const otpHash = await bcrypt.hash(otpCode, 10);
-
-    // Delete any previous active OTPs for this user
-    await Otp.deleteMany({ email: normalized });
-
-    // Store new OTP
-    await Otp.create({
-      email: normalized,
-      otpHash,
-    });
-
-    // Send email via emailService
-    await sendEmail({
-      to: normalized,
-      subject: 'Password Reset OTP - GUC Advising System',
-      text: `Your password reset OTP is ${otpCode}. It expires in 10 minutes.`,
-      html: `
-        <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
-          <h2>GUC Advising System</h2>
-          <p>Hello ${user.fullName},</p>
-          <p>You requested a password reset. Use the following One-Time Password (OTP) to proceed:</p>
-          <h1 style="color: #004085; letter-spacing: 4px; background: #f0f4f8; padding: 10px 20px; display: inline-block; border-radius: 6px;">${otpCode}</h1>
-          <p>This code is valid for <strong>10 minutes</strong>. Do not share this code with anyone.</p>
-          <p>If you did not request a password reset, please ignore this email.</p>
-        </div>
-      `,
-    });
-
-    res.json({ message: 'OTP sent successfully to your GUC email' });
+    res.json({ message: SENT_MESSAGE });
   } catch (err) {
     next(err);
   }
-};
+}
 
-// POST /api/password/verify-otp
-exports.verifyOtp = async (req, res, next) => {
+// POST /api/password/reset  body: { email, otp, newPassword }   (public)
+// Checks the code, then sets the new password. A code works once.
+async function resetPassword(req, res, next) {
   try {
-    const { email, otp } = req.body;
-    if (!email || !otp) throw new HttpError(400, 'Email and OTP code are required');
+    const email = normalizeEmail(req.body.email);
+    const otp = String(req.body.otp || '').trim();
+    const newPassword = String(req.body.newPassword || '');
 
-    const normalized = String(email).trim().toLowerCase();
-    const otpRecord = await Otp.findOne({ email: normalized });
-    if (!otpRecord) {
-      throw new HttpError(400, 'Invalid or expired OTP');
-    }
-
-    const isMatch = await bcrypt.compare(String(otp), otpRecord.otpHash);
-    if (!isMatch) {
-      throw new HttpError(400, 'Invalid or expired OTP');
-    }
-
-    res.json({ message: 'OTP verified successfully' });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// POST /api/password/reset-password
-exports.resetPassword = async (req, res, next) => {
-  try {
-    const { email, otp, newPassword } = req.body;
     if (!email || !otp || !newPassword) {
-      throw new HttpError(400, 'Email, OTP, and new password are required');
+      throw new HttpError(400, 'Email, one-time password and new password are required');
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new HttpError(400, `The new password must be at least ${MIN_PASSWORD_LENGTH} characters`);
     }
 
-    if (String(newPassword).length < 6) {
-      throw new HttpError(400, 'Password must be at least 6 characters long');
+    const user = await User.findOne({ email });
+    const record = user && (await PasswordResetOtp.findOne({ user: user._id }));
+    if (!user || !user.isActive || !record) throw invalidOtp();
+
+    if (record.expiresAt < new Date() || record.attempts >= MAX_ATTEMPTS) {
+      await PasswordResetOtp.deleteOne({ _id: record._id });
+      throw invalidOtp();
     }
 
-    const normalized = String(email).trim().toLowerCase();
-    const otpRecord = await Otp.findOne({ email: normalized });
-    if (!otpRecord) {
-      throw new HttpError(400, 'OTP session expired. Please request a new code');
+    if (!(await bcrypt.compare(otp, record.otpHash))) {
+      record.attempts += 1;
+      await record.save();
+      throw invalidOtp();
     }
 
-    const isMatch = await bcrypt.compare(String(otp), otpRecord.otpHash);
-    if (!isMatch) {
-      throw new HttpError(400, 'Invalid OTP');
-    }
-
-    const user = await User.findOne({ email: normalized });
-    if (!user) {
-      throw new HttpError(404, 'User not found');
-    }
-
-    if (!user.isActive) {
-      throw new HttpError(403, 'This account is deactivated');
-    }
-
-    // Update passwordHash (matching User.js schema field)
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     await user.save();
+    await PasswordResetOtp.deleteOne({ _id: record._id }); // one use only
 
-    // Invalidate the used OTP
-    await Otp.deleteMany({ email: normalized });
-
-    res.json({ message: 'Password has been reset successfully' });
+    res.json({ message: 'Your password was reset. You can now log in with the new password.' });
   } catch (err) {
     next(err);
   }
-};
+}
+
+// Updated verifyOtp using the PasswordResetOtp model consistency
+// POST /api/password/verify  body: { email, otp }   (public)
+// Checks the code validity and attempts before allowing the user to proceed to reset.
+async function verifyOtp(req, res, next) {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const otp = String(req.body.otp || '').trim();
+
+    if (!email || !otp) {
+      throw new HttpError(400, 'Email and one-time password are required');
+    }
+
+    const user = await User.findOne({ email });
+    const record = user && (await PasswordResetOtp.findOne({ user: user._id }));
+    
+    if (!user || !user.isActive || !record) {
+      throw invalidOtp();
+    }
+
+    if (record.expiresAt < new Date() || record.attempts >= MAX_ATTEMPTS) {
+      await PasswordResetOtp.deleteOne({ _id: record._id });
+      throw invalidOtp();
+    }
+
+    if (!(await bcrypt.compare(otp, record.otpHash))) {
+      record.attempts += 1;
+      await record.save();
+      throw invalidOtp();
+    }
+
+    res.json({
+      success: true,
+      message: 'OTP verified successfully. You can now reset your password.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+
+
+module.exports = { requestOtp, resetPassword, verifyOtp };

@@ -1,7 +1,7 @@
 // Owner: M3 (Jolie) | Requirements 11, 12: Coordinator adds/removes advisors using their GUC email
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
-const { notify } = require('../services/notificationService');
+const { notify } = require('../services/notificationService'); // Req 13 (M2): advisor email
 
 const STAFF_DOMAIN = '@guc.edu.eg';
 
@@ -73,8 +73,9 @@ async function addAdvisor(req, res, next) {
 
     advisor.isInAdvisingSystem = true;
     await advisor.save();
-
-    await notify(advisor._id, 'ADVISOR_ADDED');
+    // Req 13 (M2): emails the advisor "you were added". Not awaited, so the Coordinator's
+    // button answers at once; notify() never throws and logs its own errors.
+    notify(advisor._id, 'ADVISOR_ADDED');
 
     res.json({
       message: `${advisor.fullName} was added to the advising system`,
@@ -99,8 +100,8 @@ async function removeAdvisor(req, res, next) {
 
     advisor.isInAdvisingSystem = false; // no delete: the user and their history stay
     await advisor.save();
-
-    await notify(advisor._id, 'ADVISOR_REMOVED');
+    // Req 13 (M2): emails the advisor "you were removed" (same notes as above)
+    notify(advisor._id, 'ADVISOR_REMOVED');
 
     // Not blocking: just tell the Coordinator if students still need reassigning (Req 14)
     const assigned = await User.countDocuments({ role: 'student', advisor: advisor._id });

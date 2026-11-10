@@ -1,0 +1,32 @@
+# Event catalog (Sprint 2)
+
+How to use: after your action succeeds, add one line:
+`eventBus.emit('<event>', payload)` (import from `services/eventBus`).
+M2 turns these into notifications and emails in `services/notificationListeners.js`.
+Ids are Mongo `_id` strings. If you need a new event, add a row here in your PR.
+
+| Event | Emitted by | Payload | Who gets notified |
+|---|---|---|---|
+| swap.opened | M9 (35) | { swapId, requesterId } | requester |
+| swap.completed | M9 (37) | { swapId, requesterId, completerId } | both students |
+| schedule.ready | M1 (80) | { scheduleId, studentId, staffId } | advising student |
+| schedule.processed | M1 (81) | { scheduleId, studentId, staffId } | advising student |
+| schedule.reopened | M1 (82) | { scheduleId, studentId, staffId, reason } | advising student |
+| slotchange.submitted | M9 (40) | { requestId, studentId, advisorId } | advisor |
+| slotchange.withdrawn | M9 (42) | { requestId, studentId, advisorId } | advisor |
+| slotchange.decided | M7 (48) | { requestId, studentId, decision } | advising student |
+| extrahours.requested | M2 (83) | { requestId, studentId, advisorId } | coordinator |
+| extrahours.withdrawn | M2 (96) | { requestId, studentId, advisorId } | coordinator |
+| extrahours.decided | M2 (87) | { requestId, studentId, decision } | student |
+| extrahours.paid | M8 (91) | { requestId, studentId, transactionId } | student |
+| extrahours.payment_failed | M8 (91, 93) | { requestId, studentId } | student |
+| extrahours.deferred | M3 (92) | { requestId, studentId, chargeId } | student |
+| extrahours.cancelled | whoever cancels | { requestId, studentId } | coordinator (reversal needed) |
+| extrahours.refunded | M8 (102) | { requestId, studentId } | student |
+| mandatory_removal.requested | M10 (64) | { requestId, studentId, advisorId } | coordinator |
+| mandatory_removal.decided | M10 (69) | { requestId, studentId, advisorId, decision } | advisor |
+| exit_exam.requested | M3 (108) | { requestId, studentId, advisorId } | coordinator |
+| exit_exam.decided | M3 (109) | { requestId, studentId, advisorId, decision } | advisor, student |
+| graduation_plan.submitted | M3 (107) | { planId, studentId, advisorId } | coordinator |
+| graduation_plan.decided | M4 (113) | { planId, studentId, advisorId, decision } | advisor, student (if accepted) |
+| advisor.assigned | M3 (Sprint 1, add the line) | { studentId, advisorId } | advisor |

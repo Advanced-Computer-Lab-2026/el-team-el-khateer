@@ -74,7 +74,6 @@ export default function DuplicateOfferings({ onDuplicated, onCancel }) {
     try {
       const data = await api.post('/offerings/duplicate', { sourceTermId, targetTermId });
       setResult(data);
-      if (onDuplicated) onDuplicated(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -114,10 +113,20 @@ export default function DuplicateOfferings({ onDuplicated, onCancel }) {
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-          <button type="submit" disabled={busy || !sourceTermId || !targetTermId || targetTerms.length === 0}>
-            {busy ? 'Copying offerings...' : 'Duplicate offerings'}
+          <button type="submit" disabled={busy || Boolean(result) || !sourceTermId || !targetTermId || targetTerms.length === 0}>
+            {busy ? 'Copying offerings...' : result ? 'Copy completed' : 'Duplicate offerings'}
           </button>
-          {onCancel && <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>}
+          {result ? (
+            <button
+              type="button"
+              onClick={() => (onDuplicated ? onDuplicated(result) : onCancel && onCancel())}
+              disabled={busy}
+            >
+              Done
+            </button>
+          ) : (
+            onCancel && <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+          )}
         </div>
       </form>
 

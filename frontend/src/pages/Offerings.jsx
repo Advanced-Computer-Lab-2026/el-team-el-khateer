@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import DuplicateOfferings from "../components/DuplicateOfferings";
 
 // Owner: M7 - requirements 22 (create), 23 (view), 25 (update), 26 (delete), 27 (publish / unpublish) for course offerings.
 
@@ -459,7 +460,7 @@ export default function Offerings() {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState("list"); // "list" | "new" | "detail"
+  const [view, setView] = useState("list"); // "list" | "new" | "duplicate" | "detail"
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -517,6 +518,16 @@ export default function Offerings() {
     else loadOfferings(termId);
   }
 
+  function duplicated(result) {
+    const targetId = result.targetTerm && result.targetTerm._id;
+    setNotice(
+      `Copied ${result.copied.length} offering(s); skipped ${result.skipped.length} already in the target term.`
+    );
+    setView("list");
+    if (targetId && targetId !== termId) setTermId(targetId);
+    else if (targetId) loadOfferings(targetId);
+  }
+
   function deleted(message) {
     setNotice(message);
     backToList();
@@ -541,6 +552,9 @@ export default function Offerings() {
   if (view === "new") {
     return <OfferingForm terms={terms} defaultTermId={termId} onCancel={() => setView("list")} onCreated={created} />;
   }
+  if (view === "duplicate") {
+    return <DuplicateOfferings onCancel={() => setView("list")} onDuplicated={duplicated} />;
+  }
   if (view === "detail" && selected) {
     return <OfferingDetail offering={selected} onBack={backToList} onChange={setSelected} onDeleted={deleted} />;
   }
@@ -552,7 +566,12 @@ export default function Offerings() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1>Course offerings</h1>
-        <button onClick={() => { setNotice(""); setActionError(""); setView("new"); }} disabled={terms.length === 0}>Create offering</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { setNotice(""); setActionError(""); setView("duplicate"); }} disabled={terms.length < 2}>
+            Duplicate offerings
+          </button>
+          <button onClick={() => { setNotice(""); setActionError(""); setView("new"); }} disabled={terms.length === 0}>Create offering</button>
+        </div>
       </div>
 
       {notice && <p role="status" style={{ color: "#067647" }}>{notice}</p>}

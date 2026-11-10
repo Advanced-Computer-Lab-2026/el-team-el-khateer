@@ -1,6 +1,29 @@
-import Placeholder from '../components/Placeholder';
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import CreateDraftForm from '../components/builder/CreateDraftForm';
 
-// Owner: M8 (shell) + all - requirements 62-82. Replace the placeholder with your page.
+// Owner: M8 | Shell of the schedule builder, opened at /schedule-builder/:studentId.
+// Everyone else writes components/builder/<Name>.jsx and adds ONE line in their slot below.
 export default function ScheduleBuilder() {
-  return <Placeholder title="ScheduleBuilder" owner="M8 (shell) + all" reqs="62-82" />;
+  const { studentId } = useParams();
+  const [session, setSession] = useState(null); // { student, term, schedule }
+
+  return (
+    <div>
+      <h1>Schedule builder</h1>
+
+      <CreateDraftForm studentId={studentId} onLoaded={setSession} />
+
+      {session && session.schedule && (
+        <div>
+          {/* SLOT: M5 draft course list      (feature/draft-save-continue) */}
+          {/* SLOT: M6 eligible courses       (feature/eligible-courses) */}
+          {/* SLOT: M7 slot list              (feature/slot-view) */}
+          {/* SLOT: M6 validation panel       (feature/schedule-validation) */}
+          {/* SLOT: M4 credit hours summary   (feature/credit-hours-summary) */}
+          {/* SLOT: M1 schedule actions       (feature/schedule-ready) */}
+        </div>
+      )}
+    </div>
+  );
 }

@@ -173,6 +173,16 @@ export default function StudentDetails() {
         student={student}
         onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
       />
+            {(user?.role === 'advisor' || user?.role === 'coordinator') &&
+        student.studentType === 'advising' && (
+          <button
+            type="button"
+            onClick={() => navigate(`/schedule-builder/${student._id}`)}
+            style={{ marginTop: '1rem' }}
+          >
+            Open schedule builder
+          </button>
+        )}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />
     </div>

@@ -1,10 +1,16 @@
 // Owner: M2 - requirements 84, 85, 86: the coordinator views, searches and filters extra-hours requests.
-// Req 87 (approve / reject) is added to this file in feature/extra-hours-decision.
+// Requirement 87: the coordinator approves or rejects a request with a response note.
 const mongoose = require('mongoose');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const User = require('../models/User');
+const Term = require('../models/Term');
 const { HttpError } = require('../middleware/errorHandler');
-const { describeEligibility } = require('../services/extraHoursRules');
+const rules = require('../services/extraHoursRules');
+const { describeEligibility } = rules;
+const { loadContext } = require('./extraHours.controller');
+const eventBus = require('../services/eventBus');
+
+const DECISIONS = ['approved', 'rejected'];
 
 const NO_OPTION = 'none'; // filter value for "the student has not chosen how to settle yet"
 
@@ -87,6 +93,77 @@ exports.listRequests = async (req, res, next) => {
         settlementStatuses: ExtraHoursRequest.SETTLEMENT_STATUSES,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Req 87: before approving, confirm the eligibility rules against the student's CURRENT situation
+// (they may have gone on probation, or other extra hours may have been approved since) and the itemized cost.
+async function confirmForApproval(request) {
+  const [student, term] = await Promise.all([User.findById(request.student), Term.findById(request.term)]);
+  if (!student || student.role !== 'student' || student.studentType !== 'advising') {
+    return ['The student is no longer an advising student.'];
+  }
+  if (!student.isActive) return ['The student account is deactivated.'];
+  if (!term) return ['The academic term of this request no longer exists.'];
+  if (!Number.isFinite(student.currentSemester)) return ["The student's current semester is not set."];
+
+  const { limit, alreadyRequested } = await loadContext(student, term, { excludeRequestId: request._id });
+  return [
+    ...rules.checkRequest({ limit, alreadyRequested, hours: request.hours }),
+    ...rules.confirmCost(request),
+  ];
+}
+
+// PATCH /api/extra-hours-review/:id/decision   body: { decision: 'approved' | 'rejected', note }   (req 87)
+// Approval only makes the request payable (settlementStatus 'unpaid'). It does NOT activate the hours
+// and does NOT touch the student's schedule: that happens after the student pays or defers (reqs 91, 92).
+exports.decideRequest = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+    const body = req.body || {};
+    const decision = body.decision;
+    if (!DECISIONS.includes(decision)) throw new HttpError(400, "Decision must be 'approved' or 'rejected'");
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    if (!note) throw new HttpError(400, 'Please write a response note');
+    if (note.length > 1000) throw new HttpError(400, 'The response note must be at most 1000 characters');
+
+    const request = await ExtraHoursRequest.findById(req.params.id);
+    if (!request) throw new HttpError(404, 'Extra-hours request not found');
+    if (request.status !== 'pending') {
+      throw new HttpError(409, `This request is already ${request.status}; only pending requests can be decided`);
+    }
+
+    if (decision === 'approved') {
+      const errors = await confirmForApproval(request);
+      if (errors.length) throw new HttpError(409, `Cannot approve: ${errors.join(' ')} You can reject it instead.`);
+    }
+
+    // Only a request that is still pending is changed, so two decisions (or a decision and a
+    // withdrawal) at the same moment cannot both win.
+    const update = {
+      status: decision,
+      decisionNote: note,
+      decidedBy: req.user._id,
+      decidedAt: new Date(),
+      ...(decision === 'approved' ? { settlementStatus: 'unpaid' } : {}),
+    };
+    const updated = await ExtraHoursRequest.findOneAndUpdate(
+      { _id: request._id, status: 'pending' },
+      { $set: update },
+      { new: true }
+    ).populate(POPULATE);
+    if (!updated) throw new HttpError(409, 'This request was changed by someone else. Reload and try again.');
+
+    // M2's notification listener tells the student (docs/EVENTS.md).
+    eventBus.emit('extrahours.decided', {
+      requestId: String(updated._id),
+      studentId: String(updated.student._id),
+      decision,
+    });
+
+    res.json({ request: withEligibility(updated) });
   } catch (err) {
     next(err);
   }

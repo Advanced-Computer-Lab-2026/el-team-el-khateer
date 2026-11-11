@@ -34,7 +34,9 @@ async function findMyAdvisingStudent(studentId, advisor) {
 }
 
 // Everything the rules need about this student for this term.
-async function loadContext(student, term) {
+// excludeRequestId: leave one request out of "already requested" (used when the coordinator re-checks
+// that request before approving it, req 87).
+async function loadContext(student, term, { excludeRequestId } = {}) {
   const records = await AcademicRecord.find({ student: student._id })
     .populate('course', '_id')
     .lean();
@@ -52,9 +54,9 @@ async function loadContext(student, term) {
 
   const limit = rules.getExtraHoursLimit(student, remainingHours);
 
-  const termRequests = await ExtraHoursRequest.find({ student: student._id, term: term._id })
-    .sort({ createdAt: -1 })
-    .lean();
+  const termRequests = (
+    await ExtraHoursRequest.find({ student: student._id, term: term._id }).sort({ createdAt: -1 }).lean()
+  ).filter((r) => !excludeRequestId || String(r._id) !== String(excludeRequestId));
   const alreadyRequested = termRequests
     .filter(rules.countsTowardLimit)
     .reduce((sum, r) => sum + r.hours, 0);
@@ -94,6 +96,9 @@ function studentInfo(student) {
 function termInfo(term) {
   return { _id: term._id, season: term.season, academicYear: term.academicYear, advisingDeadline: term.advisingDeadline };
 }
+
+// Shared with extraHoursReview.controller.js (req 87 re-checks a request before approving it).
+exports.loadContext = loadContext;
 
 // GET /api/extra-hours/student/:studentId/options
 // Everything the request form needs: allowance, limit, hours left and the courses with their price.

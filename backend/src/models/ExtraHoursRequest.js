@@ -52,9 +52,12 @@ const extraHoursRequestSchema = new mongoose.Schema(
     reason: { type: String, required: [true, 'A reason is required'], trim: true, maxlength: 1000 },
 
     // The allowance the rules were checked against when the request was made (req 83).
+    // Shown to the coordinator as the eligibility checks (req 84).
     allowance: {
       standard: Number, // allowance for the semester
       allowed: Number, // after the probation reduction
+      isProbation: Boolean,
+      alreadyRequested: Number, // extra hours of earlier requests this term that still counted
       maxTotal: Number, // allowed + extra may never exceed this
       maxExtra: Number, // the most extra hours this student could get this term
       graduatingWithinYear: Boolean,

@@ -171,6 +171,8 @@ exports.createRequest = async (req, res, next) => {
       allowance: {
         standard: limit.standard,
         allowed: limit.allowed,
+        isProbation: limit.isProbation,
+        alreadyRequested,
         maxTotal: limit.maxTotal,
         maxExtra: limit.maxExtra,
         graduatingWithinYear: limit.graduatingWithinYear,

@@ -70,6 +70,15 @@ async function seed() {
     academicStanding: 'Good Academic Standing',
   }));
 
+    // Req 59 (M4): the only advising reason that needs stored data
+  const TRANSFERRED_FROM = {
+    'Nour Khaled': 'Mechatronics Engineering (GUC)',
+    'Mariam Samir': 'Cairo University',
+  };
+  for (const student of advising) {
+    if (TRANSFERRED_FROM[student.fullName]) student.transferredFrom = TRANSFERRED_FROM[student.fullName];
+  }
+  
   await User.insertMany([...advising, ...normal]);
   console.log(`Seeded ${staff.length + advising.length + normal.length} users. Password for all: ${PASSWORD}`);
   await mongoose.disconnect();

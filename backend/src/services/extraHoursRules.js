@@ -105,6 +105,34 @@ function checkRequest({ limit, alreadyRequested = 0, hours }) {
   return errors;
 }
 
+// Req 87: before approval, the itemized cost must still match the prices and add up to the total.
+// Returns a list of messages; an empty list means the cost is confirmed.
+function confirmCost(request) {
+  const errors = [];
+  // Plain copies, so this works for Mongoose documents as well as plain objects.
+  const courses = request.courses.map((c) => ({
+    code: c.code,
+    creditHours: c.creditHours,
+    hours: c.hours,
+    repeated: c.repeated,
+    pricePerHour: c.pricePerHour,
+    amount: c.amount,
+  }));
+  for (const c of courses) {
+    if (!checkCourseHours(c.hours, c.creditHours)) {
+      errors.push(`${c.code}: ${c.hours} requested hours is not between 1 and ${c.creditHours}.`);
+    }
+    const expected = priceCourse(c);
+    if (c.pricePerHour !== expected.pricePerHour || c.amount !== expected.amount) {
+      errors.push(`${c.code}: cost ${c.amount} does not match ${c.hours} x ${expected.pricePerHour} = ${expected.amount}.`);
+    }
+  }
+  const totals = priceRequest(courses);
+  if (request.hours !== totals.hours) errors.push(`Total hours ${request.hours} do not match the courses (${totals.hours}).`);
+  if (request.amount !== totals.amount) errors.push(`Total cost ${request.amount} does not match the courses (${totals.amount}).`);
+  return errors;
+}
+
 // Req 84: the eligibility checks of a saved request, as the coordinator sees them.
 // Uses the allowance snapshot taken when the request was submitted.
 // Returns [{ rule, passed, detail }]; passed is null when the check does not apply.
@@ -152,6 +180,7 @@ function describeEligibility(request) {
 }
 
 module.exports = {
+  confirmCost,
   describeEligibility,
   MAX_TOTAL_HOURS,
   NOT_GRADUATING_MAX_EXTRA,

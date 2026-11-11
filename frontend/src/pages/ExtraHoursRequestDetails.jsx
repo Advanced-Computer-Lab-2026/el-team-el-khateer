@@ -11,9 +11,59 @@ import {
 } from '../components/extraHours/extraHoursLabels';
 
 // Owner: M2 - requirement 84: the details of one extra-hours request.
-// Requirements 87 (approve / reject) and 95 are added to this page later.
+// Requirement 87: the coordinator approves or rejects it with a response note. Requirement 95 comes later.
 const checkMark = (passed) => (passed === null ? 'ℹ' : passed ? '✔' : '✘');
 const checkColor = (passed) => (passed === null ? undefined : passed ? 'green' : 'crimson');
+
+// Req 87. The server re-checks the eligibility rules and the itemized cost before approving.
+function DecisionForm({ requestId, onDecided }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function decide(decision) {
+    setError('');
+    setBusy(true);
+    try {
+      const res = await api.patch(`/extra-hours-review/${requestId}/decision`, { decision, note });
+      onDecided(res.request);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ marginTop: 12, padding: 12, background: '#fff', border: '1px solid #ddd', borderRadius: 6 }}>
+      <label>
+        Response note
+        <br />
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          maxLength={1000}
+          style={{ width: '100%' }}
+          placeholder="Shown with the decision"
+        />
+      </label>
+      <p>
+        <small>
+          Approving confirms the eligibility rules and the itemized cost and lets the student settle the amount.
+          The extra hours become active only after the student pays or adds it to the next installment.
+        </small>
+      </p>
+      {error && <p role="alert" style={{ color: 'crimson' }}>{error}</p>}
+      <button type="button" onClick={() => decide('approved')} disabled={busy || !note.trim()}>
+        Approve
+      </button>{' '}
+      <button type="button" onClick={() => decide('rejected')} disabled={busy || !note.trim()}>
+        Reject
+      </button>
+    </div>
+  );
+}
 
 export default function ExtraHoursRequestDetails() {
   const { id } = useParams();
@@ -145,8 +195,8 @@ export default function ExtraHoursRequestDetails() {
             <strong>Decided:</strong> {formatDate(r.decidedAt)}{r.decidedBy ? ` by ${r.decidedBy.fullName}` : ''}
           </p>
         )}
-        {r.decisionNote && <p><strong>Note:</strong> {r.decisionNote}</p>}
-        {/* SLOT: M2 req 87 - approve / reject with a note (feature/extra-hours-decision) */}
+        {r.decisionNote && <p><strong>Response note:</strong> {r.decisionNote}</p>}
+        {r.status === 'pending' && <DecisionForm requestId={r._id} onDecided={setRequest} />}
       </section>
 
       <section>

@@ -3,12 +3,31 @@
 // student pages reuse the same functions, so a rule is only ever written once.
 //
 // The credit-hour allowance itself comes from M4's services/creditHours.js - never re-implemented here.
-const { getAllowance, getStandardAllowance } = require('./creditHours');
+const { getAllowance } = require('./creditHours');
 
-const MAX_TOTAL_HOURS = 34; // allowed + extra hours may never go above this
+const MAX_TOTAL_HOURS = 34; // Winter / Spring: allowed + extra hours may never go above this
+const SUMMER_MAX_HOURS = 10; // Summer: the limit is the Summer allowance, so no extra hours fit
 const NOT_GRADUATING_MAX_EXTRA = 3; // a student not graduating within a year gets at most +3
 const PRICE_PER_HOUR = { repeated: 1000, new: 800 }; // EGP per credit hour
 const CURRENCY = 'EGP';
+
+// Graduating within one year = the missing courses fit in one Winter, one Spring and one Summer term.
+const TERM_CAPACITY = { Winter: MAX_TOTAL_HOURS, Spring: MAX_TOTAL_HOURS, Summer: SUMMER_MAX_HOURS };
+const REQUIRED_ELECTIVES = 4; // only 4 electives are needed to graduate (2 + 2, or split e.g. 3 + 1)
+
+// Odd-semester courses run in the odd season (Winter), even-semester courses in the even season (Spring).
+function seasonOfSemester(semester) {
+  if (!Number.isFinite(semester)) return null;
+  return semester % 2 === 1 ? 'Winter' : 'Spring';
+}
+
+// Can this course be taken in this season? (Odd courses in Winter, even courses in Spring.)
+// Nothing is requested in Summer, because a Summer term cannot take extra hours.
+function isOfferedInSeason(course, season) {
+  if (season === 'Summer') return false;
+  const courseSeason = seasonOfSemester(course.recommendedSemester);
+  return courseSeason === null || courseSeason === season;
+}
 
 // Requests whose hours still count against the student's limit for the term.
 // (A rejected, withdrawn or cancelled request, or a refunded one, frees its hours again.)
@@ -17,25 +36,77 @@ function countsTowardLimit(request) {
   return !['refunded', 'cancelled'].includes(request.settlementStatus);
 }
 
-// "Graduating within a year" = the hours left in the major fit in this semester plus the next one,
-// using the standard allowance of each. remainingHours = courses of the major not passed and not current.
-function isGraduatingWithinYear(student, remainingHours) {
-  const semester = student.currentSemester;
-  const twoSemesters = getStandardAllowance(semester) + getStandardAllowance(semester + 1);
-  return remainingHours <= twoSemesters;
+// Is the student a graduation case: do the courses still missing fit in one Winter (34 h),
+// one Spring (34 h) and one Summer (10 h)?
+//   remaining     - the student's remaining courses [{ creditHours, recommendedSemester, type }]
+//                   (M10's definition: not passed and not currently taken)
+//   electivesDone - electives already passed or being taken now
+// Only REQUIRED_ELECTIVES electives count. Odd courses go to Winter, even courses to Spring, and any
+// course may go to Summer. Courses are never split between terms. The bachelor project has no credit
+// hours, so it never counts.
+function checkOneYear(remaining, { electivesDone = 0 } = {}) {
+  const neededElectives = Math.max(0, REQUIRED_ELECTIVES - electivesDone);
+  const required = remaining.filter((c) => c.type !== 'elective');
+  const electives = remaining
+    .filter((c) => c.type === 'elective')
+    .sort((a, b) => a.creditHours - b.creditHours);
+  const electiveSlots = Math.min(neededElectives, electives.length);
+
+  const remainingHours =
+    required.reduce((sum, c) => sum + c.creditHours, 0) +
+    electives.slice(0, electiveSlots).reduce((sum, c) => sum + c.creditHours, 0);
+  const capacity = TERM_CAPACITY.Winter + TERM_CAPACITY.Spring + TERM_CAPACITY.Summer;
+  const result = { remainingHours, neededElectives, capacity: TERM_CAPACITY };
+
+  if (electives.length < neededElectives || remainingHours > capacity) return { ...result, fits: false };
+
+  // Try every way of placing the courses (they are few once the total fits in 78 hours).
+  // A state is the hours used in Winter, Spring and Summer plus the electives chosen so far.
+  const termsFor = (c) => {
+    const season = seasonOfSemester(c.recommendedSemester);
+    return season ? [season, 'Summer'] : ['Winter', 'Spring', 'Summer'];
+  };
+  const place = (states, course, optional) => {
+    const next = new Map();
+    for (const s of states.values()) {
+      if (optional) next.set(`${s.Winter},${s.Spring},${s.Summer},${s.electives}`, s); // elective not chosen
+      if (optional && s.electives === electiveSlots) continue;
+      for (const term of termsFor(course)) {
+        const used = s[term] + course.creditHours;
+        if (used > TERM_CAPACITY[term]) continue;
+        const n = { ...s, [term]: used, electives: s.electives + (optional ? 1 : 0) };
+        next.set(`${n.Winter},${n.Spring},${n.Summer},${n.electives}`, n);
+      }
+    }
+    return next;
+  };
+
+  let states = new Map([['0,0,0,0', { Winter: 0, Spring: 0, Summer: 0, electives: 0 }]]);
+  for (const course of required) {
+    states = place(states, course, false);
+    if (states.size === 0) return { ...result, fits: false };
+  }
+  for (const course of electives) states = place(states, course, true);
+
+  const fits = [...states.values()].some((s) => s.electives === electiveSlots);
+  return { ...result, fits };
 }
 
 // The most extra hours this student can get this term (before subtracting earlier requests).
 //   - probation: none
+//   - Summer: none (the Summer limit of 10 hours is already the Summer allowance)
 //   - never above MAX_TOTAL_HOURS in total
 //   - not graduating within a year: at most NOT_GRADUATING_MAX_EXTRA
-function getExtraHoursLimit(student, remainingHours) {
+//   oneYear - result of checkOneYear;  season - the term's season
+function getExtraHoursLimit(student, oneYear, season) {
   const allowance = getAllowance(student);
-  const graduatingWithinYear = isGraduatingWithinYear(student, remainingHours);
-  const room = Math.max(0, MAX_TOTAL_HOURS - allowance.allowed);
+  const isSummer = season === 'Summer';
+  const maxTotal = isSummer ? SUMMER_MAX_HOURS : MAX_TOTAL_HOURS;
+  const room = Math.max(0, maxTotal - allowance.allowed);
+  const graduatingWithinYear = oneYear.fits;
 
   let maxExtra = 0;
-  if (allowance.canReceiveIncrease) {
+  if (allowance.canReceiveIncrease && !isSummer) {
     maxExtra = graduatingWithinYear ? room : Math.min(NOT_GRADUATING_MAX_EXTRA, room);
   }
 
@@ -44,10 +115,13 @@ function getExtraHoursLimit(student, remainingHours) {
     allowed: allowance.allowed,
     isProbation: allowance.isProbation,
     canReceiveIncrease: allowance.canReceiveIncrease,
-    maxTotal: MAX_TOTAL_HOURS,
+    season,
+    isSummer,
+    maxTotal,
     maxExtra,
     graduatingWithinYear,
-    remainingHours,
+    remainingHours: oneYear.remainingHours,
+    neededElectives: oneYear.neededElectives,
   };
 }
 
@@ -83,6 +157,10 @@ function checkRequest({ limit, alreadyRequested = 0, hours }) {
 
   if (limit.isProbation) {
     errors.push('Students on probation cannot receive extra hours.');
+    return errors;
+  }
+  if (limit.isSummer) {
+    errors.push(`Extra hours cannot be requested in a Summer term: the Summer limit is ${SUMMER_MAX_HOURS} hours.`);
     return errors;
   }
   if (limit.maxExtra === 0) {
@@ -156,9 +234,13 @@ function describeEligibility(request) {
     {
       rule: 'Graduating within one year',
       passed: null,
-      detail: a.graduatingWithinYear
-        ? `Yes (${a.remainingHours} hours left in the major): may add hours up to the ${a.maxTotal}-hour maximum`
-        : `No (${a.remainingHours} hours left in the major): may add at most ${NOT_GRADUATING_MAX_EXTRA} hours above the standard allowance`,
+      detail: `${a.graduatingWithinYear ? 'Yes' : 'No'}: the ${a.remainingHours} hours still missing (counting ${REQUIRED_ELECTIVES} electives) ${
+        a.graduatingWithinYear ? 'fit' : 'do not fit'
+      } in one Winter (${TERM_CAPACITY.Winter} h), one Spring (${TERM_CAPACITY.Spring} h) and one Summer (${TERM_CAPACITY.Summer} h), so the student ${
+        a.graduatingWithinYear
+          ? `may add hours up to the ${a.maxTotal}-hour maximum`
+          : `may add at most ${NOT_GRADUATING_MAX_EXTRA} hours above the standard allowance`
+      }`,
     },
   ];
 
@@ -183,11 +265,16 @@ module.exports = {
   confirmCost,
   describeEligibility,
   MAX_TOTAL_HOURS,
+  SUMMER_MAX_HOURS,
   NOT_GRADUATING_MAX_EXTRA,
+  REQUIRED_ELECTIVES,
+  TERM_CAPACITY,
   PRICE_PER_HOUR,
   CURRENCY,
   countsTowardLimit,
-  isGraduatingWithinYear,
+  seasonOfSemester,
+  isOfferedInSeason,
+  checkOneYear,
   getExtraHoursLimit,
   priceCourse,
   checkCourseHours,

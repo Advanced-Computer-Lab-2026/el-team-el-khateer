@@ -5,7 +5,7 @@ const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const AcademicRecord = require('../models/AcademicRecord');
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
-const { getRemainingCourses } = require('../services/remainingCourses');
+const { getRemainingCourses, getPassedRecords } = require('../services/remainingCourses');
 const rules = require('../services/extraHoursRules');
 const eventBus = require('../services/eventBus');
 
@@ -37,22 +37,26 @@ async function findMyAdvisingStudent(studentId, advisor) {
 // excludeRequestId: leave one request out of "already requested" (used when the coordinator re-checks
 // that request before approving it, req 87).
 async function loadContext(student, term, { excludeRequestId } = {}) {
-  const records = await AcademicRecord.find({ student: student._id })
-    .populate('course', '_id')
-    .lean();
+  const records = (
+    await AcademicRecord.find({ student: student._id }).populate('course', '_id type').lean()
+  ).filter((r) => r.course);
 
   // Courses of the major not passed and not current (M10's definition, the same as Academic history).
   const remaining = await getRemainingCourses(student, records);
-  const remainingHours = remaining.reduce((sum, c) => sum + (c.creditHours || 0), 0);
 
-  // A course is "repeated" when the student already finished an attempt at it (and so did not pass it).
-  const attempted = new Set(
-    records
-      .filter((r) => r.status === 'completed' && r.course)
+  // A course is "repeated" when the student already finished an attempt at it. Passed courses are never
+  // remaining, so a repeated course is always one the student failed.
+  const attempted = new Set(records.filter((r) => r.status === 'completed').map((r) => String(r.course._id)));
+
+  // Electives already passed or being taken now count toward the 4 electives needed to graduate.
+  const electivesDone = new Set(
+    [...getPassedRecords(records), ...records.filter((r) => r.status === 'current')]
+      .filter((r) => r.course.type === 'elective')
       .map((r) => String(r.course._id))
-  );
+  ).size;
 
-  const limit = rules.getExtraHoursLimit(student, remainingHours);
+  const oneYear = rules.checkOneYear(remaining, { electivesDone });
+  const limit = rules.getExtraHoursLimit(student, oneYear, term.season);
 
   const termRequests = (
     await ExtraHoursRequest.find({ student: student._id, term: term._id }).sort({ createdAt: -1 }).lean()
@@ -62,7 +66,13 @@ async function loadContext(student, term, { excludeRequestId } = {}) {
     .reduce((sum, r) => sum + r.hours, 0);
   const pendingRequest = termRequests.find((r) => r.status === 'pending') || null;
 
-  const courses = remaining.map((c) => {
+  // Requestable courses: remaining courses that run this season (odd courses in Winter, even courses in
+  // Spring). Electives only while the student still needs some of the 4.
+  const requestable = remaining.filter(
+    (c) => rules.isOfferedInSeason(c, term.season) && (c.type !== 'elective' || oneYear.neededElectives > 0)
+  );
+
+  const courses = requestable.map((c) => {
     const repeated = attempted.has(String(c._id));
     return {
       _id: c._id,
@@ -149,7 +159,12 @@ exports.createRequest = async (req, res, next) => {
     const byId = new Map(courses.map((c) => [String(c._id), c]));
     const unknown = courseIds.filter((id) => !byId.has(id));
     if (unknown.length) {
-      throw new HttpError(400, 'Some selected courses are not remaining courses for this student (already passed, currently taken or not in the major)');
+      throw new HttpError(
+        400,
+        `Some selected courses cannot be requested: only the student's remaining courses that run in ${term.season} can be (not passed, not currently taken, in the major${
+          term.season === 'Spring' ? ', even semester' : term.season === 'Winter' ? ', odd semester' : ''
+        })`
+      );
     }
     const requested = items.map((item) => {
       const c = byId.get(String(item.courseId));
@@ -182,6 +197,7 @@ exports.createRequest = async (req, res, next) => {
         maxExtra: limit.maxExtra,
         graduatingWithinYear: limit.graduatingWithinYear,
         remainingHours: limit.remainingHours,
+        neededElectives: limit.neededElectives,
       },
     });
 

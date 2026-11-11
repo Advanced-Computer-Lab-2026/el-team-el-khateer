@@ -105,7 +105,54 @@ function checkRequest({ limit, alreadyRequested = 0, hours }) {
   return errors;
 }
 
+// Req 84: the eligibility checks of a saved request, as the coordinator sees them.
+// Uses the allowance snapshot taken when the request was submitted.
+// Returns [{ rule, passed, detail }]; passed is null when the check does not apply.
+function describeEligibility(request) {
+  const a = request.allowance || {};
+  const hours = request.hours;
+  const total = a.allowed + hours;
+  const earlier = a.alreadyRequested || 0;
+
+  const checks = [
+    {
+      rule: 'Not on academic probation',
+      passed: a.isProbation !== true,
+      detail: a.isProbation ? 'The student was on probation' : `Allowance ${a.allowed} hours, not reduced for probation`,
+    },
+    {
+      rule: `Total hours do not exceed ${a.maxTotal}`,
+      passed: total + earlier <= a.maxTotal,
+      detail: `${a.allowed} allowed + ${earlier ? `${earlier} earlier extra + ` : ''}${hours} requested = ${total + earlier} of ${a.maxTotal}`,
+    },
+    {
+      rule: 'Graduating within one year',
+      passed: null,
+      detail: a.graduatingWithinYear
+        ? `Yes (${a.remainingHours} hours left in the major): may add hours up to the ${a.maxTotal}-hour maximum`
+        : `No (${a.remainingHours} hours left in the major): may add at most ${NOT_GRADUATING_MAX_EXTRA} hours above the standard allowance`,
+    },
+  ];
+
+  if (!a.graduatingWithinYear) {
+    checks.push({
+      rule: `At most ${NOT_GRADUATING_MAX_EXTRA} hours above the standard allowance`,
+      passed: earlier + hours <= NOT_GRADUATING_MAX_EXTRA,
+      detail: `${earlier + hours} extra hours above the standard allowance of ${a.standard}`,
+    });
+  }
+
+  checks.push({
+    rule: 'Within the extra hours still possible when submitted',
+    passed: hours <= Math.max(0, a.maxExtra - earlier),
+    detail: `${hours} requested, ${Math.max(0, a.maxExtra - earlier)} possible (maximum ${a.maxExtra} this term${earlier ? `, ${earlier} already requested` : ''})`,
+  });
+
+  return checks;
+}
+
 module.exports = {
+  describeEligibility,
   MAX_TOTAL_HOURS,
   NOT_GRADUATING_MAX_EXTRA,
   PRICE_PER_HOUR,

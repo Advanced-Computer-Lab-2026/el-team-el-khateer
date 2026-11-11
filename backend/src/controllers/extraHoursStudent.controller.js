@@ -1,0 +1,165 @@
+// Owner: M3 (Jolie) | Requirement 88: an advising student views a Coordinator-approved extra-hours request
+// with its courses, credit hours, price per hour, subtotals and total cost.
+// Requirement 95: the student, their advisor and the coordinator view the status and decision history of a request.
+const mongoose = require('mongoose');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest'); // M2's model
+const PaymentTransaction = require('../models/PaymentTransaction'); // M8's model (payment attempts)
+const DeferredCharge = require('../models/DeferredCharge'); // my model (next installment)
+const { HttpError } = require('../middleware/errorHandler');
+
+const POPULATE = [
+  { path: 'student', select: 'fullName studentId advisor' },
+  { path: 'advisor', select: 'fullName email' },
+  { path: 'decidedBy', select: 'fullName email' },
+  { path: 'term', select: 'season academicYear' },
+];
+
+const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
+
+// Req 95 uses these exact words. M2 stores short values (status + settlementStatus) and
+// failed / cancelled payment attempts live in M8's PaymentTransaction, so we translate here.
+function statusLabel(request, lastPayment) {
+  if (request.status === 'pending') return 'Pending Coordinator Decision';
+  if (request.status === 'rejected') return 'Rejected';
+  if (request.status === 'withdrawn') return 'Withdrawn';
+  switch (request.settlementStatus) {
+    case 'paid':
+      return 'Paid';
+    case 'deferred':
+      return 'Deferred to Next Installment';
+    case 'refunded':
+      return 'Refunded';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'unpaid':
+      if (lastPayment && lastPayment.status === 'failed') return 'Failed';
+      if (lastPayment && lastPayment.status === 'cancelled') return 'Cancelled';
+      return 'Awaiting Payment Choice';
+    default:
+      return request.status === 'cancelled' ? 'Cancelled' : 'Approved';
+  }
+}
+
+// Req 95: the decision history, built from data that already exists (no extra model).
+function buildHistory(request, payments, charges) {
+  const events = [
+    {
+      at: request.createdAt,
+      action: 'Requested',
+      by: request.advisor ? request.advisor.fullName : null,
+      detail: `${request.hours} extra hour(s), ${request.currency} ${request.amount}`,
+    },
+  ];
+  if (request.decidedAt) {
+    events.push({
+      at: request.decidedAt,
+      action: request.status === 'rejected' ? 'Rejected' : 'Approved',
+      by: request.decidedBy ? request.decidedBy.fullName : null,
+      detail: request.decisionNote || null,
+    });
+  }
+  if (request.withdrawnAt) {
+    events.push({ at: request.withdrawnAt, action: 'Withdrawn', by: null, detail: null });
+  }
+  for (const p of payments) {
+    const method = p.method === 'wallet' ? 'Wallet' : 'Payment gateway';
+    if (p.status === 'succeeded') {
+      events.push({ at: p.paidAt || p.updatedAt, action: 'Paid', by: null, detail: `${method}, reference ${p.reference}` });
+    } else if (p.status === 'failed') {
+      events.push({ at: p.updatedAt, action: 'Payment failed', by: null, detail: p.failureReason || method });
+    } else if (p.status === 'cancelled') {
+      events.push({ at: p.updatedAt, action: 'Payment cancelled', by: null, detail: method });
+    }
+    if (p.refundedAt) {
+      events.push({ at: p.refundedAt, action: 'Refunded', by: null, detail: `${p.currency} ${p.amount} returned to the wallet` });
+    }
+  }
+  for (const c of charges) {
+    events.push({ at: c.confirmedAt, action: 'Deferred to Next Installment', by: null, detail: `${c.installment}, ${c.currency} ${c.amount}` });
+    if (c.cancelledAt) {
+      events.push({ at: c.cancelledAt, action: 'Deferred charge cancelled', by: null, detail: c.cancellationReason || null });
+    }
+  }
+  return events.sort((a, b) => new Date(a.at) - new Date(b.at)); // oldest first
+}
+
+// What the pages need, and nothing else (e.g. no eligibility internals).
+function toView(request, payments = [], charges = []) {
+  const lastPayment = payments[payments.length - 1]; // payments are sorted oldest first
+  return {
+    _id: request._id,
+    student: request.student ? { fullName: request.student.fullName, studentId: request.student.studentId } : null,
+    advisor: request.advisor ? { fullName: request.advisor.fullName, email: request.advisor.email } : null,
+    term: request.term || null,
+    // Req 88: courses, credit hours, price per hour and subtotal of each course.
+    courses: request.courses.map((c) => ({
+      code: c.code,
+      name: c.name,
+      creditHours: c.creditHours,
+      hours: c.hours,
+      repeated: c.repeated,
+      pricePerHour: c.pricePerHour,
+      subtotal: c.amount,
+    })),
+    hours: request.hours,
+    total: request.amount, // req 88: total cost
+    currency: request.currency,
+    reason: request.reason,
+    status: request.status,
+    settlementOption: request.settlementOption,
+    settlementStatus: request.settlementStatus,
+    statusLabel: statusLabel(request, lastPayment), // req 95
+    history: buildHistory(request, payments, charges), // req 95
+    createdAt: request.createdAt,
+  };
+}
+
+// Loads the payment attempts and deferred charges of several requests in two queries.
+async function loadSettlement(requestIds) {
+  const [payments, charges] = await Promise.all([
+    PaymentTransaction.find({ request: { $in: requestIds } }).sort({ createdAt: 1 }).lean(),
+    DeferredCharge.find({ request: { $in: requestIds } }).sort({ createdAt: 1 }).lean(),
+  ]);
+  const byRequest = (list) => (id) => list.filter((item) => sameId(item.request, id));
+  return { paymentsOf: byRequest(payments), chargesOf: byRequest(charges) };
+}
+
+// Req 95: who may see a request: the student it belongs to, the advisor who requested it or the
+// student's current advisor, and any coordinator.
+function canView(user, request) {
+  if (user.role === 'coordinator') return true;
+  if (user.role === 'student') return sameId(request.student && request.student._id, user._id);
+  if (user.role === 'advisor') {
+    return sameId(request.advisor && request.advisor._id, user._id) || sameId(request.student && request.student.advisor, user._id);
+  }
+  return false;
+}
+
+// GET /api/extra-hours-student/mine   (advising student: my requests, newest first)
+exports.listMyRequests = async (req, res, next) => {
+  try {
+    const requests = await ExtraHoursRequest.find({ student: req.user._id })
+      .sort({ createdAt: -1 })
+      .populate(POPULATE)
+      .lean();
+    const { paymentsOf, chargesOf } = await loadSettlement(requests.map((r) => r._id));
+    res.json({ requests: requests.map((r) => toView(r, paymentsOf(r._id), chargesOf(r._id))) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/extra-hours-student/:id   (one request: itemized cost + status and history)
+exports.getRequest = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+    const request = await ExtraHoursRequest.findById(req.params.id).populate(POPULATE).lean();
+    if (!request) throw new HttpError(404, 'Extra-hours request not found');
+    if (!canView(req.user, request)) throw new HttpError(403, 'You are not allowed to view this request');
+
+    const { paymentsOf, chargesOf } = await loadSettlement([request._id]);
+    res.json({ request: toView(request, paymentsOf(request._id), chargesOf(request._id)) });
+  } catch (err) {
+    next(err);
+  }
+};

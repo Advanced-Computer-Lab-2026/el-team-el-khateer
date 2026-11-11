@@ -7,6 +7,7 @@ const {
   getRequest,
   listStudentRequests,
   chooseSettlementOption,
+  confirmDeferral,
 } = require('../controllers/extraHoursStudent.controller');
 
 // Owner: M3   |   Requirements: 88, 90, 92, 95, 97
@@ -24,5 +25,8 @@ router.get('/:id', protect, authorize('student', 'advisor', 'coordinator'), getR
 
 // Req 90: the advising student chooses "pay now" or "next installment" (status stays Awaiting Payment Choice).
 router.patch('/:id/settlement-option', protect, authorizeStudentType('advising'), chooseSettlementOption);
+
+// Req 92: the advising student confirms adding the amount to the next installment (creates a deferred charge).
+router.post('/:id/defer', protect, authorizeStudentType('advising'), confirmDeferral);
 
 module.exports = router;

@@ -60,8 +60,10 @@ const extraHoursRequestSchema = new mongoose.Schema(
       alreadyRequested: Number, // extra hours of earlier requests this term that still counted
       maxTotal: Number, // allowed + extra may never exceed this
       maxExtra: Number, // the most extra hours this student could get this term
+      // Graduating within one year: the missing courses fit in one Winter, one Spring and one Summer term.
       graduatingWithinYear: Boolean,
-      remainingHours: Number, // hours left in the student's major when the request was made
+      remainingHours: Number, // hours still missing from the degree (only 4 electives count)
+      neededElectives: Number, // electives still needed out of the 4
     },
 
     status: { type: String, enum: STATUSES, default: 'pending', required: true },

@@ -43,12 +43,13 @@ export default function ExtraHoursRequest() {
   const hours = chosen.reduce((sum, c) => sum + (validHours(c) ? selected[c._id] : 0), 0);
   const amount = chosen.reduce((sum, c) => sum + (validHours(c) ? selected[c._id] * c.pricePerHour : 0), 0);
 
-  // Ticking a course requests all of its credit hours; the advisor can lower it.
+  // A request is for the extra hours the student is missing for a course, so ticking a course starts
+  // at 1 hour; the advisor can raise it up to the course's credit hours.
   function toggle(c) {
     setSelected((s) => {
       const next = { ...s };
       if (c._id in next) delete next[c._id];
-      else next[c._id] = c.creditHours;
+      else next[c._id] = 1;
       return next;
     });
   }
@@ -110,6 +111,7 @@ export default function ExtraHoursRequest() {
   // Why the form cannot be used, if it cannot.
   let blocked = '';
   if (limit.isProbation) blocked = 'This student is on probation, so extra hours cannot be requested.';
+  else if (limit.isSummer) blocked = `Extra hours cannot be requested in a Summer term: the Summer limit is ${limit.maxTotal} hours.`;
   else if (pendingRequest) blocked = `This student already has a pending request (${pendingRequest.hours} hours). Wait for the coordinator's decision.`;
   else if (limit.maxExtra === 0) blocked = `The allowance is already ${limit.allowed} hours, the maximum is ${limit.maxTotal}, so no extra hours are possible.`;
   else if (hoursLeft === 0) blocked = `All ${limit.maxExtra} possible extra hours have already been requested this term.`;
@@ -130,7 +132,14 @@ export default function ExtraHoursRequest() {
       <table style={{ marginBottom: '1rem' }}>
         <tbody>
           <tr><td>Allowed hours</td><td><strong>{limit.allowed}</strong>{limit.isProbation && ` (${limit.standard} reduced for probation)`}</td></tr>
-          <tr><td>Graduating within a year</td><td>{limit.graduatingWithinYear ? 'Yes' : 'No'} ({limit.remainingHours} hours left in the major)</td></tr>
+          <tr>
+            <td>Graduating within a year</td>
+            <td>
+              {limit.graduatingWithinYear ? 'Yes' : 'No'} - {limit.remainingHours} hours still missing
+              {limit.neededElectives > 0 && ` (including ${limit.neededElectives} of the 4 electives)`}
+              {limit.graduatingWithinYear ? ' fit' : ' do not fit'} in one Winter (34), one Spring (34) and one Summer (10)
+            </td>
+          </tr>
           <tr><td>Maximum extra hours</td><td>{limit.maxExtra} (total may not exceed {limit.maxTotal}{!limit.graduatingWithinYear && ', +3 at most when not graduating within a year'})</td></tr>
           <tr><td>Already requested this term</td><td>{alreadyRequested}</td></tr>
           <tr><td>Still possible</td><td><strong>{hoursLeft}</strong></td></tr>
@@ -143,8 +152,14 @@ export default function ExtraHoursRequest() {
       ) : (
         <form onSubmit={handleSubmit}>
           <h2>Courses</h2>
+          <p>
+            <small>
+              The student's remaining courses that run in {term.season} ({term.season === 'Winter' ? 'odd' : 'even'} semesters).
+              Request only the extra hours the student is missing for a course, from 1 up to its credit hours.
+            </small>
+          </p>
           {courses.length === 0 ? (
-            <p>This student has no remaining courses.</p>
+            <p>This student has no remaining courses that run in {term.season}.</p>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>

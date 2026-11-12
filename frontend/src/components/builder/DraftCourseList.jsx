@@ -6,6 +6,7 @@ export default function DraftCourseList({ session, onChange }) {
   const scheduleId = session?.schedule?._id;
   const version = session?.schedule?.version;
   const [courses, setCourses] = useState([]);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -16,7 +17,11 @@ export default function DraftCourseList({ session, onChange }) {
     let cancelled = false;
     api
       .get(`/draft-courses/${encodeURIComponent(scheduleId)}`)
-      .then((data) => !cancelled && setCourses(data.schedule.courses || []))
+      .then((data) => {
+        if (cancelled) return;
+        setCourses(data.schedule.courses || []);
+        setUpdatedAt(data.schedule.updatedAt || null);
+      })
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
@@ -28,21 +33,16 @@ export default function DraftCourseList({ session, onChange }) {
   function applyResult(data) {
     setMessage(data.message);
     setCourses(data.schedule.courses || []);
+    setUpdatedAt(data.schedule.updatedAt || null);
     if (onChange) onChange({ ...session, schedule: data.schedule });
   }
 
-  async function handleAdd(e) {
-    e.preventDefault();
+  async function run(action) {
     setError('');
     setMessage('');
     setBusy(true);
     try {
-      const data = await api.post(`/draft-courses/${encodeURIComponent(scheduleId)}/courses`, {
-        courseCode: code,
-        version,
-      });
-      setCode('');
-      applyResult(data);
+      applyResult(await action());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,21 +50,24 @@ export default function DraftCourseList({ session, onChange }) {
     }
   }
 
-  async function handleRemove(entry) {
+  const base = `/draft-courses/${encodeURIComponent(scheduleId)}`;
+
+  function handleAdd(e) {
+    e.preventDefault();
+    run(async () => {
+      const data = await api.post(`${base}/courses`, { courseCode: code, version });
+      setCode('');
+      return data;
+    });
+  }
+
+  function handleRemove(entry) {
     if (!window.confirm(`Remove ${entry.course.code} from this draft?`)) return;
-    setError('');
-    setMessage('');
-    setBusy(true);
-    try {
-      const data = await api.delete(
-        `/draft-courses/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(entry.course._id)}`
-      );
-      applyResult(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    run(() => api.delete(`${base}/courses/${encodeURIComponent(entry.course._id)}`));
+  }
+
+  function handleSave() {
+    run(() => api.put(`${base}/save`, { version }));
   }
 
   return (
@@ -99,6 +102,12 @@ export default function DraftCourseList({ session, onChange }) {
           ))}
         </ul>
       )}
+
+      <p>
+        <button type="button" onClick={handleSave} disabled={busy}>Save draft</button>{' '}
+        {updatedAt && <small>Last saved: {new Date(updatedAt).toLocaleString()}</small>}
+      </p>
+      <p><small>The draft stays open. You can leave and continue editing it later.</small></p>
     </section>
   );
 }

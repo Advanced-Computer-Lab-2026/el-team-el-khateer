@@ -7,6 +7,7 @@ import MandatoryCourses from '../components/builder/MandatoryCourses';
 import RemovalRequestForm from '../components/builder/RemovalRequestForm';
 import EligibleCourses from '../components/builder/EligibleCourses';
 import ValidationPanel from '../components/builder/ValidationPanel';
+import ScheduleActions from '../components/builder/ScheduleActions';
 import SlotEditor from '../components/builder/SlotEditor';
 
 // Owner: M8 | Shell of the schedule builder, opened at /schedule-builder/:studentId.
@@ -40,6 +41,7 @@ export default function ScheduleBuilder() {
           <ValidationPanel session={session} />
           {/* SLOT: M4 credit hours summary   (feature/credit-hours-summary) */}
           {/* SLOT: M1 schedule actions       (feature/schedule-ready) */}
+          <ScheduleActions session={session} onChange={setSession} />
         </div>
       )}
     </div>

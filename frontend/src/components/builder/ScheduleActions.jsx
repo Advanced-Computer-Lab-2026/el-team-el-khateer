@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../api/client';
+import ScheduleStatus from '../schedule/ScheduleStatus';
+
+// Owner: M1 | Req 80 - mark a completed and valid draft as Ready for Student Review.
+// Reqs 81 (process) and 82 (reopen) add their buttons here in the next branches.
+const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+
+export default function ScheduleActions({ session, onChange }) {
+  const scheduleId = session?.schedule?._id;
+  const version = session?.schedule?.version;
+  const [info, setInfo] = useState(null); // { status, statusLabel, canMarkReady, blockers, readyAt }
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!scheduleId) return undefined;
+    let cancelled = false;
+    api
+      .get(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}`)
+      .then((d) => !cancelled && setInfo(d))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleId, version]);
+
+  if (!scheduleId) return null;
+
+  async function markReady() {
+    if (!window.confirm('Mark this schedule as Ready for Student Review? The student will be able to view it, and the draft can no longer be edited.')) return;
+    setError('');
+    setMessage('');
+    setBusy(true);
+    try {
+      const result = await api.post(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}/ready`, { version });
+      setMessage(result.message);
+      if (onChange) onChange({ ...session, schedule: result.schedule });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section style={panel}>
+      <h2 style={{ marginTop: 0 }}>Schedule actions</h2>
+      {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+      {message && <p style={{ color: 'green' }}>{message}</p>}
+
+      {!info ? (
+        <p>Loading...</p>
+      ) : (
+        <>
+          <p>
+            Status: <ScheduleStatus status={info.status} label={info.statusLabel} />
+            {info.readyAt && info.status === 'ready_for_review' && (
+              <small> since {new Date(info.readyAt).toLocaleString()}</small>
+            )}
+          </p>
+
+          {info.status === 'draft' && (
+            <>
+              {info.blockers.length > 0 && (
+                <ul style={{ color: '#b54708' }}>
+                  {info.blockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
+              <button type="button" onClick={markReady} disabled={busy || !info.canMarkReady}>
+                Mark Ready for Student Review
+              </button>
+              <p>
+                <small>
+                  Allowed only when every required course and lecture, tutorial and lab slot is assigned and no
+                  validation issue remains. The student then gets read-only access to the schedule.
+                </small>
+              </p>
+            </>
+          )}
+
+          {info.status === 'ready_for_review' && (
+            <p>
+              <small>
+                The student can view this schedule (read-only) and submit slot-change requests before it is processed.
+              </small>
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

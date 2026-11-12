@@ -28,7 +28,7 @@ export default function ScheduleBuilder() {
           {/* SLOT: M6 eligible courses       (feature/eligible-courses) */}
           <EligibleCourses session={session} onChange={setSession} />
           {/* SLOT: M7 slot list              (feature/slot-view) */}
-          <SlotList session={session} />
+          <SlotList session={session} onChange={setSession} />
           {/* SLOT: M6 validation panel       (feature/schedule-validation) */}
           <ValidationPanel session={session} />
           {/* SLOT: M4 credit hours summary   (feature/credit-hours-summary) */}

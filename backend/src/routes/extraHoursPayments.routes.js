@@ -11,5 +11,6 @@ router.post('/transactions/:id/gateway/complete', protect, authorizeStudentType(
 router.get('/:requestId', protect, authorizeStudentType('advising'), c.getPaymentInfo);
 router.post('/:requestId/wallet', protect, authorizeStudentType('advising'), c.payWithWallet);
 router.post('/:requestId/gateway', protect, authorizeStudentType('advising'), c.startGatewayPayment);
+router.post('/:requestId/gateway/retry', protect, authorizeStudentType('advising'), c.retryGatewayPayment);
 
 module.exports = router;

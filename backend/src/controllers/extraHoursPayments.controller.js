@@ -6,7 +6,8 @@ const gateway = require('../services/paymentGateway');
 const eventBus = require('../services/eventBus'); // M2
 const { HttpError } = require('../middleware/errorHandler');
 
-// Owner: M8 | Req 91 - pay an approved extra-hours request by wallet or sandbox gateway.
+// Owner: M8 | Reqs 91, 93 - pay an approved extra-hours request by wallet or sandbox gateway,
+// and retry a failed or cancelled gateway payment.
 // The hours only become active (settlementStatus 'paid') after a payment succeeds.
 
 // Why a request cannot be paid right now, or null when it can.
@@ -51,6 +52,7 @@ const toView = (t) => ({
   status: t.status,
   reference: t.reference,
   attempt: t.attempt,
+  retryOf: t.retryOf || null,
   failureReason: t.failureReason || null,
   paidAt: t.paidAt || null,
   createdAt: t.createdAt,
@@ -111,6 +113,29 @@ async function closeAttempt(tx, status, reason) {
     eventBus.emit('extrahours.payment_failed', { requestId: String(tx.request), studentId: String(tx.student) });
   }
   return closed;
+}
+
+// Opens a pending sandbox gateway attempt. retryOf links it to the failed / cancelled one (req 93).
+async function openGatewayAttempt(request, studentId, retryOf) {
+  // An older unfinished session is cancelled, so only one attempt is open at a time.
+  await PaymentTransaction.updateMany(
+    { request: request._id, method: 'gateway', status: 'pending' },
+    { $set: { status: 'cancelled', failureReason: 'Replaced by a new session' } }
+  );
+  const reference = PaymentTransaction.newReference();
+  const session = gateway.createSession({ reference, amount: request.amount, currency: request.currency });
+  const tx = await PaymentTransaction.create({
+    student: studentId,
+    request: request._id,
+    method: 'gateway',
+    amount: request.amount,
+    currency: request.currency,
+    reference,
+    gatewaySessionId: session.sessionId,
+    attempt: await nextAttempt(request._id),
+    ...(retryOf ? { retryOf } : {}),
+  });
+  return { transaction: toView(tx), session };
 }
 
 // GET /api/extra-hours-payments/:requestId   what the pay page shows
@@ -189,26 +214,22 @@ exports.payWithWallet = async (req, res, next) => {
 exports.startGatewayPayment = async (req, res, next) => {
   try {
     const request = await loadPayable(req.params.requestId, req.user._id);
+    res.status(201).json(await openGatewayAttempt(request, req.user._id));
+  } catch (err) {
+    next(err);
+  }
+};
 
-    // An older unfinished session is cancelled, so only one attempt is open at a time.
-    await PaymentTransaction.updateMany(
-      { request: request._id, method: 'gateway', status: 'pending' },
-      { $set: { status: 'cancelled', failureReason: 'Replaced by a new session' } }
-    );
-
-    const reference = PaymentTransaction.newReference();
-    const session = gateway.createSession({ reference, amount: request.amount, currency: request.currency });
-    const tx = await PaymentTransaction.create({
-      student: req.user._id,
-      request: request._id,
-      method: 'gateway',
-      amount: request.amount,
-      currency: request.currency,
-      reference,
-      gatewaySessionId: session.sessionId,
-      attempt: await nextAttempt(request._id),
-    });
-    res.status(201).json({ transaction: toView(tx), session });
+// POST /api/extra-hours-payments/:requestId/gateway/retry   (req 93)
+// Only after the latest gateway attempt failed or was cancelled, and only while the request is still unpaid.
+exports.retryGatewayPayment = async (req, res, next) => {
+  try {
+    const request = await loadPayable(req.params.requestId, req.user._id);
+    const last = await PaymentTransaction.findOne({ request: request._id, method: 'gateway' }).sort({ createdAt: -1 });
+    if (!last || !['failed', 'cancelled'].includes(last.status)) {
+      throw new HttpError(409, 'There is no failed or cancelled gateway payment to retry');
+    }
+    res.status(201).json(await openGatewayAttempt(request, req.user._id, last._id));
   } catch (err) {
     next(err);
   }

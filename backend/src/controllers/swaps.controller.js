@@ -1,4 +1,5 @@
-// Owner: M9 | Req 35: create a swap request
+// Owner: M9 | Reqs 35, 38, 39 (more added in later branches)
+const mongoose = require("mongoose");
 const SwapRequest = require("../models/SwapRequest");
 const Term = require("../models/Term");
 const eventBus = require("../services/eventBus");
@@ -24,6 +25,7 @@ async function expireStale() {
   );
 }
 
+// ---------- Req 35: create a request ----------
 // POST /api/swaps   body: { desiredGroups: [groupId, ...] }
 async function createSwapRequest(req, res, next) {
   try {
@@ -66,4 +68,56 @@ async function createSwapRequest(req, res, next) {
   }
 }
 
-module.exports = { createSwapRequest, expireStale };
+// ---------- Req 38: my requests ----------
+// GET /api/swaps/me   (normal student)
+async function viewMySwaps(req, res, next) {
+  try {
+    await expireStale();
+    const swaps = await SwapRequest.find({ requester: req.user._id })
+      .populate("currentGroup", "studyGroup")
+      .populate("desiredGroups", "studyGroup")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({
+      requests: swaps.map((s) => ({
+        swapId: s._id,
+        term: s.term,
+        currentGroup: s.currentGroup ? s.currentGroup.studyGroup : null,
+        desiredGroups: (s.desiredGroups || []).map((g) => g.studyGroup),
+        status: s.status,
+        createdAt: s.createdAt,
+        completedAt: s.completedAt || null,
+        withdrawnAt: s.withdrawnAt || null,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ---------- Req 39: withdraw ----------
+// PATCH /api/swaps/:id/withdraw   (owner, only while Open)
+async function withdrawSwap(req, res, next) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, "Invalid swap id");
+    await expireStale();
+
+    // One atomic update: it only matches if the request is mine AND still Open.
+    const swap = await SwapRequest.findOneAndUpdate(
+      { _id: req.params.id, requester: req.user._id, status: "Open" },
+      { $set: { status: "Withdrawn", withdrawnAt: new Date() } },
+      { new: true }
+    );
+    if (!swap) {
+      const exists = await SwapRequest.findOne({ _id: req.params.id, requester: req.user._id }).lean();
+      if (!exists) throw new HttpError(404, "Swap request not found");
+      throw new HttpError(409, `A ${exists.status.toLowerCase()} request cannot be withdrawn`);
+    }
+    res.json(swap);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { createSwapRequest, viewMySwaps, withdrawSwap, expireStale };

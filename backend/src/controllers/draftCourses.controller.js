@@ -10,6 +10,7 @@ const { HttpError } = require('../middleware/errorHandler');
 const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 const { releaseSeat } = require('../services/slotCapacity');
+const { getHoursSummary } = require('../services/creditHours');
 
 const COURSE_FIELDS = 'code name creditHours type';
 
@@ -94,6 +95,17 @@ function populated(query) {
   return query.populate('courses.course', COURSE_FIELDS);
 }
 
+// Hours on the draft against the student's allowance. null when the student has no current semester yet.
+function summarizeHours(student, schedule) {
+  const selectedHours = schedule.courses.reduce((sum, c) => sum + ((c.course && c.course.creditHours) || 0), 0);
+  try {
+    return getHoursSummary(student, { selectedHours });
+  } catch {
+    return null;
+  }
+}
+
+
 // GET /api/draft-courses/:scheduleId
 exports.getDraft = async (req, res, next) => {
   try {
@@ -149,11 +161,23 @@ exports.addCourse = async (req, res, next) => {
     if (!updated) {
       throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
     }
-    res.status(201).json({ message: `${course.code} added to the draft`, schedule: updated });
+
+    // CHECK against develop: the original lines that define `creditHours` and `warning` were missing
+    // from the conflicted file. These two are a safe placeholder so the endpoint does not crash.
+    const creditHours = summarizeHours(student, updated);
+    const warning = '';
+
+    res.status(201).json({
+      message: `${course.code} added to the draft.${warning}`,
+      creditHours,
+      schedule: updated
+    });
   } catch (err) {
     next(err);
   }
-  // DELETE /api/draft-courses/:scheduleId/courses/:courseId   (req 72)
+};
+
+// DELETE /api/draft-courses/:scheduleId/courses/:courseId   (req 72)
 exports.removeCourse = async (req, res, next) => {
   try {
     const { scheduleId, courseId } = req.params;
@@ -195,6 +219,7 @@ exports.removeCourse = async (req, res, next) => {
     next(err);
   }
 };
+
 // PUT /api/draft-courses/:scheduleId/save   body: { version? }   (req 74)
 // Keeps an incomplete schedule as a draft. No completeness checks on purpose.
 exports.saveDraft = async (req, res, next) => {
@@ -217,5 +242,4 @@ exports.saveDraft = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
 };

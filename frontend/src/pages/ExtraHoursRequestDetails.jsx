@@ -9,6 +9,7 @@ import {
   formatDate,
   optionLabel,
 } from '../components/extraHours/extraHoursLabels';
+import ExtraHoursHistory from '../components/extraHours/ExtraHoursHistory'; // M3 - req 95
 
 // Owner: M2 - requirement 84: the details of one extra-hours request.
 // Requirement 87: the coordinator approves or rejects it with a response note. Requirement 95 comes later.
@@ -206,6 +207,7 @@ export default function ExtraHoursRequestDetails() {
         <p><strong>Hours active:</strong> {r.hoursActive ? 'Yes' : 'No'}</p>
         {r.settledAt && <p><strong>Settled:</strong> {formatDate(r.settledAt)}</p>}
       </section>
+       <ExtraHoursHistory requestId={r._id} key={r.updatedAt} /> {/* M3 - req 95: status and decision history */}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import Modal from '../components/schedule/Modal';
 import { MUTED, RED, cell, table } from '../components/schedule/styles';
 
 // Owner: M9 - requirements 38, 39: my swap requests with their status, and withdrawing an Open one.
@@ -10,7 +11,9 @@ export default function MySwaps() {
 
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [busyId, setBusyId] = useState(null);
+  const [confirming, setConfirming] = useState(null); // the request waiting for confirmation
+  const [busy, setBusy] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   const load = () =>
     api
@@ -34,17 +37,24 @@ export default function MySwaps() {
     );
   }
 
-  const withdraw = async (swapId) => {
-    if (!window.confirm('Withdraw this swap request?')) return;
-    setBusyId(swapId);
+  const closeModal = () => {
+    if (busy) return;
+    setConfirming(null);
+    setModalError('');
+  };
+
+  const withdraw = async () => {
+    setBusy(true);
+    setModalError('');
     try {
-      await api.patch(`/swaps/${swapId}/withdraw`);
+      await api.patch(`/swaps/${confirming.swapId}/withdraw`);
+      setConfirming(null);
       await load();
     } catch (err) {
-      setError(err.message);
+      setModalError(err.message);
       await load();
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
@@ -80,17 +90,28 @@ export default function MySwaps() {
                   <td style={cell}><strong>{r.status}</strong></td>
                   <td style={{ ...cell, color: MUTED }}>{formatDate(r.createdAt)}</td>
                   <td style={{ ...cell, textAlign: 'right' }}>
-                    {r.status === 'Open' && (
-                      <button onClick={() => withdraw(r.swapId)} disabled={busyId === r.swapId}>
-                        Withdraw
-                      </button>
-                    )}
+                    {r.status === 'Open' && <button onClick={() => setConfirming(r)}>Withdraw</button>}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {confirming && (
+        <Modal title="Withdraw swap request" onClose={closeModal} width={440}>
+          <p style={{ marginTop: 0 }}>
+            Withdraw your request to move from Group {confirming.currentGroup} to{' '}
+            {confirming.desiredGroups.map((g) => `Group ${g}`).join(', ')}?
+          </p>
+          <p style={{ color: MUTED }}>Other students will no longer be able to complete it.</p>
+          {modalError && <p style={{ color: RED }}>{modalError}</p>}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button onClick={closeModal} disabled={busy}>Cancel</button>
+            <button onClick={withdraw} disabled={busy}>{busy ? 'Withdrawing...' : 'Yes, withdraw'}</button>
+          </div>
+        </Modal>
       )}
     </div>
   );

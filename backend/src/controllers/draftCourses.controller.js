@@ -195,4 +195,27 @@ exports.removeCourse = async (req, res, next) => {
     next(err);
   }
 };
+// PUT /api/draft-courses/:scheduleId/save   body: { version? }   (req 74)
+// Keeps an incomplete schedule as a draft. No completeness checks on purpose.
+exports.saveDraft = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const schedule = await loadOpenDraft(req.params.scheduleId);
+    requireDraft(schedule);
+
+    const filter = { _id: schedule._id, status: 'draft' };
+    if (Number.isInteger(body.version)) filter.version = body.version;
+
+    const saved = await populated(
+      AdvisingSchedule.findOneAndUpdate(filter, { $inc: { version: 1 } }, { new: true })
+    ).lean();
+
+    if (!saved) {
+      throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
+    }
+    res.json({ message: 'Draft saved. You can continue editing it later', schedule: saved });
+  } catch (err) {
+    next(err);
+  }
+};
 };

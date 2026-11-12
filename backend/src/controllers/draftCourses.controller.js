@@ -8,7 +8,7 @@ const User = require('../models/User');
 const AcademicRecord = require('../models/AcademicRecord');
 const { HttpError } = require('../middleware/errorHandler');
 const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
-const { getMandatoryCandidates, checkNonMandatoryAdd } = require('../services/mandatoryCourses');
+const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 const { releaseSeat } = require('../services/slotCapacity');
 const { getHoursSummary } = require('../services/creditHours');
 
@@ -137,10 +137,6 @@ exports.addCourse = async (req, res, next) => {
     }
 
     const offering = await assertEligibleNonMandatory(student, course, schedule);
-
-    // Req 63 (M10): mandatory courses first, and the course must fit in the allowed + extra hours.
-    const blocked = await checkNonMandatoryAdd(student, await Term.findById(schedule.term).lean(), schedule, course);
-    if (blocked) throw new HttpError(400, blocked);
 
     const filter = {
       _id: schedule._id,

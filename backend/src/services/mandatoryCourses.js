@@ -1,5 +1,11 @@
 // Owner: M10 - Requirement 61 - Mandatory-course candidates
+//               Requirement 63 - select the mandatory courses of a draft schedule
 const Course = require('../models/Course');
+const Offering = require('../models/Offering');
+const AcademicRecord = require('../models/AcademicRecord');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const { getHoursSummary } = require('./creditHours');
+const { HttpError } = require('../middleware/errorHandler');
 const { isFailingGrade, getFinalGrade } = require('./remainingCourses');
 
 const seasonOrder = { Winter: 1, Spring: 2, Summer: 3 };
@@ -89,4 +95,138 @@ async function getMandatoryCandidates(student, records) {
   return { failed, unattended, totalHours };
 }
 
-module.exports = { getMandatoryCandidates };
+// ---------------------------------------------------------------------------------------------
+// Requirement 63: mandatory courses are selected before other courses and use up the student's
+// credit hours. If they use all of the allowed hours, no other course can be added without
+// approved (active) extra hours.
+// ---------------------------------------------------------------------------------------------
+
+const idOf = (v) => String(v && v._id ? v._id : v);
+
+function requireSemester(student) {
+  if (!Number.isFinite(student.currentSemester)) {
+    throw new HttpError(400, "This student's current semester is not set, so the allowance cannot be calculated");
+  }
+}
+
+// Extra hours that count toward this term: approved AND paid or deferred (see ExtraHoursRequest).
+async function getActiveExtraHours(studentId, termId) {
+  const requests = await ExtraHoursRequest.find({
+    student: studentId,
+    term: termId,
+    status: 'approved',
+    settlementStatus: { $in: ExtraHoursRequest.ACTIVE_SETTLEMENT_STATUSES },
+  })
+    .select('hours')
+    .lean();
+  return requests.reduce((sum, r) => sum + (r.hours || 0), 0);
+}
+
+// Hours of the draft's courses. `schedule.courses[].course` must be populated with creditHours,
+// or `hoursById` must map course id -> credit hours.
+function draftHours(schedule, hoursById = new Map()) {
+  let mandatory = 0;
+  let other = 0;
+  for (const entry of schedule.courses || []) {
+    const hours = entry.course?.creditHours ?? hoursById.get(idOf(entry.course)) ?? 0;
+    if (entry.mandatory) mandatory += hours;
+    else other += hours;
+  }
+  return { mandatory, other, total: mandatory + other };
+}
+
+// Everything the mandatory-course step needs for one draft.
+//   student  - the advising student (lean User)
+//   term     - the schedule's term (lean Term)
+//   schedule - the draft (lean AdvisingSchedule, courses.course populated with creditHours)
+// Returns { candidates, hours } where each candidate says whether it can be selected this term
+// and whether it is already selected on the draft.
+async function getMandatorySelection(student, term, schedule) {
+  requireSemester(student);
+  const records = await AcademicRecord.find({ student: student._id })
+    .populate('course', 'code name creditHours type')
+    .populate('term', 'season academicYear')
+    .lean();
+
+  // TODO (req 69, feature/mandatory-removal-details-decision): leave out approved removals.
+  const { failed, unattended } = await getMandatoryCandidates(student, records);
+  const all = [...failed, ...unattended];
+
+  const offerings = await Offering.find({
+    course: { $in: all.map((c) => c._id) },
+    term: term._id,
+    status: 'published',
+    'eligibleGroups.major': student.major,
+  })
+    .select('course')
+    .lean();
+  const offeringByCourse = new Map(offerings.map((o) => [idOf(o.course), o._id]));
+
+  const onDraft = new Map((schedule.courses || []).map((e) => [idOf(e.course), e]));
+
+  const candidates = all.map((c) => {
+    const entry = onDraft.get(idOf(c._id));
+    let notSelectableReason = null;
+    if (!c.offeringSeasons.includes(term.season)) {
+      notSelectableReason = `Not offered in ${term.season}`;
+    } else if (!offeringByCourse.has(idOf(c._id))) {
+      notSelectableReason = 'No published offering for this term';
+    }
+    return {
+      ...c,
+      offering: offeringByCourse.get(idOf(c._id)) || null,
+      selectable: !notSelectableReason,
+      notSelectableReason,
+      selected: Boolean(entry && entry.mandatory),
+    };
+  });
+
+  const extraHours = await getActiveExtraHours(student._id, term._id);
+  const used = draftHours(schedule);
+  const summary = getHoursSummary(student, { selectedHours: used.total, extraHours });
+
+  return {
+    candidates,
+    hours: {
+      ...summary,
+      mandatory: used.mandatory,
+      other: used.other,
+      limit: summary.allowed + summary.extra,
+    },
+  };
+}
+
+// Used by the "add a non-mandatory course" action (req 71): mandatory courses come first, and the
+// new course must fit in the allowed + active extra hours. Returns an error message, or null.
+//   schedule.courses[].course may be populated or plain ids; the course hours are looked up here.
+async function checkNonMandatoryAdd(student, term, schedule, course) {
+  const { candidates } = await getMandatorySelection(
+    student,
+    term,
+    { courses: schedule.courses.map((e) => ({ course: idOf(e.course), mandatory: e.mandatory })) }
+  );
+  const onDraft = new Set(schedule.courses.filter((e) => e.mandatory).map((e) => idOf(e.course)));
+  const missing = candidates.filter((c) => c.selectable && !onDraft.has(idOf(c._id)));
+  if (missing.length) {
+    return `Select the mandatory courses first: ${missing.map((c) => c.code).join(', ')}`;
+  }
+
+  const ids = schedule.courses.map((e) => idOf(e.course));
+  const courses = await Course.find({ _id: { $in: ids } }).select('creditHours').lean();
+  const hoursById = new Map(courses.map((c) => [idOf(c._id), c.creditHours || 0]));
+  const used = draftHours(schedule, hoursById).total;
+  const extraHours = await getActiveExtraHours(student._id, term._id);
+  const summary = getHoursSummary(student, { selectedHours: used, extraHours });
+  const limit = summary.allowed + summary.extra;
+
+  if (used + (course.creditHours || 0) > limit) {
+    const left = Math.max(0, limit - used);
+    return (
+      `${course.code} (${course.creditHours} CH) does not fit: ${used} of ${limit} hours are already used ` +
+      `(${left} left). More courses need approved extra hours.`
+    );
+  }
+  return null;
+}
+
+module.exports = { getMandatoryCandidates, getActiveExtraHours, getMandatorySelection, checkNonMandatoryAdd };

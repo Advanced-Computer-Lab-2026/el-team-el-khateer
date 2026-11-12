@@ -3,11 +3,7 @@ import { useParams } from 'react-router-dom';
 import CreateDraftForm from '../components/builder/CreateDraftForm';
 import SlotList from '../components/builder/SlotList';
 import DraftCourseList from '../components/builder/DraftCourseList';
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import CreateDraftForm from '../components/builder/CreateDraftForm';
-import SlotList from '../components/builder/SlotList';
-import DraftCourseList from '../components/builder/DraftCourseList';
+import MandatoryCourses from '../components/builder/MandatoryCourses';
 import EligibleCourses from '../components/builder/EligibleCourses';
 import ValidationPanel from '../components/builder/ValidationPanel';
 
@@ -25,6 +21,8 @@ export default function ScheduleBuilder() {
 
       {session && session.schedule && (
         <div>
+          {/* SLOT: M10 mandatory courses     (feature/mandatory-courses-select) */}
+          <MandatoryCourses session={session} onChange={setSession} />
           {/* SLOT: M5 draft course list      (feature/draft-save-continue) */}
           <DraftCourseList session={session} onChange={setSession} />     
           {/* SLOT: M6 eligible courses       (feature/eligible-courses) */}

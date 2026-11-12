@@ -1,4 +1,4 @@
-// Owner: M9 | Reqs 35, 38, 39 (more added in later branches)
+// Owner: M9 | Reqs 35, 36, 38, 39 (more added in later branches)
 const mongoose = require("mongoose");
 const SwapRequest = require("../models/SwapRequest");
 const Term = require("../models/Term");
@@ -68,6 +68,59 @@ async function createSwapRequest(req, res, next) {
   }
 }
 
+// ---------- Req 36: view open swaps ----------
+// GET /api/swaps/open   (normal student)
+async function viewOpenSwaps(req, res, next) {
+  try {
+    await expireStale();
+    const { schedule } = await getOwnSchedule(req.user);
+    
+    // A student can only see open swaps if their own schedule is processed
+    if (schedule.status !== "processed") {
+      throw new HttpError(400, "Your schedule must be processed first");
+    }
+
+    // Get ALL open swaps in this term, except mine
+    const openSwaps = await SwapRequest.find({
+      status: "Open",
+      term: schedule.term,
+      requester: { $ne: req.user._id }
+    })
+      .populate("currentGroup", "studyGroup")
+      .populate("desiredGroups", "studyGroup")
+      .lean();
+
+    const myCourseKey = courseKey(schedule);
+    // FIXED: schedule.group is an object, so we must access its _id
+    const myGroupId = String(schedule.group._id || schedule.group);
+
+    const eligible = openSwaps.filter((swap) => {
+      // 1. My current group must be in their desiredGroups list
+      const myGroupIsDesired = (swap.desiredGroups || []).some(
+        (g) => String(g._id) === myGroupId
+      );
+      if (!myGroupIsDesired) return false;
+
+      // 2. We must have the exact same course-code set
+      if (swap.courseKey !== myCourseKey) return false;
+
+      return true;
+    });
+
+    res.json({
+      requests: eligible.map((s) => ({
+        swapId: s._id,
+        term: s.term,
+        currentGroup: s.currentGroup ? s.currentGroup.studyGroup : null,
+        desiredGroups: (s.desiredGroups || []).map((g) => g.studyGroup),
+        // NOTE: Requester identity is intentionally NOT included (Req 36)
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ---------- Req 38: my requests ----------
 // GET /api/swaps/me   (normal student)
 async function viewMySwaps(req, res, next) {
@@ -120,4 +173,10 @@ async function withdrawSwap(req, res, next) {
   }
 }
 
-module.exports = { createSwapRequest, viewMySwaps, withdrawSwap, expireStale };
+module.exports = { 
+  createSwapRequest, 
+  viewOpenSwaps, 
+  viewMySwaps, 
+  withdrawSwap, 
+  expireStale 
+};

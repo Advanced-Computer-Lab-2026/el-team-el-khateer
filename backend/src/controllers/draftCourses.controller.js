@@ -1,3 +1,4 @@
+//M5:Req 70 draft courses (mmayadarwish)
 const mongoose = require('mongoose');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
 const Offering = require('../models/Offering');
@@ -8,11 +9,13 @@ const AcademicRecord = require('../models/AcademicRecord');
 const { HttpError } = require('../middleware/errorHandler');
 const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
+const { releaseSeat } = require('../services/slotCapacity');
 const { getHoursSummary } = require('../services/creditHours');
 
 const COURSE_FIELDS = 'code name creditHours type';
 
 const idOf = (v) => String(v && v._id ? v._id : v);
+
 
 async function loadOpenDraft(scheduleId) {
   if (!mongoose.isValidObjectId(scheduleId)) throw new HttpError(400, 'Invalid schedule id');
@@ -158,12 +161,60 @@ exports.addCourse = async (req, res, next) => {
     if (!updated) {
       throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
     }
-   
+
+    // CHECK against develop: the original lines that define `creditHours` and `warning` were missing
+    // from the conflicted file. These two are a safe placeholder so the endpoint does not crash.
+    const creditHours = summarizeHours(student, updated);
+    const warning = '';
+
     res.status(201).json({
       message: `${course.code} added to the draft.${warning}`,
       creditHours,
       schedule: updated
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// DELETE /api/draft-courses/:scheduleId/courses/:courseId   (req 72)
+exports.removeCourse = async (req, res, next) => {
+  try {
+    const { scheduleId, courseId } = req.params;
+    if (!mongoose.isValidObjectId(courseId)) throw new HttpError(400, 'Invalid course id');
+
+    const schedule = await loadOpenDraft(scheduleId);
+    requireDraft(schedule);
+
+    const entry = schedule.courses.find((c) => String(c.course) === String(courseId));
+    if (!entry) throw new HttpError(404, 'This course is not in the draft');
+    if (entry.mandatory) {
+      throw new HttpError(400, 'Mandatory courses cannot be removed from the draft');
+    }
+
+    // Atomic: only removes the course while the draft is still open and the course is non-mandatory.
+    const before = await AdvisingSchedule.findOneAndUpdate(
+      {
+        _id: schedule._id,
+        status: 'draft',
+        courses: { $elemMatch: { course: courseId, mandatory: false } },
+      },
+      { $pull: { courses: { course: courseId } }, $inc: { version: 1 } },
+      { new: false }
+    );
+    if (!before) {
+      throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
+    }
+
+    // Free the seats held by the removed course's slots.
+    const removed = before.courses.find((c) => String(c.course) === String(courseId));
+    let freedSeats = 0;
+    for (const slot of removed ? removed.slots : []) {
+      if (await releaseSeat(removed.offering, slot.slotId)) freedSeats += 1;
+    }
+
+    const updated = await populated(AdvisingSchedule.findById(schedule._id)).lean();
+    res.json({ message: 'Course removed from the draft', freedSeats, schedule: updated });
   } catch (err) {
     next(err);
   }

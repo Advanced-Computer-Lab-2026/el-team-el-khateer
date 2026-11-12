@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's shared helpers
 import { HistoryTable } from '../components/extraHours/ExtraHoursHistory'; // req 95 history table
 import SettlementChoice from '../components/extraHours/SettlementChoice'; // req 90 pay now / next installment
+import ReceiptDownload from '../components/ReceiptDownload'; // M8, req 94: receipt of a paid or deferred request
 
 // Owner: M3 - requirement 88: an advising student views a Coordinator-approved extra-hours request
 // with its courses, credit hours, price per hour, subtotals and total cost.
@@ -65,6 +66,11 @@ function RequestDetails({ request, onChanged }) {
       </table>
 
       <SettlementChoice request={request} onChanged={onChanged} />
+
+      {/* M8, req 94: shows a button only when the request is paid or deferred. */}
+      <p>
+        <ReceiptDownload requestId={request._id} settlementStatus={request.settlementStatus} />
+      </p>
 
       <h4>Status and decision history</h4>
       <HistoryTable events={request.history} />

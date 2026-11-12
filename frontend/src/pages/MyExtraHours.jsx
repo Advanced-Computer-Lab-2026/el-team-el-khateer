@@ -2,42 +2,20 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's shared helpers
+import { HistoryTable } from '../components/extraHours/ExtraHoursHistory'; // req 95 history table
+import SettlementChoice from '../components/extraHours/SettlementChoice'; // req 90 pay now / next installment
+import ReceiptDownload from '../components/ReceiptDownload'; // M8, req 94: receipt of a paid or deferred request
 
 // Owner: M3 - requirement 88: an advising student views a Coordinator-approved extra-hours request
 // with its courses, credit hours, price per hour, subtotals and total cost.
 // Requirement 95: the status and decision history of the request.
-// (Reqs 90, 92, 97 come in later branches. Styling comes in the UI/UX phase.)
+// Requirement 90: choose to pay now or add the amount to the next installment.
+// (Reqs 92, 97 come in later branches. Styling comes in the UI/UX phase.)
 
 const cell = { textAlign: 'left', padding: '4px 12px 4px 0' };
 
-// Req 95: one line per event, oldest first (Requested -> Approved/Rejected -> payment or installment).
-function History({ events }) {
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th style={cell}>Date</th>
-          <th style={cell}>Action</th>
-          <th style={cell}>By</th>
-          <th style={cell}>Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        {events.map((e, i) => (
-          <tr key={i}>
-            <td style={cell}>{formatDate(e.at)}</td>
-            <td style={cell}>{e.action}</td>
-            <td style={cell}>{e.by || '—'}</td>
-            <td style={cell}>{e.detail || '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 // Req 88: the itemized cost of one request, then its status and history (req 95).
-function RequestDetails({ request }) {
+function RequestDetails({ request, onChanged }) {
   return (
     <div>
       <h3>
@@ -87,8 +65,15 @@ function RequestDetails({ request }) {
         </tbody>
       </table>
 
+      <SettlementChoice request={request} onChanged={onChanged} />
+
+      {/* M8, req 94: shows a button only when the request is paid or deferred. */}
+      <p>
+        <ReceiptDownload requestId={request._id} settlementStatus={request.settlementStatus} />
+      </p>
+
       <h4>Status and decision history</h4>
-      <History events={request.history} />
+      <HistoryTable events={request.history} />
     </div>
   );
 }
@@ -122,6 +107,11 @@ export default function MyExtraHours() {
   }
 
   const selected = requests && requests.find((r) => r._id === selectedId);
+
+  // Req 90: after a choice, replace that request in the list with the server's answer.
+  function replaceRequest(updated) {
+    setRequests((list) => list.map((r) => (r._id === updated._id ? updated : r)));
+  }
 
   return (
     <div>
@@ -162,7 +152,7 @@ export default function MyExtraHours() {
               ))}
             </tbody>
           </table>
-          {selected && <RequestDetails request={selected} />}
+          {selected && <RequestDetails request={selected} onChanged={replaceRequest} />}
         </>
       )}
     </div>

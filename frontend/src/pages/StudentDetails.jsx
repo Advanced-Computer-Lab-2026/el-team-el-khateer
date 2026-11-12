@@ -6,6 +6,7 @@ import AccountStatusButton from '../components/AccountStatusButton';
 import AdvisorSelect from '../components/AdvisorSelect';
 import PreferencesPanel from '../components/PreferencesPanel';
 import MandatoryCandidates from '../components/MandatoryCandidates';
+import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -195,6 +196,7 @@ export default function StudentDetails() {
             Request extra hours
           </button>
         )}
+      <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />
     </div>

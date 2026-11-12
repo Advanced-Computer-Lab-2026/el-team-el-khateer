@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest'); // M2's model
 const PaymentTransaction = require('../models/PaymentTransaction'); // M8's model (payment attempts)
 const DeferredCharge = require('../models/DeferredCharge'); // my model (next installment)
+const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
 
 const POPULATE = [
@@ -159,6 +160,32 @@ exports.getRequest = async (req, res, next) => {
 
     const { paymentsOf, chargesOf } = await loadSettlement([request._id]);
     res.json({ request: toView(request, paymentsOf(request._id), chargesOf(request._id)) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+
+// GET /api/extra-hours-student/student/:studentId   (req 95: the student's current advisor or a coordinator,
+// e.g. on the Student Details page). Same data as /mine, for one student.
+exports.listStudentRequests = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.studentId)) throw new HttpError(400, 'Invalid student id');
+    const student = await User.findById(req.params.studentId).select('role advisor').lean();
+    if (!student || student.role !== 'student') throw new HttpError(404, 'Student not found');
+
+    const isCoordinator = req.user.role === 'coordinator';
+    const isTheirAdvisor = req.user.role === 'advisor' && sameId(student.advisor, req.user._id);
+    if (!isCoordinator && !isTheirAdvisor) {
+      throw new HttpError(403, "You are not allowed to view this student's extra-hours requests");
+    }
+
+    const requests = await ExtraHoursRequest.find({ student: student._id })
+      .sort({ createdAt: -1 })
+      .populate(POPULATE)
+      .lean();
+    const { paymentsOf, chargesOf } = await loadSettlement(requests.map((r) => r._id));
+    res.json({ requests: requests.map((r) => toView(r, paymentsOf(r._id), chargesOf(r._id))) });
   } catch (err) {
     next(err);
   }

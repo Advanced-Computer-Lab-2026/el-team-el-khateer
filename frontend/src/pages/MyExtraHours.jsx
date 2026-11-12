@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's shared helpers
+import { HistoryTable } from '../components/extraHours/ExtraHoursHistory'; // req 95 history table
 
 // Owner: M3 - requirement 88: an advising student views a Coordinator-approved extra-hours request
 // with its courses, credit hours, price per hour, subtotals and total cost.
@@ -9,32 +10,6 @@ import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // 
 // (Reqs 90, 92, 97 come in later branches. Styling comes in the UI/UX phase.)
 
 const cell = { textAlign: 'left', padding: '4px 12px 4px 0' };
-
-// Req 95: one line per event, oldest first (Requested -> Approved/Rejected -> payment or installment).
-function History({ events }) {
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th style={cell}>Date</th>
-          <th style={cell}>Action</th>
-          <th style={cell}>By</th>
-          <th style={cell}>Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        {events.map((e, i) => (
-          <tr key={i}>
-            <td style={cell}>{formatDate(e.at)}</td>
-            <td style={cell}>{e.action}</td>
-            <td style={cell}>{e.by || '—'}</td>
-            <td style={cell}>{e.detail || '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
 
 // Req 88: the itemized cost of one request, then its status and history (req 95).
 function RequestDetails({ request }) {
@@ -88,7 +63,7 @@ function RequestDetails({ request }) {
       </table>
 
       <h4>Status and decision history</h4>
-      <History events={request.history} />
+      <HistoryTable events={request.history} />
     </div>
   );
 }

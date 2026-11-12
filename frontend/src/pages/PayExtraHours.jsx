@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's helpers
+import ReceiptDownload from '../components/ReceiptDownload'; // req 94
 
-// Owner: M8 - reqs 91, 93: pay an approved extra-hours request by wallet or the sandbox gateway,
-// and retry a failed or cancelled gateway payment.
+// Owner: M8 - reqs 91, 93, 94: pay an approved extra-hours request by wallet or the sandbox gateway,
+// retry a failed or cancelled gateway payment, and download the receipt once it is paid.
 // The sandbox never asks for card details: the student only picks the test outcome.
 
 export default function PayExtraHours() {
@@ -95,6 +96,11 @@ export default function PayExtraHours() {
       {message && <p role="status" style={{ color: '#067647' }}>{message}</p>}
 
       {!info.payable && <p>{info.reason}</p>}
+
+      {/* Req 94: the receipt is offered only once the request is paid. */}
+      <p>
+        <ReceiptDownload requestId={request._id} settlementStatus={request.settlementStatus} />
+      </p>
 
       {info.payable && !session && (
         <div>

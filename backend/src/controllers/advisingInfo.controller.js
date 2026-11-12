@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Course = require('../models/Course');
 const AcademicRecord = require('../models/AcademicRecord');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
+const BachelorProject = require('../models/BachelorProject'); // req 60
 const { HttpError } = require('../middleware/errorHandler');
 const { getAllowance, isProbation } = require('../services/creditHours');
 const { getWorkflowStatus } = require('../services/workflowStatus');
@@ -10,6 +11,7 @@ const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses'
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 const { getCurrentTerm } = require('../services/termService');
 const { evaluateBachelorEligibility } = require('../services/bachelorEligibility');
+const { isProjectTerm, checkProjectCourses } = require('../services/bachelorProject'); // req 60
 
 // :studentId is the student ID (e.g. 64-10001); a database id also works.
 async function findAdvisingStudent(idParam) {
@@ -22,8 +24,7 @@ async function findAdvisingStudent(idParam) {
 }
 
 // Advising reasons (req 59): probation, more than two failed courses in a season, unattended
-// courses, undeclared major, transfer. Everything is calculated except "transfer", which needs
-// a stored value (User.transferredFrom).
+// courses, undeclared major, transfer.
 async function getAdvisingReasons(student, records) {
   const reasons = [];
 
@@ -111,4 +112,102 @@ async function getAdvisingInfo(req, res, next) {
   }
 }
 
-module.exports = { getAdvisingInfo };
+// ---------------------------------------------------------------------------------------------
+// Req 60: add the bachelor project to an eligible student's schedule (Winter or Spring)
+// ---------------------------------------------------------------------------------------------
+
+async function getEligibility(student) {
+  if (!student.major) {
+    return { eligible: false, failedCourses: [], notCompletedCourses: [], missingEnglish: [], reasons: ['Major is not declared'] };
+  }
+  const [records, courses] = await Promise.all([
+    AcademicRecord.find({ student: student._id }).populate('course', 'code name creditHours type').lean(),
+    Course.find({ 'majors.major': student.major }).select('code name type majors').lean(),
+  ]);
+  return evaluateBachelorEligibility(student, courses, records);
+}
+
+// GET /:studentId/bachelor-project  (Advisor / Coordinator)
+// Eligibility, the chosen season, and whether the draft's courses fit the project's limits.
+async function getBachelorProject(req, res, next) {
+  try {
+    const student = await findAdvisingStudent(req.params.studentId);
+    const eligibility = await getEligibility(student);
+
+    const term = await getCurrentTerm();
+    const schedule = term
+      ? await AdvisingSchedule.findOne({ student: student._id, term: term._id })
+          .populate('courses.course', 'code name type')
+          .lean()
+      : null;
+    const project = schedule ? await BachelorProject.findOne({ schedule: schedule._id }).lean() : null;
+
+    res.json({
+      eligible: eligibility.eligible,
+      reasons: eligibility.reasons,
+      hasDraft: Boolean(schedule),
+      scheduleStatus: schedule ? schedule.status : null,
+      version: schedule ? schedule.version : null,
+      project: project ? { season: project.season } : null,
+      courseCheck: schedule ? checkProjectCourses(schedule.courses.map((c) => c.course).filter(Boolean)) : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PUT /:studentId/bachelor-project  body: { season: 'Winter' | 'Spring', version? }  (Advisor / Coordinator)
+// Adds the project to the student's open draft, or changes its season.
+async function setBachelorProject(req, res, next) {
+  try {
+    const body = req.body || {};
+    const student = await findAdvisingStudent(req.params.studentId);
+
+    if (!isProjectTerm(body.season)) {
+      throw new HttpError(400, 'Choose Winter or Spring for the bachelor project');
+    }
+
+    const eligibility = await getEligibility(student);
+    if (!eligibility.eligible) {
+      throw new HttpError(409, `The student is not eligible for the bachelor project: ${eligibility.reasons.join('; ')}`);
+    }
+
+    const term = await getCurrentTerm();
+    if (!term) throw new HttpError(404, 'No academic term has been set up yet');
+
+    // Only an open draft can change. Bumping the version makes anyone editing a stale copy reload.
+    const filter = { student: student._id, term: term._id, status: 'draft' };
+    if (Number.isInteger(body.version)) filter.version = body.version;
+    const schedule = await AdvisingSchedule.findOneAndUpdate(filter, { $inc: { version: 1 } }, { new: true })
+      .select('version')
+      .lean();
+
+    if (!schedule) {
+      const existing = await AdvisingSchedule.findOne({ student: student._id, term: term._id }).select('status').lean();
+      if (!existing) throw new HttpError(404, 'Create a draft schedule for this student first');
+      if (existing.status !== 'draft') {
+        throw new HttpError(409, `This schedule is ${existing.status}; reopen it before adding the bachelor project`);
+      }
+      throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
+    }
+
+    const project = await BachelorProject.findOneAndUpdate(
+      { schedule: schedule._id },
+      { $set: { student: student._id, season: body.season, addedBy: req.user._id } },
+      { upsert: true, new: true }
+    ).lean();
+
+    res.json({
+      message: `Bachelor project added for ${project.season}`,
+      project: { season: project.season },
+      version: schedule.version,
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return next(new HttpError(409, 'The bachelor project was just added. Reload and try again'));
+    }
+    next(err);
+  }
+}
+
+module.exports = { getAdvisingInfo, getBachelorProject, setBachelorProject };

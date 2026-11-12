@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { COURSE_TYPES } from '../CourseForm';
+
+// Same table look as SlotList / Courses.
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'middle' };
+const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 
 // Owner: M6 | Req 70 - other courses the advising student may take in the draft's term.
 export default function EligibleCourses({ session, onChange }) {
@@ -51,25 +57,50 @@ export default function EligibleCourses({ session, onChange }) {
     <section>
       <h2>Eligible courses</h2>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {loading && <p>Loading eligible courses...</p>}
+      {message && <p role="status" style={{ color: '#067647' }}>{message}</p>}
 
-      {!loading && courses.length === 0 ? (
-        <p>No other eligible courses for this term.</p>
-      ) : (
-        <ul>
-          {courses.map((c) => (
-            <li key={c._id}>
-              {c.code} - {c.name} ({c.creditHours} CH)
-              {c.recommendedSemester ? ` - semester ${c.recommendedSemester}` : ''}{' '}
-              <button type="button" onClick={() => handleAdd(c)} disabled={busy}>
-                Add
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p><small>Completed courses, courses with unmet prerequisites and courses not offered this season are not listed.</small></p>
+      <div style={panel}>
+        {loading && <p>Loading eligible courses...</p>}
+        {!loading && courses.length === 0 && <p>No other eligible courses for this term.</p>}
+
+        {!loading && courses.length > 0 && (
+          <div style={{ overflowX: 'auto' }}>
+            <p style={{ fontSize: 14, marginTop: 0 }}>
+              {courses.length} course{courses.length === 1 ? '' : 's'} available
+            </p>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead>
+                <tr>
+                  {['Code', 'Name', 'Credit hours', 'Type', 'Semester', 'Prerequisites', ''].map((h) => (
+                    <th key={h} style={cell}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {courses.map((c) => (
+                  <tr key={c._id}>
+                    <td style={{ ...cell, whiteSpace: 'nowrap' }}><strong>{c.code}</strong></td>
+                    <td style={cell}>{c.name}</td>
+                    <td style={cell}>{c.creditHours}</td>
+                    <td style={cell}>{TYPE_LABELS[c.type] || c.type}</td>
+                    <td style={cell}>{c.recommendedSemester ?? '-'}</td>
+                    <td style={cell}>{c.prerequisites.length ? c.prerequisites.join(', ') : 'None'}</td>
+                    <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button type="button" onClick={() => handleAdd(c)} disabled={busy}>
+                        Add to draft
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <p style={{ marginBottom: 0 }}>
+          <small>Completed courses, courses with unmet prerequisites and courses not offered this season are not listed.</small>
+        </p>
+      </div>
     </section>
   );
 }

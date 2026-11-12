@@ -439,5 +439,8 @@ module.exports = {
   viewSchedule,
   downloadSchedule,
   printSchedule,
-  getRegisteredCourses,
+    getRegisteredCourses,
+  getOwnSchedule,
+  getSwappableGroups,
+  courseKey,
 };

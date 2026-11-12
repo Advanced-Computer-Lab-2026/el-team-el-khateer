@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's shared helpers
@@ -83,6 +84,20 @@ function RequestDetails({ request, onChanged }) {
 
 export default function MyExtraHours() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+
+  // Non-functional requirement: never rely on the browser's back button.
+  // Go back to the previous page in the app, or to Profile if there is none.
+  const back = (
+    <button
+      type="button"
+      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
+      style={{ marginBottom: '1rem' }}
+    >
+      ← Back
+    </button>
+  );
+
   const isAdvising = user && user.studentType === 'advising';
 
   const [requests, setRequests] = useState(null); // null = still loading
@@ -103,6 +118,7 @@ export default function MyExtraHours() {
   if (!isAdvising) {
     return (
       <div>
+        {back}
         <h2>My extra hours</h2>
         <p>Extra credit hours are requested by advisors for advising students only.</p>
       </div>
@@ -118,6 +134,7 @@ export default function MyExtraHours() {
 
   return (
     <div>
+      {back}
       <h2>My extra hours</h2>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && requests === null && <p>Loading your extra-hours requests...</p>}

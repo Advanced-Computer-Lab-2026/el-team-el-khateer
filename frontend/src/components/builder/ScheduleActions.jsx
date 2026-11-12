@@ -3,7 +3,8 @@ import { api } from '../../api/client';
 import ScheduleStatus from '../schedule/ScheduleStatus';
 
 // Owner: M1 | Req 80 - mark a completed and valid draft as Ready for Student Review.
-// Reqs 81 (process) and 82 (reopen) add their buttons here in the next branches.
+//             Req 81 - process (finalize) a review-ready schedule.
+// Req 82 (reopen) adds its button here in the next branch.
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 
 export default function ScheduleActions({ session, onChange }) {
@@ -35,6 +36,22 @@ export default function ScheduleActions({ session, onChange }) {
     setBusy(true);
     try {
       const result = await api.post(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}/ready`, { version });
+      setMessage(result.message);
+      if (onChange) onChange({ ...session, schedule: result.schedule });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function processSchedule() {
+    if (!window.confirm('Process this schedule? It becomes final: the student can view and download it, but can no longer request pre-processing slot changes.')) return;
+    setError('');
+    setMessage('');
+    setBusy(true);
+    try {
+      const result = await api.post(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}/process`, { version });
       setMessage(result.message);
       if (onChange) onChange({ ...session, schedule: result.schedule });
     } catch (err) {
@@ -83,9 +100,35 @@ export default function ScheduleActions({ session, onChange }) {
           )}
 
           {info.status === 'ready_for_review' && (
+            <>
+              <p>
+                <small>
+                  The student can view this schedule (read-only) and submit slot-change requests before it is processed.
+                </small>
+              </p>
+              {info.processBlockers.length > 0 && (
+                <ul style={{ color: '#b54708' }}>
+                  {info.processBlockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
+              <button type="button" onClick={processSchedule} disabled={busy || !info.canProcess}>
+                Process schedule
+              </button>
+              <p>
+                <small>
+                  Blocked while a slot-change request is pending or an approval or payment choice is unresolved.
+                </small>
+              </p>
+            </>
+          )}
+
+          {info.status === 'processed' && (
             <p>
               <small>
-                The student can view this schedule (read-only) and submit slot-change requests before it is processed.
+                Final{info.processedAt ? ` since ${new Date(info.processedAt).toLocaleString()}` : ''}. The student can
+                view and download it, but can no longer request pre-processing slot changes.
               </small>
             </p>
           )}

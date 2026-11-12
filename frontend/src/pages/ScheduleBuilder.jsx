@@ -22,10 +22,11 @@ export default function ScheduleBuilder() {
 
       {session && session.schedule && (
         <div>
-          {/* SLOT: M10 mandatory courses     (feature/mandatory-courses-select) */}
-          <MandatoryCourses session={session} onChange={setSession} />
-          {/* SLOT: M10 removal requests      (feature/mandatory-removal-request) */}
-          <RemovalRequestForm session={session} />
+  {/* SLOT: M10 mandatory courses     (feature/mandatory-courses-select) */}
+<MandatoryCourses session={session} onChange={setSession} />
+
+{/* SLOT: M10 removal requests      (feature/mandatory-removal-request) */}
+<RemovalRequestForm session={session} />
           {/* SLOT: M5 draft course list      (feature/draft-save-continue) */}
           <DraftCourseList session={session} onChange={setSession} />     
           {/* SLOT: M6 eligible courses       (feature/eligible-courses) */}

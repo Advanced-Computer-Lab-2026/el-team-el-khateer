@@ -1,6 +1,6 @@
 // Owner: M1 - requirement 80: mark a completed and valid advising schedule as Ready for Student Review.
 //              requirement 81: process (finalize) a valid advising schedule.
-// Requirement 82 (reopen) is added in the next branch.
+//              requirement 82: reopen a processed advising schedule with a reason.
 const mongoose = require('mongoose');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
 const Term = require('../models/Term');
@@ -214,6 +214,64 @@ exports.processSchedule = async (req, res, next) => {
 
     res.json({
       message: `${student.fullName}'s schedule has been processed. It is now final.`,
+      schedule: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/schedule-lifecycle/:scheduleId/reopen   body: { reason, version? }   (req 82)
+// Processed -> Draft. A reason is required. The schedule is hidden from the student again until it is
+// completed, validated and marked Ready for Student Review again. Recorded in the schedule history.
+exports.reopenSchedule = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!reason) throw new HttpError(400, 'A reason is required to reopen the schedule');
+    if (reason.length > 1000) throw new HttpError(400, 'The reason must be at most 1000 characters');
+
+    const { schedule, student } = await loadContext(req.params.scheduleId);
+    if (schedule.status !== 'processed') {
+      throw new HttpError(
+        400,
+        `Only a processed schedule can be reopened; this one is ${STATUS_LABELS[schedule.status] || schedule.status}`
+      );
+    }
+    if (Number.isInteger(body.version) && body.version !== schedule.version) {
+      throw new HttpError(409, 'The schedule changed while you were viewing it. Reload and try again');
+    }
+
+    // Atomic: only a processed schedule that nobody changed since it was loaded goes back to Draft.
+    const updated = await AdvisingSchedule.findOneAndUpdate(
+      { _id: schedule._id, status: 'processed', version: schedule.version },
+      { $set: { status: 'draft' }, $unset: { readyAt: 1, processedAt: 1 }, $inc: { version: 1 } },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      throw new HttpError(409, 'The schedule changed while you were viewing it. Reload and try again');
+    }
+
+    // Schedule history (M1 foundation, shown in Part 2). The reason is stored with the record.
+    await record({
+      schedule: updated._id,
+      student,
+      action: 'Reopened',
+      version: updated.version,
+      performedBy: req.user,
+      reason,
+    });
+
+    // M2's notification listener tells the advising student (docs/EVENTS.md).
+    eventBus.emit('schedule.reopened', {
+      scheduleId: String(updated._id),
+      studentId: String(student._id),
+      staffId: String(req.user._id),
+      reason,
+    });
+
+    res.json({
+      message: `${student.fullName}'s schedule was reopened and is back to Draft. It is hidden from the student until it is marked Ready for Student Review again.`,
       schedule: updated,
     });
   } catch (err) {

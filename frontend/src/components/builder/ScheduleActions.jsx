@@ -4,7 +4,7 @@ import ScheduleStatus from '../schedule/ScheduleStatus';
 
 // Owner: M1 | Req 80 - mark a completed and valid draft as Ready for Student Review.
 //             Req 81 - process (finalize) a review-ready schedule.
-// Req 82 (reopen) adds its button here in the next branch.
+//             Req 82 - reopen a processed schedule with a required reason (back to Draft).
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 
 export default function ScheduleActions({ session, onChange }) {
@@ -14,6 +14,7 @@ export default function ScheduleActions({ session, onChange }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
 
   useEffect(() => {
     if (!scheduleId) return undefined;
@@ -53,6 +54,23 @@ export default function ScheduleActions({ session, onChange }) {
     try {
       const result = await api.post(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}/process`, { version });
       setMessage(result.message);
+      if (onChange) onChange({ ...session, schedule: result.schedule });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reopenSchedule() {
+    if (!window.confirm('Reopen this schedule? It goes back to Draft and is hidden from the student until it is marked Ready for Student Review again.')) return;
+    setError('');
+    setMessage('');
+    setBusy(true);
+    try {
+      const result = await api.post(`/schedule-lifecycle/${encodeURIComponent(scheduleId)}/reopen`, { reason, version });
+      setMessage(result.message);
+      setReason('');
       if (onChange) onChange({ ...session, schedule: result.schedule });
     } catch (err) {
       setError(err.message);
@@ -125,12 +143,37 @@ export default function ScheduleActions({ session, onChange }) {
           )}
 
           {info.status === 'processed' && (
-            <p>
-              <small>
-                Final{info.processedAt ? ` since ${new Date(info.processedAt).toLocaleString()}` : ''}. The student can
-                view and download it, but can no longer request pre-processing slot changes.
-              </small>
-            </p>
+            <>
+              <p>
+                <small>
+                  Final{info.processedAt ? ` since ${new Date(info.processedAt).toLocaleString()}` : ''}. The student can
+                  view and download it, but can no longer request pre-processing slot changes.
+                </small>
+              </p>
+              <label>
+                Reason for reopening (required)
+                <br />
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  style={{ width: '100%' }}
+                  placeholder="Why does this schedule need to change?"
+                />
+              </label>
+              <p>
+                <button type="button" onClick={reopenSchedule} disabled={busy || !reason.trim()}>
+                  Reopen schedule
+                </button>
+              </p>
+              <p>
+                <small>
+                  Reopening returns the schedule to Draft and hides it from the student until it is completed, validated
+                  and marked Ready for Student Review again.
+                </small>
+              </p>
+            </>
           )}
         </>
       )}

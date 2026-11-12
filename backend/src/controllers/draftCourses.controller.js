@@ -1,0 +1,170 @@
+const mongoose = require('mongoose');
+const AdvisingSchedule = require('../models/AdvisingSchedule');
+const Offering = require('../models/Offering');
+const Course = require('../models/Course');
+const Term = require('../models/Term');
+const User = require('../models/User');
+const AcademicRecord = require('../models/AcademicRecord');
+const { HttpError } = require('../middleware/errorHandler');
+const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
+const { getMandatoryCandidates } = require('../services/mandatoryCourses');
+const { getHoursSummary } = require('../services/creditHours');
+
+const COURSE_FIELDS = 'code name creditHours type';
+
+const idOf = (v) => String(v && v._id ? v._id : v);
+
+async function loadOpenDraft(scheduleId) {
+  if (!mongoose.isValidObjectId(scheduleId)) throw new HttpError(400, 'Invalid schedule id');
+  const schedule = await AdvisingSchedule.findById(scheduleId);
+  if (!schedule) throw new HttpError(404, 'Schedule not found');
+  return schedule;
+}
+
+function requireDraft(schedule) {
+  if (schedule.status !== 'draft') {
+    throw new HttpError(409, `This schedule is ${schedule.status}; reopen it before editing`);
+  }
+}
+
+async function findCourse({ courseId, courseCode }) {
+  if (courseId) {
+    if (!mongoose.isValidObjectId(courseId)) throw new HttpError(400, 'Invalid course id');
+    return Course.findById(courseId);
+  }
+  if (courseCode) {
+    const code = String(courseCode).trim().replace(/\s+/g, ' ').toUpperCase();
+    return Course.findOne({ code });
+  }
+  throw new HttpError(400, 'courseId or courseCode is required');
+}
+
+// Same rules as Req 70 (eligible courses). Throws HttpError(400) with the reason.
+async function assertEligibleNonMandatory(student, course, schedule) {
+  const term = await Term.findById(schedule.term).lean();
+  if (!term) throw new HttpError(404, 'Academic term not found');
+
+  if (!course.offeringSeasons.includes(term.season)) {
+    throw new HttpError(400, `${course.code} is not offered in ${term.season}`);
+  }
+
+  const offering = await Offering.findOne({ course: course._id, term: schedule.term, status: 'published' });
+  if (!offering) {
+    throw new HttpError(400, `${course.code} has no published offering in this term`);
+  }
+  if (!offering.eligibleGroups.some((g) => g.major === student.major)) {
+    throw new HttpError(400, `${course.code} is not offered to ${student.major} students`);
+  }
+
+  const records = await AcademicRecord.find({ student: student._id })
+    .populate('course', 'code name creditHours type')
+    .populate('term', 'season academicYear')
+    .lean();
+
+  const passed = new Set();
+  for (const r of records) {
+    if (r.status === 'completed' && r.course && !isFailingGrade(getFinalGrade(r))) {
+      passed.add(idOf(r.course));
+    }
+  }
+  if (passed.has(String(course._id))) {
+    throw new HttpError(400, `${course.code} is already completed`);
+  }
+
+  const missing = (course.prerequisites || []).filter((p) => !passed.has(String(p)));
+  if (missing.length) {
+    const codes = (await Course.find({ _id: { $in: missing } }).select('code').lean()).map((c) => c.code);
+    throw new HttpError(400, `Prerequisites not met: ${codes.join(', ')}`);
+  }
+
+  const { failed = [], unattended = [] } = await getMandatoryCandidates(student, records);
+  const mandatoryIds = new Set(
+    [...failed, ...unattended].map((x) => idOf(x.course || x))
+  );
+  if (mandatoryIds.has(String(course._id))) {
+    throw new HttpError(400, `${course.code} is mandatory for this student, so it cannot be added as an optional course`);
+  }
+
+  return offering;
+}
+
+function populated(query) {
+  return query.populate('courses.course', COURSE_FIELDS);
+}
+
+// Hours on the draft against the student's allowance. null when the student has no current semester yet.
+function summarizeHours(student, schedule) {
+  const selectedHours = schedule.courses.reduce((sum, c) => sum + ((c.course && c.course.creditHours) || 0), 0);
+  try {
+    return getHoursSummary(student, { selectedHours });
+  } catch {
+    return null;
+  }
+}
+
+
+// GET /api/draft-courses/:scheduleId
+exports.getDraft = async (req, res, next) => {
+  try {
+    await loadOpenDraft(req.params.scheduleId);
+    const schedule = await populated(AdvisingSchedule.findById(req.params.scheduleId)).lean();
+    res.json({ schedule });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/draft-courses/:scheduleId/courses   body: { courseId | courseCode, version? }   (req 71)
+exports.addCourse = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const schedule = await loadOpenDraft(req.params.scheduleId);
+    requireDraft(schedule);
+
+    const course = await findCourse(body);
+    if (!course) throw new HttpError(404, 'Course not found');
+
+    if (schedule.courses.some((c) => String(c.course) === String(course._id))) {
+      throw new HttpError(409, `${course.code} is already in this draft`);
+    }
+
+    const student = await User.findById(schedule.student).lean();
+    if (!student || student.role !== 'student' || student.studentType !== 'advising') {
+      throw new HttpError(404, 'Advising student not found');
+    }
+
+    const offering = await assertEligibleNonMandatory(student, course, schedule);
+
+    const filter = {
+      _id: schedule._id,
+      status: 'draft',
+      'courses.course': { $ne: course._id },
+    };
+    if (Number.isInteger(body.version)) filter.version = body.version;
+
+    const updated = await populated(
+      AdvisingSchedule.findOneAndUpdate(
+        filter,
+        {
+          $push: {
+            courses: { course: course._id, offering: offering._id, mandatory: false, extraHours: false, slots: [] },
+          },
+          $inc: { version: 1 },
+        },
+        { new: true }
+      )
+    ).lean();
+
+    if (!updated) {
+      throw new HttpError(409, 'The draft changed while you were editing it. Reload and try again');
+    }
+   
+    res.status(201).json({
+      message: `${course.code} added to the draft.${warning}`,
+      creditHours,
+      schedule: updated
+    });
+  } catch (err) {
+    next(err);
+  }
+};

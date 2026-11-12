@@ -190,3 +190,42 @@ exports.listStudentRequests = async (req, res, next) => {
     next(err);
   }
 };
+
+
+// PATCH /api/extra-hours-student/:id/settlement-option   body: { option: 'pay_now' | 'defer' }   (req 90)
+// The advising student chooses how to settle an approved request. Choosing does NOT confirm anything:
+// settlementStatus stays 'unpaid' ("Awaiting Payment Choice") until the payment succeeds (M8, req 91)
+// or the student confirms the next installment (req 92). The choice can be changed while still unpaid.
+exports.chooseSettlementOption = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+    const option = req.body ? req.body.option : undefined;
+    if (!ExtraHoursRequest.SETTLEMENT_OPTIONS.includes(option)) {
+      throw new HttpError(400, "Please choose 'pay_now' or 'defer'");
+    }
+
+    // One atomic update: only my own request, and only while it is approved and still unpaid.
+    const updated = await ExtraHoursRequest.findOneAndUpdate(
+      { _id: req.params.id, student: req.user._id, status: 'approved', settlementStatus: 'unpaid' },
+      { $set: { settlementOption: option } },
+      { new: true }
+    )
+      .populate(POPULATE)
+      .lean();
+
+    if (!updated) {
+      // Nothing changed: explain why.
+      const existing = await ExtraHoursRequest.findOne({ _id: req.params.id, student: req.user._id })
+        .select('status')
+        .lean();
+      if (!existing) throw new HttpError(404, 'Extra-hours request not found');
+      if (existing.status !== 'approved') throw new HttpError(409, 'Only an approved request can be settled');
+      throw new HttpError(409, 'This request is already settled');
+    }
+
+    const { paymentsOf, chargesOf } = await loadSettlement([updated._id]);
+    res.json({ request: toView(updated, paymentsOf(updated._id), chargesOf(updated._id)) });
+  } catch (err) {
+    next(err);
+  }
+};

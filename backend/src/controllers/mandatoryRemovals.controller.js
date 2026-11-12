@@ -1,5 +1,6 @@
 // Owner: M10 - requirement 64: an advisor requests the removal of a mandatory course with a reason.
 //               requirements 65, 66, 67: the coordinator views, searches and filters the requests.
+//               requirements 68, 69: the coordinator opens a request and approves or rejects it.
 // Rules are in services/mandatoryRemovals.js; this file loads data, calls them and saves.
 const mongoose = require('mongoose');
 const MandatoryRemovalRequest = require('../models/MandatoryRemovalRequest');
@@ -11,6 +12,7 @@ const { HttpError } = require('../middleware/errorHandler');
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
 const { checkReasons } = require('../services/mandatoryRemovals');
 const eventBus = require('../services/eventBus');
+const { releaseSeat } = require('../services/slotCapacity');
 
 const idOf = (v) => String(v && v._id ? v._id : v);
 
@@ -215,6 +217,106 @@ exports.listRequests = async (req, res, next) => {
       requests,
       filters: { advisors, statuses: MandatoryRemovalRequest.STATUSES },
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------
+// Reqs 68-69: the details of one request, and the coordinator's decision.
+// ---------------------------------------------------------------------------------------------
+
+const DECISIONS = ['approved', 'rejected'];
+const DETAIL_POPULATE = [
+  { path: 'student', select: 'fullName studentId email major currentSemester gpa academicStanding' },
+  { path: 'advisor', select: 'fullName email' },
+  { path: 'decidedBy', select: 'fullName email' },
+  { path: 'term', select: 'season academicYear' },
+  { path: 'course', select: 'code name creditHours type' },
+  { path: 'pairedCourse', select: 'code name' },
+];
+
+// GET /api/mandatory-removals/:id   (req 68)
+exports.getRequest = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+    const request = await MandatoryRemovalRequest.findById(req.params.id).populate(DETAIL_POPULATE).lean();
+    if (!request) throw new HttpError(404, 'Removal request not found');
+    res.json({ request });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Approval also takes the course out of the student's unprocessed draft for that term (req 69).
+// Returns the course codes removed and the seats freed.
+async function removeFromUnprocessedDraft(request) {
+  const schedule = await AdvisingSchedule.findOne({
+    student: request.student,
+    term: request.term,
+    status: { $ne: 'processed' },
+    'courses.course': request.course,
+  });
+  if (!schedule) return { removedFromDraft: false, freedSeats: 0 };
+
+  const before = await AdvisingSchedule.findOneAndUpdate(
+    { _id: schedule._id, status: { $ne: 'processed' }, 'courses.course': request.course },
+    { $pull: { courses: { course: request.course } }, $inc: { version: 1 } },
+    { new: false }
+  );
+  if (!before) return { removedFromDraft: false, freedSeats: 0 };
+
+  const entry = before.courses.find((c) => String(c.course) === String(request.course));
+  let freedSeats = 0;
+  for (const slot of entry ? entry.slots : []) {
+    if (await releaseSeat(entry.offering, slot.slotId)) freedSeats += 1;
+  }
+  return { removedFromDraft: true, freedSeats };
+}
+
+// PATCH /api/mandatory-removals/:id/decision   body: { decision: 'approved' | 'rejected', note }   (req 69)
+// Approval removes the course from the mandatory list and any unprocessed draft. Rejection leaves it mandatory.
+exports.decideRequest = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+    const body = req.body || {};
+    const decision = body.decision;
+    if (!DECISIONS.includes(decision)) throw new HttpError(400, "Decision must be 'approved' or 'rejected'");
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    if (!note) throw new HttpError(400, 'Please write a response note');
+    if (note.length > 1000) throw new HttpError(400, 'The response note must be at most 1000 characters');
+
+    const request = await MandatoryRemovalRequest.findById(req.params.id);
+    if (!request) throw new HttpError(404, 'Removal request not found');
+    if (request.status !== 'pending') {
+      throw new HttpError(409, `This request is already ${request.status}; only pending requests can be decided`);
+    }
+
+    // Only a request that is still pending is changed, so two decisions at the same moment cannot both win.
+    const updated = await MandatoryRemovalRequest.findOneAndUpdate(
+      { _id: request._id, status: 'pending' },
+      { $set: { status: decision, responseNote: note, decidedBy: req.user._id, decidedAt: new Date() } },
+      { new: true }
+    );
+    if (!updated) throw new HttpError(409, 'This request was changed by someone else. Reload and try again.');
+
+    const draft = decision === 'approved'
+      ? await removeFromUnprocessedDraft(updated)
+      : { removedFromDraft: false, freedSeats: 0 };
+
+    // M2's notification listener tells the advisor (docs/EVENTS.md).
+    eventBus.emit('mandatory_removal.decided', {
+      requestId: String(updated._id),
+      studentId: String(updated.student),
+      advisorId: String(updated.advisor),
+      decision,
+    });
+
+    const result = await MandatoryRemovalRequest.findById(updated._id).populate(DETAIL_POPULATE).lean();
+    const message = decision === 'approved'
+      ? `Approved. ${updated.courseCode} is no longer mandatory${draft.removedFromDraft ? ' and was removed from the draft' : ''}.`
+      : `Rejected. ${updated.courseCode} stays mandatory.`;
+    res.json({ message, request: result, ...draft });
   } catch (err) {
     next(err);
   }

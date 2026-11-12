@@ -200,6 +200,8 @@ async function getMandatorySelection(student, term, schedule) {
 // new course must fit in the allowed + active extra hours. Returns an error message, or null.
 //   schedule.courses[].course may be populated or plain ids; the course hours are looked up here.
 async function checkNonMandatoryAdd(student, term, schedule, course) {
+  // Without a current semester there is no allowance to check against; keep the old behaviour.
+  if (!term || !Number.isFinite(student.currentSemester)) return null;
   const { candidates } = await getMandatorySelection(
     student,
     term,

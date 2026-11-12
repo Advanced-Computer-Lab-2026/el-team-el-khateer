@@ -5,12 +5,15 @@ import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // 
 import { HistoryTable } from '../components/extraHours/ExtraHoursHistory'; // req 95 history table
 import SettlementChoice from '../components/extraHours/SettlementChoice'; // req 90 pay now / next installment
 import ReceiptDownload from '../components/ReceiptDownload'; // M8, req 94: receipt of a paid or deferred request
+import SettlementHistory from '../components/extraHours/SettlementHistory'; // req 97 payment + installment history
 
 // Owner: M3 - requirement 88: an advising student views a Coordinator-approved extra-hours request
 // with its courses, credit hours, price per hour, subtotals and total cost.
 // Requirement 95: the status and decision history of the request.
 // Requirement 90: choose to pay now or add the amount to the next installment.
-// (Reqs 92, 97 come in later branches. Styling comes in the UI/UX phase.)
+// Requirement 92: confirm adding the amount to the next installment. 
+// Requirement 97: payment and installment history.
+// (Styling comes in the UI/UX phase.)
 
 const cell = { textAlign: 'left', padding: '4px 12px 4px 0' };
 
@@ -155,6 +158,8 @@ export default function MyExtraHours() {
           {selected && <RequestDetails request={selected} onChanged={replaceRequest} />}
         </>
       )}
+      {/* Req 97: all my payments and installment charges. The key reloads it after a choice or confirmation. */}
+      {requests && <SettlementHistory key={requests.map((r) => r.settlementStatus).join(',')} />}
     </div>
   );
 }

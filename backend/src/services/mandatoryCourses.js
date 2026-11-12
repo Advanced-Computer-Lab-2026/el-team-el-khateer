@@ -4,11 +4,26 @@ const Course = require('../models/Course');
 const Offering = require('../models/Offering');
 const AcademicRecord = require('../models/AcademicRecord');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
+const MandatoryRemovalRequest = require('../models/MandatoryRemovalRequest');
+const Term = require('../models/Term');
 const { getHoursSummary } = require('./creditHours');
 const { HttpError } = require('../middleware/errorHandler');
 const { isFailingGrade, getFinalGrade } = require('./remainingCourses');
 
 const seasonOrder = { Winter: 1, Spring: 2, Summer: 3 };
+
+// Req 69: courses whose removal was approved, for terms that have not ended yet.
+async function getRemovedCourseIds(studentId) {
+  const approved = await MandatoryRemovalRequest.find({ student: studentId, status: 'approved' })
+    .select('course term')
+    .lean();
+  if (approved.length === 0) return new Set();
+  const openTerms = await Term.find({ _id: { $in: approved.map((r) => r.term) }, termEnd: { $gte: new Date() } })
+    .select('_id')
+    .lean();
+  const open = new Set(openTerms.map((t) => String(t._id)));
+  return new Set(approved.filter((r) => open.has(String(r.term))).map((r) => String(r.course)));
+}
 
 // Latest record first: newer academic year, then later season.
 function compareRecordsNewestFirst(a, b) {
@@ -40,8 +55,9 @@ function toCandidate(course, major, reason, lastRecord) {
 // - failed: the latest completed attempt has a failing grade and the course is not being retaken now.
 // - unattended: core/humanities courses of the student's major from a semester before the current one,
 //   with no attempt at all.
-// Approved mandatory-course removals (reqs 64-69, sprint 2) will be excluded here once they exist.
+// Courses with an approved removal (req 69) are left out while the removal's term has not ended.
 async function getMandatoryCandidates(student, records) {
+  const removedIds = await getRemovedCourseIds(student._id);
   const recordsByCourse = new Map();
   for (const record of records) {
     if (!record.course) continue;
@@ -61,6 +77,7 @@ async function getMandatoryCandidates(student, records) {
   const unattended = [];
 
   for (const course of majorCourses) {
+    if (removedIds.has(course._id.toString())) continue;
     const courseRecords = recordsByCourse.get(course._id.toString()) || [];
 
     if (courseRecords.length === 0) {
@@ -231,4 +248,4 @@ async function checkNonMandatoryAdd(student, term, schedule, course) {
   return null;
 }
 
-module.exports = { getMandatoryCandidates, getActiveExtraHours, getMandatorySelection, checkNonMandatoryAdd };
+module.exports = { getMandatoryCandidates, getRemovedCourseIds, getActiveExtraHours, getMandatorySelection, checkNonMandatoryAdd };

@@ -16,4 +16,8 @@ router.post('/', authorize('advisor'), controller.createRequest);
 // and filters (advisor, status, submission date) all removal requests.
 router.get('/', authorize('coordinator'), controller.listRequests);
 
+// Req 68: the details of one request. Req 69: approve or reject it with a response note.
+router.get('/:id', authorize('coordinator'), controller.getRequest);
+router.patch('/:id/decision', authorize('coordinator'), controller.decideRequest);
+
 module.exports = router;

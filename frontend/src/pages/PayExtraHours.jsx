@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's helpers
 
-// Owner: M8 - req 91: pay an approved extra-hours request by wallet or the sandbox gateway.
+// Owner: M8 - reqs 91, 93: pay an approved extra-hours request by wallet or the sandbox gateway,
+// and retry a failed or cancelled gateway payment.
 // The sandbox never asks for card details: the student only picks the test outcome.
 
 export default function PayExtraHours() {
@@ -51,6 +52,13 @@ export default function PayExtraHours() {
       setSession(r);
     });
 
+  // Req 93: a new attempt linked to the failed or cancelled one.
+  const retryGateway = () =>
+    run(async () => {
+      const r = await api.post(`/extra-hours-payments/${requestId}/gateway/retry`, {});
+      setSession(r);
+    });
+
   const finishGateway = (outcome) =>
     run(
       async () => {
@@ -69,6 +77,9 @@ export default function PayExtraHours() {
 
   const { request } = info;
   const enough = info.walletBalance >= request.total;
+  const lastGateway = info.attempts.find((a) => a.method === 'gateway'); // attempts are newest first
+  const canRetry =
+    info.payable && !session && lastGateway && ['failed', 'cancelled'].includes(lastGateway.status);
 
   return (
     <div>
@@ -94,6 +105,14 @@ export default function PayExtraHours() {
           <button type="button" onClick={startGateway} disabled={busy}>
             Pay with payment gateway (sandbox)
           </button>
+          {canRetry && (
+            <>
+              {' '}
+              <button type="button" onClick={retryGateway} disabled={busy}>
+                Retry payment
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -120,7 +139,7 @@ export default function PayExtraHours() {
                 <tr key={a._id}>
                   <td>{a.attempt}</td>
                   <td>{formatDate(a.createdAt)}</td>
-                  <td>{a.method === 'wallet' ? 'Wallet' : 'Gateway'}</td>
+                  <td>{a.method === 'wallet' ? 'Wallet' : 'Gateway'}{a.retryOf ? ' (retry)' : ''}</td>
                   <td>{egp(a.amount)}</td>
                   <td>{a.status}{a.failureReason ? ` (${a.failureReason})` : ''}</td>
                   <td>{a.reference}</td>

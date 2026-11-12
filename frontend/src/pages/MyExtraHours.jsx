@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { egp, formatDate } from '../components/extraHours/extraHoursLabels'; // M2's shared helpers
 import { HistoryTable } from '../components/extraHours/ExtraHoursHistory'; // req 95 history table
 import SettlementChoice from '../components/extraHours/SettlementChoice'; // req 90 pay now / next installment
 import ReceiptDownload from '../components/ReceiptDownload'; // M8, req 94: receipt of a paid or deferred request
+import SettlementHistory from '../components/extraHours/SettlementHistory'; // req 97 payment + installment history
 
 // Owner: M3 - requirement 88: an advising student views a Coordinator-approved extra-hours request
 // with its courses, credit hours, price per hour, subtotals and total cost.
 // Requirement 95: the status and decision history of the request.
 // Requirement 90: choose to pay now or add the amount to the next installment.
-// (Reqs 92, 97 come in later branches. Styling comes in the UI/UX phase.)
+// Requirement 92: confirm adding the amount to the next installment. 
+// Requirement 97: payment and installment history.
+// (Styling comes in the UI/UX phase.)
 
 const cell = { textAlign: 'left', padding: '4px 12px 4px 0' };
 
@@ -80,6 +84,20 @@ function RequestDetails({ request, onChanged }) {
 
 export default function MyExtraHours() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+
+  // Non-functional requirement: never rely on the browser's back button.
+  // Go back to the previous page in the app, or to Profile if there is none.
+  const back = (
+    <button
+      type="button"
+      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
+      style={{ marginBottom: '1rem' }}
+    >
+      ← Back
+    </button>
+  );
+
   const isAdvising = user && user.studentType === 'advising';
 
   const [requests, setRequests] = useState(null); // null = still loading
@@ -100,6 +118,7 @@ export default function MyExtraHours() {
   if (!isAdvising) {
     return (
       <div>
+        {back}
         <h2>My extra hours</h2>
         <p>Extra credit hours are requested by advisors for advising students only.</p>
       </div>
@@ -115,6 +134,7 @@ export default function MyExtraHours() {
 
   return (
     <div>
+      {back}
       <h2>My extra hours</h2>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && requests === null && <p>Loading your extra-hours requests...</p>}
@@ -155,6 +175,8 @@ export default function MyExtraHours() {
           {selected && <RequestDetails request={selected} onChanged={replaceRequest} />}
         </>
       )}
+      {/* Req 97: all my payments and installment charges. The key reloads it after a choice or confirmation. */}
+      {requests && <SettlementHistory key={requests.map((r) => r.settlementStatus).join(',')} />}
     </div>
   );
 }

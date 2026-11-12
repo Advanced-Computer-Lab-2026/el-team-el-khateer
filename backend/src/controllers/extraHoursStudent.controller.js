@@ -312,3 +312,69 @@ exports.confirmDeferral = async (req, res, next) => {
     next(err);
   }
 };
+
+
+// Req 97: readable statuses for each record.
+const PAYMENT_STATUS_LABELS = { pending: 'Pending', succeeded: 'Paid', failed: 'Failed', cancelled: 'Cancelled' };
+const CHARGE_STATUS_LABELS = { outstanding: 'Outstanding', cancelled: 'Cancelled' };
+
+// Req 97: which request a record belongs to, e.g. "Winter 2026-2027" + "CSEN 911 (1h)".
+function requestSummary(request) {
+  if (!request) return null;
+  return {
+    _id: request._id,
+    term: request.term ? `${request.term.season} ${request.term.academicYear}` : null,
+    courses: (request.courses || []).map((c) => `${c.code} (${c.hours}h)`).join(', '),
+  };
+}
+
+// GET /api/extra-hours-student/mine/settlements   (req 97)
+// The advising student's payment attempts (M8's PaymentTransaction) and deferred charges (DeferredCharge),
+// newest first, each with its settlement option and status.
+exports.listMySettlements = async (req, res, next) => {
+  try {
+    const withRequest = {
+      path: 'request',
+      select: 'term courses',
+      populate: { path: 'term', select: 'season academicYear' },
+    };
+    const [payments, charges] = await Promise.all([
+      PaymentTransaction.find({ student: req.user._id }).populate(withRequest).lean(),
+      DeferredCharge.find({ student: req.user._id }).populate(withRequest).lean(),
+    ]);
+
+    const records = [
+      ...payments.map((p) => ({
+        _id: p._id,
+        type: 'payment',
+        date: p.paidAt || p.createdAt,
+        request: requestSummary(p.request),
+        settlementOption: 'Pay now',
+        method: p.method === 'wallet' ? 'Wallet' : 'Payment gateway',
+        amount: p.amount,
+        currency: p.currency,
+        status: p.refundedAt ? 'Refunded' : PAYMENT_STATUS_LABELS[p.status] || p.status,
+        details:
+          [p.reference && `Reference ${p.reference}`, p.attempt > 1 && `Attempt ${p.attempt}`, p.failureReason]
+            .filter(Boolean)
+            .join(' · ') || null,
+      })),
+      ...charges.map((c) => ({
+        _id: c._id,
+        type: 'deferred',
+        date: c.confirmedAt || c.createdAt,
+        request: requestSummary(c.request),
+        settlementOption: 'Next installment',
+        method: null,
+        amount: c.amount,
+        currency: c.currency,
+        status: CHARGE_STATUS_LABELS[c.status] || c.status,
+        details: [c.installment, c.cancellationReason && `Cancelled: ${c.cancellationReason}`].filter(Boolean).join(' · '),
+      })),
+    ].sort((a, b) => new Date(b.date) - new Date(a.date)); // newest first
+
+    res.json({ records });
+  } catch (err) {
+    next(err);
+  }
+};

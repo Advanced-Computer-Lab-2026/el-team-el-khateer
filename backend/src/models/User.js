@@ -37,6 +37,7 @@ const userSchema = new mongoose.Schema(
     consecutiveProbationSemesters: { type: Number, default: 0, min: 0 },
     lastProbationWarningSentAt: { type: Date },
     advisor: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // advising students only (req 14)
+    transferredFrom: { type: String, trim: true },
   },
   { timestamps: true }
 );

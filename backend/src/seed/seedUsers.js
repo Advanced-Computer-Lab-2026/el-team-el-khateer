@@ -53,9 +53,29 @@ async function seed() {
     advisor: i < 8 ? advisors[i % advisors.length]._id : undefined, // last 2 unassigned (req 14)
   }));
 
-  // A few normal students so the lists show both types.
+  // Expanded normal students to test swaps (Req 36 & 37).
+  // We distribute them across A, B, and C groups so they have things to swap!
   const normal = [
-    ['Dina Ashraf', 'CS', 1], ['Mostafa Reda', 'CS', 3], ['Salma Wael', 'DMET', 3], ['Tamer Sherif', 'DMET', 5],
+    // CS Semester 1 (Groups: A, B, C, A)
+    ['Dina Ashraf', 'CS', 1], 
+    ['Yara Hany', 'CS', 1],
+    ['Khaled Zaki', 'CS', 1],
+    ['Hassan Ali', 'CS', 1],
+    
+    // CS Semester 3 (Groups: B, C, A, B, C)
+    ['Mostafa Reda', 'CS', 3], 
+    ['Maged Emad', 'CS', 3],
+    ['Rana Tarek', 'CS', 3],
+    ['Omar Sherif', 'CS', 3],
+    ['Nada Hany', 'CS', 3],
+    
+    // DMET Semester 3 & 5
+    ['Salma Wael', 'DMET', 3], 
+    ['Heba Fathy', 'DMET', 3],
+    
+    ['Tamer Sherif', 'DMET', 5],
+    ['Ali Mahmoud', 'DMET', 5],
+    ['Mona Yasser', 'DMET', 5]
   ].map(([fullName, major, sem], i) => ({
     fullName,
     email: `${fullName.toLowerCase().replace(/ /g, '.')}@student.guc.edu.eg`,
@@ -65,11 +85,23 @@ async function seed() {
     studentId: `65-${20001 + i}`,
     major,
     currentSemester: sem,
-    studyGroup: `${sem}-A`,
+    
+    // This distributes them across A, B, and C!
+    studyGroup: `${sem}-${['A', 'B', 'C'][i % 3]}`, 
+    
     gpa: 1.8,
     academicStanding: 'Good Academic Standing',
   }));
 
+  // Req 59 (M4): the only advising reason that needs stored data
+  const TRANSFERRED_FROM = {
+    'Nour Khaled': 'Mechatronics Engineering (GUC)',
+    'Mariam Samir': 'Cairo University',
+  };
+  for (const student of advising) {
+    if (TRANSFERRED_FROM[student.fullName]) student.transferredFrom = TRANSFERRED_FROM[student.fullName];
+  }
+  
   await User.insertMany([...advising, ...normal]);
   console.log(`Seeded ${staff.length + advising.length + normal.length} users. Password for all: ${PASSWORD}`);
   await mongoose.disconnect();

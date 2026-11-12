@@ -51,6 +51,13 @@ const pages = {
   Users,
 };
 
+// --- Sprint 2: auto-register every page file in /pages (use page: 'FileName' in navItems.js) ---
+const pageModules = import.meta.glob('../pages/*.jsx', { eager: true });
+for (const [file, mod] of Object.entries(pageModules)) {
+  const name = file.split('/').pop().replace('.jsx', '');
+  if (!pages[name]) pages[name] = mod.default;
+}
+
 export default function AppRouter() {
   const { user } = useAuth();
 

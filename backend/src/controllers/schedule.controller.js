@@ -1,6 +1,7 @@
 // Owner: M9 | Requirements 31-34, 49: view, download and print student schedules
 const PDFDocument = require('pdfkit');
 const StudentSchedule = require('../models/StudentSchedule');
+const AdvisingSchedule = require('../models/AdvisingSchedule');
 const StandardGroup = require('../models/StandardGroup');
 const Term = require('../models/Term');
 const User = require('../models/User');
@@ -16,10 +17,43 @@ const STATUS_LABELS = {
   processed: 'Processed',
 };
 
+// Sprint 2 (M1, req 80): an advising student's schedule is built in AdvisingSchedule. It is given the
+// same shape as a StudentSchedule so the view, registered courses and PDF work unchanged.
+async function loadAdvisingSchedule(studentId) {
+  const schedule = await AdvisingSchedule.findOne({ student: studentId })
+    .sort({ createdAt: -1 })
+    .populate('courses.course', 'code name creditHours')
+    .populate('term', 'season academicYear')
+    .lean();
+  if (!schedule) return null;
+
+  return {
+    _id: schedule._id,
+    student: schedule.student,
+    studentType: 'advising',
+    status: schedule.status,
+    term: schedule.term ? `${schedule.term.season} ${schedule.term.academicYear}` : '',
+    entries: (schedule.courses || []).map((c) => ({
+      course: c.course,
+      slots: (c.slots || []).map((slot) => ({
+        type: slot.type,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        location: slot.location || '',
+      })),
+    })),
+  };
+}
+
 /**
  * Finds the most recent schedule for a student and populates course entries.
+ * Advising students: the Sprint 2 AdvisingSchedule when one exists, otherwise the Sprint 1 schedule.
  */
 async function loadSchedule(studentId) {
+  const advising = await loadAdvisingSchedule(studentId);
+  if (advising) return advising;
+
   const schedule = await StudentSchedule.findOne({ student: studentId })
     .sort({ createdAt: -1 })
     .populate('entries.course', 'code name creditHours')
@@ -439,5 +473,8 @@ module.exports = {
   viewSchedule,
   downloadSchedule,
   printSchedule,
-  getRegisteredCourses,
+    getRegisteredCourses,
+  getOwnSchedule,
+  getSwappableGroups,
+  courseKey,
 };

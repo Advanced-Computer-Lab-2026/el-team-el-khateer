@@ -6,6 +6,7 @@ import AccountStatusButton from '../components/AccountStatusButton';
 import AdvisorSelect from '../components/AdvisorSelect';
 import PreferencesPanel from '../components/PreferencesPanel';
 import MandatoryCandidates from '../components/MandatoryCandidates';
+import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -173,6 +174,29 @@ export default function StudentDetails() {
         student={student}
         onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
       />
+            {(user?.role === 'advisor' || user?.role === 'coordinator') &&
+        student.studentType === 'advising' && (
+          <button
+            type="button"
+            onClick={() => navigate(`/schedule-builder/${student._id}`)}
+            style={{ marginTop: '1rem' }}
+          >
+            Open schedule builder
+          </button>
+        )}
+      {/* M2 | Req 83 - only the student's own advisor can request extra hours (checked by the server too) */}
+      {user?.role === 'advisor' &&
+        student.studentType === 'advising' &&
+        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
+          <button
+            type="button"
+            onClick={() => navigate(`/extra-hours/new/${student._id}`)}
+            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+          >
+            Request extra hours
+          </button>
+        )}
+      <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />
     </div>

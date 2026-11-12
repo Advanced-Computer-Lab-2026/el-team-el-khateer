@@ -1,11 +1,55 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'middle' };
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+// Same colours as the ScheduleStatus / Offerings badges.
+const GREEN = { background: '#d1fadf', color: '#067647' };
+const RED = { background: '#fee4e2', color: '#b42318' };
+const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const TYPES = ['lecture', 'tutorial', 'lab'];
 
 function typeName(type) {
   return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+function Badge({ colors, children }) {
+  return (
+    <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 12, whiteSpace: 'nowrap', ...colors }}>
+      {children}
+    </span>
+  );
+}
+
+// Assign / Assigned toggle. Same size for every state so the column stays lined up.
+function AssignButton({ slot, disabled, onClick, label }) {
+  const full = !slot.selected && slot.remainingCapacity <= 0;
+  const style = {
+    minWidth: 104,
+    padding: '4px 12px',
+    borderRadius: 6,
+    fontSize: 13,
+    border: '1px solid #cbd2d9',
+    background: '#fff',
+    color: '#1f2933',
+    cursor: disabled || full ? 'not-allowed' : 'pointer',
+    ...(slot.selected && { background: '#067647', borderColor: '#067647', color: '#fff' }),
+    ...(full && { background: '#f5f7fa', color: '#9aa5b1' }),
+    opacity: disabled ? 0.6 : 1,
+  };
+  return (
+    <button
+      type="button"
+      style={style}
+      onClick={onClick}
+      disabled={disabled || full}
+      aria-pressed={slot.selected}
+      aria-label={label}
+      title={slot.selected ? 'Click to unassign' : undefined}
+    >
+      {full ? 'Full' : slot.selected ? '✓ Assigned' : 'Assign'}
+    </button>
+  );
 }
 
 export default function SlotList({ session, onChange }) {
@@ -95,61 +139,86 @@ export default function SlotList({ session, onChange }) {
   return (
     <section>
       <h2>Available lecture, tutorial and lab slots</h2>
-      {loading && <p>Loading available slots...</p>}
+      {loading && courses.length === 0 && <p>Loading available slots...</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {assignmentError && <p role="alert" style={{ color: '#b42318' }}>{assignmentError}</p>}
-      {message && <p role="status" style={{ color: 'green' }}>{message}</p>}
+      {message && <p role="status" style={{ color: '#067647' }}>{message}</p>}
       {!loading && !error && courses.length === 0 && (
         <p>Add a course to this draft to see its available slots.</p>
       )}
 
-      {!loading && !error && courses.map((course) => (
-        <div key={course.courseId} style={panel}>
-          <h3>{course.courseCode}{course.courseName ? ` - ${course.courseName}` : ''}</h3>
-          {course.offeringAvailable && course.slots.length > 0 ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                <thead>
-                  <tr>
-                    {['Type', 'Group', 'Day', 'Time', 'Room', 'Remaining capacity', 'Assign'].map((heading) => (
-                      <th key={heading} style={cell}>{heading}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {course.slots.map((slot) => (
-                    <tr key={slot.slotId}>
-                      <td style={cell}>{typeName(slot.type)}</td>
-                      <td style={cell}>{slot.groupNumber}</td>
-                      <td style={cell}>{slot.day}</td>
-                      <td style={cell}>{slot.startTime} - {slot.endTime}</td>
-                      <td style={cell}>{slot.room || '-'}</td>
-                      <td style={cell}>
-                        {slot.remainingCapacity} / {slot.maxCapacity}
-                        {slot.remainingCapacity === 0 ? ' (Full)' : ' available'}
-                      </td>
-                      <td style={cell}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={slot.selected}
-                            disabled={busyCourseId === course.courseId || (!slot.selected && slot.remainingCapacity <= 0)}
-                            onChange={(event) => toggleSlot(course, slot, event.target.checked)}
-                            aria-label={`${slot.selected ? 'Unassign' : 'Assign'} ${typeName(slot.type)} group ${slot.groupNumber} for ${course.courseCode}`}
-                          />{' '}
-                          {slot.selected ? 'Assigned' : 'Assign'}
-                        </label>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {!error && courses.map((course) => {
+        const assigned = course.slots.filter((s) => s.selected);
+        const types = TYPES.filter((t) => course.slots.some((s) => s.type === t));
+        return (
+          <div key={course.courseId} style={panel}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0 }}>
+                {course.courseCode}{course.courseName ? ` - ${course.courseName}` : ''}
+                {course.creditHours != null && <small style={{ fontWeight: 'normal', color: '#52606d' }}> ({course.creditHours} CH)</small>}
+              </h3>
+              {course.offeringAvailable && types.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {types.map((t) => {
+                    const chosen = assigned.find((s) => s.type === t);
+                    return (
+                      <Badge key={t} colors={chosen ? GREEN : GREY}>
+                        {typeName(t)}: {chosen ? `group ${chosen.groupNumber}` : 'not assigned'}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          ) : (
-            <p>No published offering is available for this course in the draft term.</p>
-          )}
-        </div>
-      ))}
+
+            {course.offeringAvailable && course.slots.length > 0 ? (
+              <div style={{ overflowX: 'auto', marginTop: 12 }}>
+                <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                  <thead>
+                    <tr>
+                      {['Group', 'Day', 'Time', 'Room', 'Seats left', ''].map((heading) => (
+                        <th key={heading} style={cell}>{heading}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  {types.map((type) => (
+                    <tbody key={type}>
+                      <tr>
+                        <td colSpan={6} style={{ ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59' }}>
+                          {typeName(type)}
+                        </td>
+                      </tr>
+                      {course.slots.filter((slot) => slot.type === type).map((slot) => (
+                        <tr key={slot.slotId} style={slot.selected ? { background: '#f3fdf6' } : undefined}>
+                          <td style={cell}>Group {slot.groupNumber}</td>
+                          <td style={cell}>{slot.day}</td>
+                          <td style={{ ...cell, whiteSpace: 'nowrap' }}>{slot.startTime} - {slot.endTime}</td>
+                          <td style={cell}>{slot.room || '-'}</td>
+                          <td style={cell}>
+                            <Badge colors={slot.remainingCapacity <= 0 ? RED : GREEN}>
+                              {slot.remainingCapacity <= 0 ? 'Full' : `${slot.remainingCapacity} / ${slot.maxCapacity}`}
+                            </Badge>
+                          </td>
+                          <td style={{ ...cell, textAlign: 'right' }}>
+                            <AssignButton
+                              slot={slot}
+                              disabled={busyCourseId === course.courseId}
+                              onClick={() => toggleSlot(course, slot, !slot.selected)}
+                              label={`${slot.selected ? 'Unassign' : 'Assign'} ${typeName(slot.type)} group ${slot.groupNumber} for ${course.courseCode}`}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
+            ) : (
+              <p>No published offering is available for this course in the draft term.</p>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

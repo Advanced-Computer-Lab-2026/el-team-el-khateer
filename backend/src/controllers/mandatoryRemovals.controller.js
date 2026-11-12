@@ -1,4 +1,5 @@
 // Owner: M10 - requirement 64: an advisor requests the removal of a mandatory course with a reason.
+//               requirements 65, 66, 67: the coordinator views, searches and filters the requests.
 // Rules are in services/mandatoryRemovals.js; this file loads data, calls them and saves.
 const mongoose = require('mongoose');
 const MandatoryRemovalRequest = require('../models/MandatoryRemovalRequest');
@@ -134,6 +135,87 @@ exports.createRequest = async (req, res, next) => {
     if (err.code === 11000) {
       return next(new HttpError(409, 'There is already a pending removal request for this course'));
     }
+    next(err);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------
+// Reqs 65-67: the coordinator's list of removal requests.
+// ---------------------------------------------------------------------------------------------
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const LIST_POPULATE = [
+  { path: 'student', select: 'fullName studentId email major currentSemester' },
+  { path: 'advisor', select: 'fullName email' },
+  { path: 'term', select: 'season academicYear' },
+];
+
+// Turns the query string into a Mongo filter. Unknown values are rejected instead of silently ignored.
+async function buildListFilter(query) {
+  const filter = {};
+
+  // Req 66: one search box for student ID, course code, or the advisor's name or GUC email.
+  const search = typeof query.search === 'string' ? query.search.trim() : '';
+  if (search) {
+    const pattern = { $regex: escapeRegex(search), $options: 'i' };
+    const [students, advisors] = await Promise.all([
+      User.find({ role: 'student', studentId: pattern }).select('_id'),
+      User.find({ role: 'advisor', $or: [{ fullName: pattern }, { email: pattern }] }).select('_id'),
+    ]);
+    filter.$or = [
+      { student: { $in: students.map((s) => s._id) } },
+      { advisor: { $in: advisors.map((a) => a._id) } },
+      { courseCode: { $regex: escapeRegex(search.replace(/\s+/g, ' ')), $options: 'i' } },
+    ];
+  }
+
+  // Req 67: advisor, request status, submission date (from / to, both inclusive).
+  if (query.advisor) {
+    if (!mongoose.isValidObjectId(query.advisor)) throw new HttpError(400, 'Invalid advisor');
+    filter.advisor = query.advisor;
+  }
+  if (query.status) {
+    if (!MandatoryRemovalRequest.STATUSES.includes(query.status)) {
+      throw new HttpError(400, `Status must be one of: ${MandatoryRemovalRequest.STATUSES.join(', ')}`);
+    }
+    filter.status = query.status;
+  }
+  if (query.from || query.to) {
+    filter.createdAt = {};
+    if (query.from) {
+      if (!DATE.test(query.from)) throw new HttpError(400, 'From date must look like 2026-11-01');
+      filter.createdAt.$gte = new Date(`${query.from}T00:00:00`);
+    }
+    if (query.to) {
+      if (!DATE.test(query.to)) throw new HttpError(400, 'To date must look like 2026-11-30');
+      filter.createdAt.$lte = new Date(`${query.to}T23:59:59.999`);
+    }
+    if (filter.createdAt.$gte && filter.createdAt.$lte && filter.createdAt.$gte > filter.createdAt.$lte) {
+      throw new HttpError(400, 'The from date must be before the to date');
+    }
+  }
+
+  return filter;
+}
+
+// GET /api/mandatory-removals?search=&advisor=&status=&from=&to=   (reqs 65, 66, 67)
+// Newest submission first. Also returns the values the filter dropdowns need.
+exports.listRequests = async (req, res, next) => {
+  try {
+    const filter = await buildListFilter(req.query);
+    const [requests, advisorIds] = await Promise.all([
+      MandatoryRemovalRequest.find(filter).populate(LIST_POPULATE).sort({ createdAt: -1 }).lean(),
+      MandatoryRemovalRequest.distinct('advisor'),
+    ]);
+    const advisors = await User.find({ _id: { $in: advisorIds } }).select('fullName email').sort({ fullName: 1 }).lean();
+
+    res.json({
+      requests,
+      filters: { advisors, statuses: MandatoryRemovalRequest.STATUSES },
+    });
+  } catch (err) {
     next(err);
   }
 };

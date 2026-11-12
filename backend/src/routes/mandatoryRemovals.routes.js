@@ -12,4 +12,8 @@ router.use(protect);
 router.get('/schedule/:scheduleId', authorize('advisor', 'coordinator'), controller.getOptions);
 router.post('/', authorize('advisor'), controller.createRequest);
 
+// Reqs 65-67: the coordinator views, searches (student ID, course code, advisor name or email)
+// and filters (advisor, status, submission date) all removal requests.
+router.get('/', authorize('coordinator'), controller.listRequests);
+
 module.exports = router;

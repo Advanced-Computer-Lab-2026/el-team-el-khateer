@@ -6,6 +6,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import Layout from '../layout/Layout';
 import { navItems } from '../nav/navItems';
 import { useAuth } from '../context/AuthContext';
+import SlotChangeRequests from '../pages/SlotChangeRequests';
 
 import Login from '../pages/Login';
 import ForgotPassword from '../pages/ForgotPassword';

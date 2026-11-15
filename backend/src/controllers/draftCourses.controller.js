@@ -11,6 +11,8 @@ const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses'
 const { getMandatoryCandidates, checkNonMandatoryAdd } = require('../services/mandatoryCourses');
 const { releaseSeat } = require('../services/slotCapacity');
 const { getHoursSummary } = require('../services/creditHours');
+const BachelorProject = require('../models/BachelorProject');
+const { checkProjectCourses, needsExtraHours } = require('../services/bachelorProject');
 
 const COURSE_FIELDS = 'code name creditHours type';
 
@@ -141,6 +143,16 @@ exports.addCourse = async (req, res, next) => {
     // Req 63 (M10): mandatory courses first, and the course must fit in the allowed + extra hours.
     const blocked = await checkNonMandatoryAdd(student, await Term.findById(schedule.term).lean(), schedule, course);
     if (blocked) throw new HttpError(400, blocked);
+    
+    // Req 60 (M4): with a bachelor project the draft may hold at most 4 courses (2 core, 2 humanities).
+    const project = await BachelorProject.findOne({ schedule: schedule._id }).lean();
+    if (project) {
+      const present = await Course.find({ _id: { $in: schedule.courses.map((c) => c.course) } })
+        .select('code name type')
+        .lean();
+      const check = checkProjectCourses([...present, course]);
+      if (!check.valid) throw new HttpError(400, check.errors.join('. '));
+    }
 
     const filter = {
       _id: schedule._id,
@@ -154,7 +166,7 @@ exports.addCourse = async (req, res, next) => {
         filter,
         {
           $push: {
-            courses: { course: course._id, offering: offering._id, mandatory: false, extraHours: false, slots: [] },
+                   courses: { course: course._id, offering: offering._id, mandatory: false, extraHours: Boolean(project) && needsExtraHours(course), slots: [] },
           },
           $inc: { version: 1 },
         },

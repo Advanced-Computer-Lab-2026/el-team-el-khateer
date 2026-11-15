@@ -196,6 +196,18 @@ export default function StudentDetails() {
             Request extra hours
           </button>
         )}
+      {/* M3 | Req 108 - only the student's own advisor can request an exit exam (checked by the server too) */}
+      {user?.role === 'advisor' &&
+        student.studentType === 'advising' &&
+        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
+          <button
+            type="button"
+            onClick={() => navigate(`/exit-exam-request/${student._id}`)}
+            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+          >
+            Request exit exam
+          </button>
+        )}
       <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />

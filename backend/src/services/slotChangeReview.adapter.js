@@ -24,14 +24,36 @@ function loadModel() {
   }
 }
 
-// Ids of the students assigned to this advisor. Depends on how advisor assignment is stored.
-async function getAssignedStudentIds(advisorId) {
-  throw new HttpError(501, 'Advisor assignment lookup is not wired yet');
+// The advisor of a student is read from User.advisor (an advisor's user id).
+// If the schema has no such field, fail loudly so the lookup is wired to AdvisorAssignment instead.
+function requireAdvisorField() {
+  if (!User.schema.path('advisor')) {
+    throw new HttpError(501, 'Advisor assignment is not stored on User.advisor. Wire it to AdvisorAssignment');
+  }
 }
 
-// Map: student id (string) -> { id, fullName } of that student's advisor, or nothing.
+// Ids of the students assigned to this advisor.
+async function getAssignedStudentIds(advisorId) {
+  requireAdvisorField();
+  const students = await User.find({ role: 'student', advisor: advisorId }).select('_id').lean();
+  return students.map((s) => s._id);
+}
+
+// Map: student id (string) -> { id, fullName } of that student's advisor.
 async function getAdvisorByStudent(studentIds) {
-  throw new HttpError(501, 'Advisor lookup is not wired yet');
+  requireAdvisorField();
+  const ids = (studentIds || []).filter(Boolean);
+  const students = await User.find({ _id: { $in: ids }, advisor: { $ne: null } }).select('advisor').lean();
+  const advisorIds = [...new Set(students.map((s) => String(s.advisor)))];
+  const advisors = await User.find({ _id: { $in: advisorIds } }).select('fullName').lean();
+  const byId = new Map(advisors.map((a) => [String(a._id), { id: a._id, fullName: a.fullName }]));
+
+  const map = new Map();
+  for (const s of students) {
+    const advisor = byId.get(String(s.advisor));
+    if (advisor) map.set(String(s._id), advisor);
+  }
+  return map;
 }
 // ============================================================================
 

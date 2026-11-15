@@ -5,7 +5,8 @@ const AcademicRecord = require('../models/AcademicRecord');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
 const BachelorProject = require('../models/BachelorProject'); // req 60
 const { HttpError } = require('../middleware/errorHandler');
-const { getAllowance, isProbation } = require('../services/creditHours');
+const { getAllowance, getHoursSummary, isProbation } = require('../services/creditHours');
+const ExtraHoursRequest = require('../models/ExtraHoursRequest'); // req 73
 const { getWorkflowStatus } = require('../services/workflowStatus');
 const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
 const { getMandatoryCandidates } = require('../services/mandatoryCourses');
@@ -209,5 +210,49 @@ async function setBachelorProject(req, res, next) {
     next(err);
   }
 }
+// ---------------------------------------------------------------------------------------------
+// Req 73: selected, allowed, extra and remaining credit hours while building a schedule
+// ---------------------------------------------------------------------------------------------
 
-module.exports = { getAdvisingInfo, getBachelorProject, setBachelorProject };
+// GET /schedule/:scheduleId/credit-hours  (Advisor / Coordinator)
+// Same counting as M6's schedule validator: selected = credit hours of the draft's courses,
+// extra = approved extra-hours requests that are active (paid or deferred).
+async function getCreditHours(req, res, next) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.scheduleId)) throw new HttpError(400, 'Invalid schedule id');
+
+    const schedule = await AdvisingSchedule.findById(req.params.scheduleId)
+      .populate('courses.course', 'code name creditHours')
+      .lean();
+    if (!schedule) throw new HttpError(404, 'Schedule not found');
+
+    const student = await User.findById(schedule.student).lean();
+    if (!student) throw new HttpError(404, 'Advising student not found');
+
+    const selectedHours = schedule.courses.reduce((sum, c) => sum + ((c.course && c.course.creditHours) || 0), 0);
+
+    const approved = await ExtraHoursRequest.find({ student: student._id, term: schedule.term, status: 'approved' })
+      .select('hours settlementStatus')
+      .lean();
+    const sumHours = (list) => list.reduce((sum, r) => sum + r.hours, 0);
+    const extraHours = sumHours(approved.filter((r) => ExtraHoursRequest.ACTIVE_SETTLEMENT_STATUSES.includes(r.settlementStatus)));
+    const awaitingPaymentHours = sumHours(approved.filter((r) => r.settlementStatus === 'unpaid'));
+
+    let summary;
+    try {
+      summary = getHoursSummary(student, { selectedHours, extraHours });
+    } catch {
+      throw new HttpError(409, 'The student has no current semester, so the allowed hours cannot be calculated');
+    }
+
+    res.json({
+      ...summary,
+      awaitingPaymentHours,
+      isProbation: getAllowance(student).isProbation,
+      version: schedule.version,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+module.exports = { getAdvisingInfo, getBachelorProject, setBachelorProject, getCreditHours };

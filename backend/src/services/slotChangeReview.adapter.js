@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const AdvisorAssignment = require('../models/AdvisorAssignment');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
@@ -24,6 +25,7 @@ function loadModel() {
   }
 }
 
+// Get students currently assigned to this advisor.
 async function getAssignedStudentIds(advisorId) {
   const assignments = await AdvisorAssignment.find({
     advisor: advisorId,
@@ -35,8 +37,10 @@ async function getAssignedStudentIds(advisorId) {
   return assignments.map((a) => a.student);
 }
 
+// Map: student id (string) -> { id, fullName } of current advisor.
 async function getAdvisorByStudent(studentIds) {
   const ids = (studentIds || []).filter(Boolean);
+
   if (!ids.length) return new Map();
 
   const assignments = await AdvisorAssignment.find({
@@ -61,6 +65,7 @@ async function getAdvisorByStudent(studentIds) {
 
   return map;
 }
+
 // ============================================================================
 
 async function getScope(user) {

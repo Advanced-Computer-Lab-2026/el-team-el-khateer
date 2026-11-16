@@ -2,7 +2,6 @@ const User = require('../models/User');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
-const AdvisorAssignment = require('../models/AdvisorAssignment');
 const MAX_RESULTS = 200;
 
 // ===================== M9 DEPENDENCY: finish these last =====================

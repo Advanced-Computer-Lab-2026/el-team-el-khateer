@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import ReviewSearch from '/components/slotChange/ReviewSearch';
+import ReviewSearch from '../components/slotChange/ReviewSearch';
 import ReviewFilters from '../components/slotChange/ReviewFilters';
 const BASE = '/slot-change-review'; // check the mount path in backend/src/app.js
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };

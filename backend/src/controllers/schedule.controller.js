@@ -477,4 +477,5 @@ module.exports = {
   getOwnSchedule,
   getSwappableGroups,
   courseKey,
+  buildWeek,
 };

@@ -15,9 +15,10 @@ async function seed() {
   const staff = [
     { fullName: 'Admin User', email: 'admin@guc.edu.eg', role: 'administrator' },
     { fullName: 'Coordinator User', email: 'coordinator@guc.edu.eg', role: 'coordinator' },
-    ...[1, 2, 3, 4, 5].map((n) => ({
-      fullName: `Advisor ${n}`,
-      email: `advisor${n}@guc.edu.eg`,
+    // Real names; the email is first.last@guc.edu.eg (same pattern as the student emails).
+    ...['Mona Abdelrahman', 'Tarek Elsayed', 'Hala Mansour', 'Khaled Ragab', 'Dalia Fouad'].map((fullName) => ({
+      fullName,
+      email: `${fullName.toLowerCase().replace(/ /g, '.')}@guc.edu.eg`,
       role: 'advisor',
     })),
   ];

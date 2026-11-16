@@ -4,7 +4,7 @@ import { api } from '../api/client';
 
 const OPTION_LABEL = { pay_now: 'Pay now', defer: 'Add to next installment' };
 
-// Owner: M4 - req 98. M8 adds search and filters (reqs 99, 100) above the table.
+// Owner: M4 - req 98. M8 adds search (req 99) and filters (req 100) above the table.
 // Clicking a row opens /financial-records/:id (M7's details page, req 101).
 export default function FinancialRecords() {
   const navigate = useNavigate();
@@ -12,10 +12,17 @@ export default function FinancialRecords() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Req 99: what the user is typing, and the search that is currently applied.
+  const [searchText, setSearchText] = useState('');
+  const [search, setSearch] = useState('');
+
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError('');
+    const url = search ? `/financial-records?search=${encodeURIComponent(search)}` : '/financial-records';
     api
-      .get('/financial-records')
+      .get(url)
       .then((data) => {
         if (!cancelled) setRecords(data);
       })
@@ -28,16 +35,47 @@ export default function FinancialRecords() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [search]);
 
   const open = (record) => navigate(`/financial-records/${record.id}`);
+
+  function submitSearch(e) {
+    e.preventDefault();
+    setSearch(searchText.trim());
+  }
+
+  function clearSearch() {
+    setSearchText('');
+    setSearch('');
+  }
 
   return (
     <div>
       <h1>Financial records</h1>
+
+      {/* Req 99: search by student ID, request ID, transaction reference or deferred-charge reference. */}
+      <form onSubmit={submitSearch} style={{ marginBottom: '1rem' }}>
+        <label>
+          Search{' '}
+          <input
+            type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Student ID, request ID, transaction or deferred-charge reference"
+            style={{ width: 420, maxWidth: '100%' }}
+          />
+        </label>{' '}
+        <button type="submit">Search</button>{' '}
+        <button type="button" onClick={clearSearch} disabled={!search && !searchText}>
+          Clear
+        </button>
+      </form>
+
       {loading && <p>Loading financial records...</p>}
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && records.length === 0 && <p>No financial records yet.</p>}
+      {!loading && !error && records.length === 0 && (
+        <p>{search ? `No financial records match "${search}".` : 'No financial records yet.'}</p>
+      )}
       {!loading && !error && records.length > 0 && (
         <div style={{ overflowX: 'auto' }}>
           <table>

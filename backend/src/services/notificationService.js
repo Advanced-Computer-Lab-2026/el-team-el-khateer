@@ -475,9 +475,6 @@ async function markAllAsRead(userId) {
  * themselves instead of crashing the server.
  *
  *   models/Term.js               advisingDeadline, termStart, termEnd  (confirmed)
- *   models/AdvisingSchedule.js   student, advisor, term, state         (schedule branch)
- *       state values follow services/workflowStatus.js:
- *       draft | ready_for_review | processed | reopened
  *   User.consecutiveProbationSemesters   (NEW field, see INTEGRATION.md)
  * ════════════════════════════════════════════════════════════════════ */
 function loadModel(path) {
@@ -489,67 +486,11 @@ function loadModel(path) {
   }
 }
 const getTerm = () => loadModel('../models/Term');
-const getAdvisingSchedule = () => loadModel('../models/AdvisingSchedule');
 
-const PROCESSED_STATE = 'processed'; // every other state counts as "still open"
-const REMINDER_DAYS_BEFORE = [3, 1]; // remind 3 days and 1 day before the deadline
 const TIMEZONE = process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo';
-const DAY_MS = 24 * 60 * 60 * 1000;
 
-/* ─────────────── Req 121: reminders before the advising deadline ─────────────── */
-
-async function runAdvisingDeadlineReminders(now = new Date()) {
-  const Term = getTerm();
-  const AdvisingSchedule = getAdvisingSchedule();
-  if (!Term || !AdvisingSchedule) return { skipped: 'Term or AdvisingSchedule model not found yet' };
-
-  const term = await Term.findOne({ advisingDeadline: { $gte: now } }).sort({ advisingDeadline: 1 });
-  if (!term) return { sent: 0 };
-
-  const daysLeft = Math.ceil((term.advisingDeadline - now) / DAY_MS);
-  if (!REMINDER_DAYS_BEFORE.includes(daysLeft)) return { sent: 0 };
-
-  const openSchedules = await AdvisingSchedule.find({
-    term: term._id,
-    state: { $ne: PROCESSED_STATE },
-    advisor: { $ne: null },
-  })
-    .populate('student', 'fullName studentId')
-    .lean();
-
-  let sent = 0;
-
-  // Advisor: one reminder per open schedule they are assigned to
-  for (const schedule of openSchedules) {
-    const result = await notify(
-      schedule.advisor,
-      'ADVISING_DEADLINE_REMINDER',
-      {
-        daysLeft,
-        studentName: schedule.student?.fullName,
-        studentId: schedule.student?.studentId,
-      },
-      {
-        related: { kind: 'schedule', id: String(schedule._id) },
-        dedupeKey: `deadline-reminder:${schedule._id}:${daysLeft}`,
-      }
-    );
-    if (result) sent += 1;
-  }
-
-  // Coordinator: one digest with the total number of open schedules
-  if (openSchedules.length > 0) {
-    const results = await notifyRole(
-      ROLES.COORDINATOR,
-      'ADVISING_DEADLINE_REMINDER',
-      { daysLeft, count: openSchedules.length },
-      { dedupeKey: `deadline-reminder-digest:${term._id}:${daysLeft}` }
-    );
-    sent += results.length;
-  }
-
-  return { sent, daysLeft, open: openSchedules.length };
-}
+/* Req 121 (advising-deadline reminders) lives in jobs/advisingReminders.js (M6). It reuses the
+ * ADVISING_DEADLINE_REMINDER event above and notify() / notifyRole(). */
 
 /* ─────────────── Req 118: warning after 2 consecutive probation semesters ─────────────── */
 
@@ -591,7 +532,6 @@ function startNotificationJobs() {
     }
   };
 
-  cron.schedule('0 8 * * *', guard('deadline reminders', runAdvisingDeadlineReminders), { timezone: TIMEZONE });
   cron.schedule('0 9 * * *', guard('probation warnings', runProbationWarnings), { timezone: TIMEZONE });
   console.log(`[jobs] notification jobs scheduled (${TIMEZONE})`);
 }
@@ -608,7 +548,6 @@ module.exports = {
   markAllAsRead,
   // scheduled jobs
   startNotificationJobs,
-  runAdvisingDeadlineReminders,
   runProbationWarnings,
   // constants
   EVENTS,

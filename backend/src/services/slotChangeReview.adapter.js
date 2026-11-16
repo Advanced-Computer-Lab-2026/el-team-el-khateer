@@ -1,7 +1,7 @@
 const User = require('../models/User');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
-
+const AdvisorAssignment = require('../models/AdvisorAssignment');
 const MAX_RESULTS = 200;
 
 // ===================== M9 DEPENDENCY: finish these last =====================
@@ -24,14 +24,42 @@ function loadModel() {
   }
 }
 
-// Ids of the students assigned to this advisor. Depends on how advisor assignment is stored.
 async function getAssignedStudentIds(advisorId) {
-  throw new HttpError(501, 'Advisor assignment lookup is not wired yet');
+  const assignments = await AdvisorAssignment.find({
+    advisor: advisorId,
+    endedAt: null
+  })
+    .select('student')
+    .lean();
+
+  return assignments.map((a) => a.student);
 }
 
-// Map: student id (string) -> { id, fullName } of that student's advisor, or nothing.
 async function getAdvisorByStudent(studentIds) {
-  throw new HttpError(501, 'Advisor lookup is not wired yet');
+  const ids = (studentIds || []).filter(Boolean);
+  if (!ids.length) return new Map();
+
+  const assignments = await AdvisorAssignment.find({
+    student: { $in: ids },
+    endedAt: null
+  })
+    .populate('advisor', 'fullName')
+    .lean();
+
+  const map = new Map();
+
+  for (const assignment of assignments) {
+    const advisor = assignment.advisor;
+
+    if (advisor) {
+      map.set(String(assignment.student), {
+        id: advisor._id,
+        fullName: advisor.fullName
+      });
+    }
+  }
+
+  return map;
 }
 // ============================================================================
 

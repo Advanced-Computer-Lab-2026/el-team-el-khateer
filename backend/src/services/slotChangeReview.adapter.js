@@ -2,7 +2,7 @@ const User = require('../models/User');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
-
+const AdvisorAssignment = require('../models/AdvisorAssignment');
 const MAX_RESULTS = 200;
 
 // ===================== M9 DEPENDENCY: finish these last =====================
@@ -24,9 +24,6 @@ function loadModel() {
     throw new HttpError(503, 'Slot-change requests are not available yet');
   }
 }
-
-// The advisor of a student is read from User.advisor (an advisor's user id).
-// If the schema has no such field, fail loudly so the lookup is wired to AdvisorAssignment instead.
 
 // Get students currently assigned to this advisor.
 async function getAssignedStudentIds(advisorId) {

@@ -208,5 +208,17 @@ exports.createRequest = async (req, res, next) => {
   }
 };
 
+// GET /api/exit-exams/mine   (req 115)
+// The logged-in advising student's own exit-exam requests, newest first: course, the advisor's reason,
+// status and the coordinator's response. Only ever req.user's requests (never an id from the URL).
+exports.listMyRequests = async (req, res, next) => {
+  try {
+    const requests = await loadRequests(req.user._id);
+    res.json({ requests: requests.map(toView) });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Shared with exitExamDecisions.controller.js: req 109 re-checks the course before approving.
 exports.getFailedRemainingCourses = getFailedRemainingCourses;

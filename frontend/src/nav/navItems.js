@@ -52,7 +52,7 @@ export const navItems = [
   { label: 'Slot-change requests', path: '/slot-change-requests', roles: ['advisor', 'coordinator'], page: 'SlotChangeRequests' },
   { label: 'Slot-change details', path: '/slot-change-requests/:id', roles: ['advisor', 'coordinator'], page: 'SlotChangeDetails', hidden: true },
   { label: 'Request slot change', path: '/request-slot-change', roles: ['student'], studentTypes: ['advising'], page: 'RequestSlotChange' },
-  { label: 'My slot changes', path: '/my-slot-changes', roles: ['student'], page: 'MySlotChanges' },
+  { label: 'My slot changes', path: '/my-slot-changes', roles: ['student'], studentTypes: ['advising'], page: 'MySlotChanges' },
   { label: 'Financial records', path: '/financial-records', roles: ['coordinator', 'administrator'], page: 'FinancialRecords' },
   { label: 'Record details', path: '/financial-records/:id', roles: ['coordinator', 'administrator'], page: 'FinancialRecordDetails', hidden: true },
   { label: 'Graduation plans', path: '/graduation-plans', roles: ['advisor', 'coordinator'], page: 'GraduationPlans' },

@@ -403,7 +403,10 @@ export default function Templates() {
       .then((data) => {
         const list = Array.isArray(data) ? data : data.terms || [];
         setTerms(list);
-        if (list.length) setTerm(list[0]._id);
+        // Default to the term that is running now (the list is newest-first, so list[0] is often next term)
+        const now = new Date();
+        const current = list.find((t) => new Date(t.termStart) <= now && now <= new Date(t.termEnd));
+        if (list.length) setTerm((current || list[0])._id);
       })
       .catch((err) => setError(err.message));
   }, []);

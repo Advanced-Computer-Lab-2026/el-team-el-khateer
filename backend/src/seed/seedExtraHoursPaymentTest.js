@@ -18,7 +18,7 @@ const MARK = '[TEST M8]';
   const student = await User.findOne({ email: 'omar.hassan@student.guc.edu.eg' });
   const coordinator = await User.findOne({ email: 'coordinator@guc.edu.eg' });
   const advisor = (student && student.advisor && (await User.findById(student.advisor))) ||
-    (await User.findOne({ email: 'advisor1@guc.edu.eg' }));
+    (await User.findOne({ email: 'mona.abdelrahman@guc.edu.eg' }));
   const term = await Term.findOne().sort({ termStart: -1 });
   const course = await Course.findOne();
   if (!student || !coordinator || !advisor || !term || !course) {

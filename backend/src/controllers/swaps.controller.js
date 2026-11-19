@@ -1,12 +1,14 @@
 // Owner: M9 | Reqs 35, 36, 37, 38, 39
 const mongoose = require("mongoose");
 const SwapRequest = require("../models/SwapRequest");
+const StudentSchedule = require("../models/StudentSchedule");
+const StandardGroup = require("../models/StandardGroup");
 const Term = require("../models/Term");
 const User = require("../models/User");
 const eventBus = require("../services/eventBus");
 const { assertBeforeDeadline } = require("../services/termDeadlines");
 const { HttpError } = require("../middleware/errorHandler");
-const { getOwnSchedule, getSwappableGroups, courseKey } = require("./schedule.controller");
+const { getOwnSchedule, getSwappableGroups, courseKey, buildWeek } = require("./schedule.controller");
 
 // The Term document for a schedule's term name, e.g. "Winter 2026-2027"
 function findTermByName(name) {
@@ -69,11 +71,14 @@ async function createSwapRequest(req, res, next) {
 }
 
 // ---------- Req 36: view open swaps ----------
+// A request is shown only when: my group is one of its desired groups, we have the exact same
+// courses, and the requester's schedule is still processed, in the same term, and still in the
+// group the request was made from. The requester's identity is never returned.
 async function viewOpenSwaps(req, res, next) {
   try {
     await expireStale();
     const { schedule } = await getOwnSchedule(req.user);
-    
+
     if (schedule.status !== "processed") {
       throw new HttpError(400, "Your schedule must be processed first");
     }
@@ -81,7 +86,7 @@ async function viewOpenSwaps(req, res, next) {
     const openSwaps = await SwapRequest.find({
       status: "Open",
       term: schedule.term,
-      requester: { $ne: req.user._id }
+      requester: { $ne: req.user._id },
     })
       .populate("currentGroup", "studyGroup")
       .populate("desiredGroups", "studyGroup")
@@ -90,60 +95,74 @@ async function viewOpenSwaps(req, res, next) {
     const myCourseKey = courseKey(schedule);
     const myGroupId = String(schedule.group._id || schedule.group);
 
-    const eligible = openSwaps.filter((swap) => {
-      const myGroupIsDesired = (swap.desiredGroups || []).some(
-        (g) => String(g._id) === myGroupId
-      );
+    const candidates = openSwaps.filter((swap) => {
+      const myGroupIsDesired = (swap.desiredGroups || []).some((g) => String(g._id) === myGroupId);
       if (!myGroupIsDesired) return false;
       if (swap.courseKey !== myCourseKey) return false;
       return true;
     });
 
-    res.json({
-      requests: eligible.map((s) => ({
-        swapId: s._id,
-        term: s.term,
-        currentGroup: s.currentGroup ? s.currentGroup.studyGroup : null,
-        desiredGroups: (s.desiredGroups || []).map((g) => g.studyGroup),
-      })),
-    });
+    // The requesters' current schedules (with course names) - used both to double-check
+    // that each request is still valid and to show the timetable the viewer would receive.
+    const requesterSchedules = await StudentSchedule.find({
+      student: { $in: candidates.map((s) => s.requester) },
+      term: schedule.term,
+      status: "processed",
+    })
+      .populate("entries.course", "code name creditHours")
+      .lean();
+    const scheduleOf = new Map(requesterSchedules.map((s) => [String(s.student), s]));
+
+    const requests = [];
+    for (const swap of candidates) {
+      const rs = scheduleOf.get(String(swap.requester));
+      if (!rs) continue; // requester has no processed schedule for this term any more
+      if (!swap.currentGroup || String(rs.group) !== String(swap.currentGroup._id)) continue; // moved group
+      if (courseKey(rs) !== myCourseKey) continue; // registered courses changed
+
+      requests.push({
+        swapId: swap._id,
+        term: swap.term,
+        currentGroup: swap.currentGroup.studyGroup,
+        desiredGroups: (swap.desiredGroups || []).map((g) => g.studyGroup),
+        days: buildWeek(rs),
+      });
+    }
+
+    res.json({ term: schedule.term, timeSlots: StudentSchedule.TIME_SLOTS, requests });
   } catch (err) {
     next(err);
   }
 }
 
 // ---------- Req 37: complete a swap ----------
-// ---------- Req 37: complete a swap ----------
 async function completeSwap(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, "Invalid swap id");
-    
+
+    // 1. Revalidate: status, ownership, deadline
+    await expireStale();
     const swap = await SwapRequest.findById(req.params.id);
     if (!swap) throw new HttpError(404, "Swap request not found");
-    
-    // 1. Revalidate
-    await expireStale();
     if (swap.status !== "Open") throw new HttpError(400, "This request is no longer open");
     if (String(swap.requester) === String(req.user._id)) throw new HttpError(400, "You cannot complete your own swap");
-    
+
     const termDoc = await findTermByName(swap.term);
     if (!termDoc) throw new HttpError(404, "Academic term not found");
     await assertBeforeDeadline(termDoc._id, "swap");
 
-    // 2. Fetch actual Mongoose documents for schedules
-    const StudentSchedule = require("../models/StudentSchedule"); // Import at top ideally
-    
-    const mySchedule = await StudentSchedule.findOne({ student: req.user._id });
-    const requesterSchedule = await StudentSchedule.findOne({ student: swap.requester });
+    // 2. Both schedules, for the request's term
+    const mySchedule = await StudentSchedule.findOne({ student: req.user._id, term: swap.term });
+    const requesterSchedule = await StudentSchedule.findOne({ student: swap.requester, term: swap.term });
 
     if (!mySchedule || !requesterSchedule) {
-      throw new HttpError(400, "Both students must have schedules");
+      throw new HttpError(400, "Both students must have schedules for this term");
     }
     if (mySchedule.status !== "processed" || requesterSchedule.status !== "processed") {
       throw new HttpError(400, "Both schedules must be processed");
     }
 
-    // 3. Revalidate: Group Membership and Course Match
+    // 3. Revalidate: desired group, exact subject match, and that the request is still accurate
     const myGroupId = String(mySchedule.group);
     const isMyGroupDesired = (swap.desiredGroups || []).some((g) => String(g) === myGroupId);
     if (!isMyGroupDesired) throw new HttpError(400, "Your group is not in the desired groups for this swap");
@@ -151,51 +170,90 @@ async function completeSwap(req, res, next) {
     if (swap.courseKey !== courseKey(mySchedule)) {
       throw new HttpError(400, "Your registered courses do not match the requester's");
     }
+    if (String(requesterSchedule.group) !== String(swap.currentGroup) || courseKey(requesterSchedule) !== swap.courseKey) {
+      throw new HttpError(409, "This request is out of date and can no longer be completed");
+    }
 
-    // --- ATOMIC SWAP ---
-    const originalRequesterGroup = requesterSchedule.group;
-    const originalRequesterEntries = requesterSchedule.entries;
-    
-    const originalMyGroup = mySchedule.group;
-    const originalMyEntries = mySchedule.entries;
+    // --- EXCHANGE THE TWO SCHEDULES ---
+    // Plain-object snapshots, so nothing depends on documents that are about to change.
+    const mine = { group: mySchedule.group, entries: mySchedule.toObject().entries };
+    const theirs = { group: requesterSchedule.group, entries: requesterSchedule.toObject().entries };
 
     try {
-      // Swap Requester to My Group
-      requesterSchedule.group = originalMyGroup;
-      requesterSchedule.entries = originalMyEntries;
-      await requesterSchedule.save(); // Now this works!
-
-      // Swap Me to Requester's Group
-      mySchedule.group = originalRequesterGroup;
-      mySchedule.entries = originalRequesterEntries;
-      await mySchedule.save(); // And this works!
-
-      // Update Swap Status
-      swap.status = "Completed";
-      swap.completedAt = new Date();
-      await swap.save();
-
-      eventBus.emit("swap.completed", { swapId: String(swap._id), requesterId: String(swap.requester), completerId: String(req.user._id) });
-
-      res.json({ message: "Swap completed successfully", swap });
-
-    } catch (error) {
-      // ROLLBACK in case of failure
-      requesterSchedule.group = originalRequesterGroup;
-      requesterSchedule.entries = originalRequesterEntries;
+      // Requester moves into my group
+      requesterSchedule.group = mine.group;
+      requesterSchedule.entries = mine.entries;
       await requesterSchedule.save();
 
-      mySchedule.group = originalMyGroup;
-      mySchedule.entries = originalMyEntries;
+      // I move into the requester's group
+      mySchedule.group = theirs.group;
+      mySchedule.entries = theirs.entries;
       await mySchedule.save();
 
+      // Close the request and record who completed it
+      swap.status = "Completed";
+      swap.completedAt = new Date();
+      swap.completedBy = req.user._id;
+      await swap.save();
+    } catch (error) {
+      console.error("[swaps] completeSwap failed, rolling back:", error);
+      // ROLLBACK: put both schedules back the way they were
+      try {
+        requesterSchedule.group = theirs.group;
+        requesterSchedule.entries = theirs.entries;
+        await requesterSchedule.save();
+
+        mySchedule.group = mine.group;
+        mySchedule.entries = mine.entries;
+        await mySchedule.save();
+      } catch (rollbackError) {
+        console.error("[swaps] rollback also failed:", rollbackError);
+      }
       throw new HttpError(500, "Failed to complete swap. Rolled back.");
     }
-    
+
+    // --- AFTER THE SWAP (the swap itself is done; problems here are logged, not rolled back) ---
+
+    // Keep User.studyGroup in step with the new groups (the coordinator's student view reads it)
+    let requesterNewGroup = null;
+    let completerNewGroup = null;
+    try {
+      const groups = await StandardGroup.find({ _id: { $in: [mine.group, theirs.group] } })
+        .select("studyGroup")
+        .lean();
+      const nameOf = new Map(groups.map((g) => [String(g._id), g.studyGroup]));
+      requesterNewGroup = nameOf.get(String(mine.group)) || null;
+      completerNewGroup = nameOf.get(String(theirs.group)) || null;
+      if (requesterNewGroup) await User.updateOne({ _id: swap.requester }, { studyGroup: requesterNewGroup });
+      if (completerNewGroup) await User.updateOne({ _id: req.user._id }, { studyGroup: completerNewGroup });
+    } catch (err) {
+      console.error("[swaps] could not update User.studyGroup:", err);
+    }
+
+    // My own Open request (if any) is now meaningless - I changed group - so close it as Withdrawn
+    try {
+      await SwapRequest.updateMany(
+        { requester: req.user._id, status: "Open", term: swap.term },
+        { $set: { status: "Withdrawn", withdrawnAt: new Date() } }
+      );
+    } catch (err) {
+      console.error("[swaps] could not close the completer's own open request:", err);
+    }
+
+    eventBus.emit("swap.completed", {
+      swapId: String(swap._id),
+      requesterId: String(swap.requester),
+      completerId: String(req.user._id),
+      requesterNewGroup,
+      completerNewGroup,
+    });
+
+    res.json({ message: "Swap completed successfully", swap });
   } catch (err) {
     next(err);
   }
 }
+
 // ---------- Req 38: my requests ----------
 async function viewMySwaps(req, res, next) {
   try {
@@ -245,11 +303,11 @@ async function withdrawSwap(req, res, next) {
   }
 }
 
-module.exports = { 
-  createSwapRequest, 
-  viewOpenSwaps, 
-  viewMySwaps, 
-  withdrawSwap, 
-  completeSwap, 
-  expireStale 
+module.exports = {
+  createSwapRequest,
+  viewOpenSwaps,
+  viewMySwaps,
+  withdrawSwap,
+  completeSwap,
+  expireStale,
 };

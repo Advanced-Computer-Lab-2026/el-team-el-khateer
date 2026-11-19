@@ -2,13 +2,14 @@
 // Only M1 edits this file. Tell M1 if your page needs a different role list.
 // role values: 'student' | 'advisor' | 'coordinator' | 'administrator'
 // (Student-type specific pages, e.g. advising-only, are guarded inside the page with user.studentType.)
+// Optional studentTypes: ['normal'] hides the menu item from the other student type (advising students).
 export const navItems = [
   { label: 'Profile', path: '/profile', roles: ['student', 'advisor', 'coordinator', 'administrator'], page: 'Profile' },
   { label: 'Notifications', path: '/notifications', roles: ['student', 'advisor', 'coordinator', 'administrator'], page: 'Notifications' },
 
   { label: 'My schedule', path: '/schedule', roles: ['student'], page: 'Schedule' },
   { label: 'Registered courses', path: '/registered-courses', roles: ['student'], page: 'RegisteredCourses' },
-  { label: 'Swap groups', path: '/swap-groups', roles: ['student'], page: 'SwapGroups' },
+  { label: 'Swap groups', path: '/swap-groups', roles: ['student'], studentTypes: ['normal'], page: 'SwapGroups' },
   { label: 'My advisor', path: '/my-advisor', roles: ['student'], page: 'MyAdvisor' },
   { label: 'Preferences', path: '/preferences', roles: ['student'], page: 'Preferences' },
   { label: 'Wallet', path: '/wallet', roles: ['student'], page: 'Wallet' },
@@ -44,14 +45,13 @@ export const navItems = [
   { label: 'Extra-hours details', path: '/extra-hours-requests/:id', roles: ['advisor', 'coordinator'], page: 'ExtraHoursRequestDetails', hidden: true },
   { label: 'My extra hours', path: '/my-extra-hours', roles: ['student'], page: 'MyExtraHours' },
   { label: 'Pay extra hours', path: '/pay-extra-hours/:requestId', roles: ['student'], page: 'PayExtraHours', hidden: true },
-  { label: 'Swap request', path: '/swap-request', roles: ['student'], page: 'SwapRequest' },
-  { label: 'Open swaps', path: '/open-swaps', roles: ['student'], page: 'OpenSwaps' },
-  { label: 'My swaps', path: '/my-swaps', roles: ['student'], page: 'MySwaps' },
+  { label: 'Open swaps', path: '/open-swaps', roles: ['student'], studentTypes: ['normal'], page: 'OpenSwaps' },
+  { label: 'My swaps', path: '/my-swaps', roles: ['student'], studentTypes: ['normal'], page: 'MySwaps' },
   { label: 'Mandatory removals', path: '/mandatory-removals', roles: ['coordinator'], page: 'MandatoryRemovals' },
   { label: 'Removal details', path: '/mandatory-removals/:id', roles: ['coordinator'], page: 'MandatoryRemovalDetails', hidden: true },
   { label: 'Slot-change requests', path: '/slot-change-requests', roles: ['advisor', 'coordinator'], page: 'SlotChangeRequests' },
   { label: 'Slot-change details', path: '/slot-change-requests/:id', roles: ['advisor', 'coordinator'], page: 'SlotChangeDetails', hidden: true },
-  { label: 'Request slot change', path: '/request-slot-change', roles: ['student'], page: 'RequestSlotChange' },
+  { label: 'Request slot change', path: '/request-slot-change', roles: ['student'], studentTypes: ['advising'], page: 'RequestSlotChange' },
   { label: 'My slot changes', path: '/my-slot-changes', roles: ['student'], page: 'MySlotChanges' },
   { label: 'Financial records', path: '/financial-records', roles: ['coordinator', 'administrator'], page: 'FinancialRecords' },
   { label: 'Record details', path: '/financial-records/:id', roles: ['coordinator', 'administrator'], page: 'FinancialRecordDetails', hidden: true },

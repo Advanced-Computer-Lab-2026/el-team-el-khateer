@@ -7,8 +7,7 @@ const { HttpError } = require('../middleware/errorHandler');
 // when a schedule is processed (req 81) or reopened (req 82).
 //   GET /api/schedule-history                    every advising student, newest first (global page)
 //   GET /api/schedule-history/student/:studentId one student's history (student details page)
-// buildFilter() turns the query string into a Mongo filter; the search (125) and the filters (124)
-// are added to it by their own branches.
+// buildFilter() turns the query string (search, action, dateFrom, dateTo) into a Mongo filter.
 
 const LIMIT = 500;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,6 +19,7 @@ function parseDay(value, name, endOfDay) {
   if (Number.isNaN(date.getTime())) throw new HttpError(400, `${name} is not a valid date`);
   return date;
 }
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // One entry as the pages show it: student ID, action, version, staff member, date and time, reopen reason.
 function toEntry(a) {
@@ -53,6 +53,14 @@ function buildFilter(query = {}) {
     const to = dateTo ? parseDay(dateTo, 'dateTo', true) : null;
     if (from && to && from > to) throw new HttpError(400, 'dateFrom cannot be after dateTo');
     filter.createdAt = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+  }
+
+  // Req 125: one search term matched (partly, any letter case) against the student ID,
+  // the staff member's full name or the staff member's GUC email.
+  const term = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+  if (term) {
+    const contains = new RegExp(escapeRegex(term), 'i');
+    filter.$or = [{ studentNumber: contains }, { staffName: contains }, { staffEmail: contains }];
   }
 
   return filter;

@@ -207,3 +207,6 @@ exports.createRequest = async (req, res, next) => {
     next(err);
   }
 };
+
+// Shared with exitExamDecisions.controller.js: req 109 re-checks the course before approving.
+exports.getFailedRemainingCourses = getFailedRemainingCourses;

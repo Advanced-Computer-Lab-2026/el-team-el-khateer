@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 
 const OPTION_LABEL = { pay_now: 'Pay now', defer: 'Add to next installment' };
+const STATUS_OPTIONS = ['paid', 'pending', 'failed', 'cancelled', 'refunded', 'deferred'];
+const EMPTY = { search: '', dateFrom: '', dateTo: '', option: '', status: '' };
 
 // Owner: M4 - req 98. M8 adds search (req 99) and filters (req 100) above the table.
 // Clicking a row opens /financial-records/:id (M7's details page, req 101).
@@ -12,17 +14,24 @@ export default function FinancialRecords() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Req 99: what the user is typing, and the search that is currently applied.
-  const [searchText, setSearchText] = useState('');
-  const [search, setSearch] = useState('');
+  // What the user is typing (form) and what is currently applied to the list.
+  const [form, setForm] = useState(EMPTY);
+  const [applied, setApplied] = useState(EMPTY);
+  const [formError, setFormError] = useState('');
+
+  const filtering = Object.values(applied).some(Boolean);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError('');
-    const url = search ? `/financial-records?search=${encodeURIComponent(search)}` : '/financial-records';
+    const params = new URLSearchParams();
+    Object.entries(applied).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    const query = params.toString();
     api
-      .get(url)
+      .get(query ? `/financial-records?${query}` : '/financial-records')
       .then((data) => {
         if (!cancelled) setRecords(data);
       })
@@ -35,38 +44,75 @@ export default function FinancialRecords() {
     return () => {
       cancelled = true;
     };
-  }, [search]);
+  }, [applied]);
 
   const open = (record) => navigate(`/financial-records/${record.id}`);
+  const change = (name) => (e) => setForm({ ...form, [name]: e.target.value });
 
-  function submitSearch(e) {
+  function submit(e) {
     e.preventDefault();
-    setSearch(searchText.trim());
+    if (form.dateFrom && form.dateTo && form.dateFrom > form.dateTo) {
+      setFormError('"From" date cannot be after "To" date.');
+      return;
+    }
+    setFormError('');
+    setApplied({ ...form, search: form.search.trim() });
   }
 
-  function clearSearch() {
-    setSearchText('');
-    setSearch('');
+  function clearAll() {
+    setForm(EMPTY);
+    setApplied(EMPTY);
+    setFormError('');
   }
 
   return (
     <div>
       <h1>Financial records</h1>
 
-      {/* Req 99: search by student ID, request ID, transaction reference or deferred-charge reference. */}
-      <form onSubmit={submitSearch} style={{ marginBottom: '1rem' }}>
-        <label>
-          Search{' '}
-          <input
-            type="text"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Student ID, request ID, transaction or deferred-charge reference"
-            style={{ width: 420, maxWidth: '100%' }}
-          />
-        </label>{' '}
-        <button type="submit">Search</button>{' '}
-        <button type="button" onClick={clearSearch} disabled={!search && !searchText}>
+      {/* Req 99: search. Req 100: filter by date, settlement option and status. */}
+      <form onSubmit={submit} style={{ marginBottom: '1rem' }}>
+        <p>
+          <label>
+            Search{' '}
+            <input
+              type="text"
+              value={form.search}
+              onChange={change('search')}
+              placeholder="Student ID, request ID, transaction or deferred-charge reference"
+              style={{ width: 420, maxWidth: '100%' }}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            From <input type="date" value={form.dateFrom} onChange={change('dateFrom')} />
+          </label>{' '}
+          <label>
+            To <input type="date" value={form.dateTo} onChange={change('dateTo')} />
+          </label>{' '}
+          <label>
+            Settlement option{' '}
+            <select value={form.option} onChange={change('option')}>
+              <option value="">All</option>
+              <option value="pay_now">Pay now</option>
+              <option value="defer">Add to next installment</option>
+            </select>
+          </label>{' '}
+          <label>
+            Status{' '}
+            <select value={form.status} onChange={change('status')}>
+              <option value="">All</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        </p>
+        {formError && <p role="alert">{formError}</p>}
+        <button type="submit">Apply</button>{' '}
+        <button type="button" onClick={clearAll} disabled={!filtering && !Object.values(form).some(Boolean)}>
           Clear
         </button>
       </form>
@@ -74,7 +120,7 @@ export default function FinancialRecords() {
       {loading && <p>Loading financial records...</p>}
       {error && <p role="alert">{error}</p>}
       {!loading && !error && records.length === 0 && (
-        <p>{search ? `No financial records match "${search}".` : 'No financial records yet.'}</p>
+        <p>{filtering ? 'No financial records match your search or filters.' : 'No financial records yet.'}</p>
       )}
       {!loading && !error && records.length > 0 && (
         <div style={{ overflowX: 'auto' }}>

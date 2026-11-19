@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/schedule/Modal';
@@ -82,7 +83,9 @@ export default function RequestSlotChange() {
       {!data && !error && <p>Loading your schedule...</p>}
 
       {successMsg && (
-        <p style={{ background: '#d4edda', color: '#155724', padding: 10, borderRadius: 4 }}>{successMsg}</p>
+        <p style={{ background: '#d4edda', color: '#155724', padding: 10, borderRadius: 4 }}>
+          {successMsg} <Link to="/my-slot-changes">See my slot changes</Link>
+        </p>
       )}
 
       {data && !data.available && <p>{data.reason}</p>}

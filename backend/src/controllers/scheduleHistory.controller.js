@@ -11,6 +11,15 @@ const { HttpError } = require('../middleware/errorHandler');
 // are added to it by their own branches.
 
 const LIMIT = 500;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// 'YYYY-MM-DD' -> start or end of that day (UTC).
+function parseDay(value, name, endOfDay) {
+  if (!DATE_ONLY.test(value)) throw new HttpError(400, `${name} must be a date like 2026-11-15`);
+  const date = new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}Z`);
+  if (Number.isNaN(date.getTime())) throw new HttpError(400, `${name} is not a valid date`);
+  return date;
+}
 
 // One entry as the pages show it: student ID, action, version, staff member, date and time, reopen reason.
 function toEntry(a) {
@@ -27,6 +36,24 @@ function toEntry(a) {
 
 function buildFilter(query = {}) {
   const filter = {};
+
+  // Req 124: filter by action type (Processed or Reopened) and by date range (inclusive).
+  const action = typeof query.action === 'string' ? query.action.trim() : '';
+  if (action) {
+    if (!ScheduleActivity.ACTIONS.includes(action)) {
+      throw new HttpError(400, `action must be one of: ${ScheduleActivity.ACTIONS.join(', ')}`);
+    }
+    filter.action = action;
+  }
+
+  const dateFrom = typeof query.dateFrom === 'string' ? query.dateFrom.trim() : '';
+  const dateTo = typeof query.dateTo === 'string' ? query.dateTo.trim() : '';
+  if (dateFrom || dateTo) {
+    const from = dateFrom ? parseDay(dateFrom, 'dateFrom', false) : null;
+    const to = dateTo ? parseDay(dateTo, 'dateTo', true) : null;
+    if (from && to && from > to) throw new HttpError(400, 'dateFrom cannot be after dateTo');
+    filter.createdAt = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+  }
 
   return filter;
 }

@@ -7,6 +7,7 @@ import AdvisorSelect from '../components/AdvisorSelect';
 import PreferencesPanel from '../components/PreferencesPanel';
 import MandatoryCandidates from '../components/MandatoryCandidates';
 import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
+import StudentScheduleHistory from '../components/StudentScheduleHistory'; // M1 - req 123
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -211,6 +212,7 @@ export default function StudentDetails() {
       <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />
+      {(user?.role === 'coordinator' || user?.role === 'administrator') && <StudentScheduleHistory studentId={student._id} />} {/* M1 - req 123 */}
     </div>
   );
 

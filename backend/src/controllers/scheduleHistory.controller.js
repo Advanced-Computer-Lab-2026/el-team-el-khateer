@@ -11,6 +11,7 @@ const { HttpError } = require('../middleware/errorHandler');
 // are added to it by their own branches.
 
 const LIMIT = 500;
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // One entry as the pages show it: student ID, action, version, staff member, date and time, reopen reason.
 function toEntry(a) {
@@ -27,6 +28,14 @@ function toEntry(a) {
 
 function buildFilter(query = {}) {
   const filter = {};
+
+  // Req 125: one search term matched (partly, any letter case) against the student ID,
+  // the staff member's full name or the staff member's GUC email.
+  const term = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+  if (term) {
+    const contains = new RegExp(escapeRegex(term), 'i');
+    filter.$or = [{ studentNumber: contains }, { staffName: contains }, { staffEmail: contains }];
+  }
 
   return filter;
 }

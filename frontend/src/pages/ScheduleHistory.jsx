@@ -7,12 +7,14 @@ export default function ScheduleHistory() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState(''); // what is typed
+  const [appliedSearch, setAppliedSearch] = useState(''); // what the list uses
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     api
-      .get('/schedule-history')
+      .get(appliedSearch ? `/schedule-history?search=${encodeURIComponent(appliedSearch)}` : '/schedule-history')
       .then((data) => {
         if (!cancelled) {
           setEntries(data);
@@ -24,11 +26,40 @@ export default function ScheduleHistory() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [appliedSearch]);
 
   return (
     <div>
       <h1>Schedule history</h1>
+
+      {/* Req 125: search by student ID or staff member's name or GUC email */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setAppliedSearch(search.trim());
+        }}
+        style={{ marginBottom: '1rem' }}
+      >
+        <label>
+          Search{' '}
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Student ID, staff name or email"
+          />
+        </label>{' '}
+        <button type="submit">Search</button>{' '}
+        <button
+          type="button"
+          onClick={() => {
+            setSearch('');
+            setAppliedSearch('');
+          }}
+        >
+          Clear
+        </button>
+      </form>
       {loading && <p>Loading schedule history...</p>}
       {error && <p role="alert">{error}</p>}
       {!loading && !error && <HistoryTable entries={entries} showStudent />}

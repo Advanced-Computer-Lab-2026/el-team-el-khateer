@@ -5,11 +5,12 @@ import { navItems } from '../nav/navItems';
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  // studentTypes only filters students; other roles (advisor, coordinator, administrator) always keep their items.
   const items = navItems.filter(
     (i) =>
       !i.hidden &&
       i.roles.includes(user.role) &&
-      (!i.studentTypes || i.studentTypes.includes(user.studentType))
+      (!i.studentTypes || user.role !== 'student' || i.studentTypes.includes(user.studentType))
   );
 
   return (

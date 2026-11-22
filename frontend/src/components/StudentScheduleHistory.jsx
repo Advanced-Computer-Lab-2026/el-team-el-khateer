@@ -1,39 +1,66 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 
+// Same look as the other list pages (white panel, cell style, pill badges).
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
+const head = { ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59', whiteSpace: 'nowrap' };
+const muted = { color: '#7b8794', fontSize: 13 };
+const ACTION_COLORS = {
+  Processed: { background: '#d1fadf', color: '#067647' },
+  Reopened: { background: '#fef0c7', color: '#b54708' },
+};
+const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+
+export function Badge({ colors = GREY, children }) {
+  return <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 12, whiteSpace: 'nowrap', ...colors }}>{children}</span>;
+}
+
+const roleName = (role) => (role ? role.charAt(0).toUpperCase() + role.slice(1) : '');
+const dateText = (value) =>
+  new Date(value).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
 // Owner: M1 - req 123. Table of schedule processing and reopening entries.
 // Used by the global page (ScheduleHistory) and, with a studentId, inside a student's details.
-export function HistoryTable({ entries, showStudent }) {
-  if (entries.length === 0) return <p>No schedule history found.</p>;
+export function HistoryTable({ entries, showStudent, emptyText = 'No schedule history found.' }) {
+  if (entries.length === 0) return <p style={{ ...muted, margin: 0, padding: '12px 0' }}>{emptyText}</p>;
   return (
-    <table>
-      <thead>
-        <tr>
-          {showStudent && <th>Student ID</th>}
-          <th>Action</th>
-          <th>Version</th>
-          <th>Staff member</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Date and time</th>
-          <th>Reopening reason</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((e) => (
-          <tr key={e.id}>
-            {showStudent && <td>{e.studentId}</td>}
-            <td>{e.action}</td>
-            <td>{e.version}</td>
-            <td>{e.staff.fullName}</td>
-            <td>{e.staff.email}</td>
-            <td>{e.staff.role}</td>
-            <td>{new Date(e.date).toLocaleString()}</td>
-            <td>{e.reason || '—'}</td>
+    <div style={{ overflowX: 'auto' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+        <thead>
+          <tr>
+            {showStudent && <th style={head}>Student ID</th>}
+            <th style={head}>Action</th>
+            <th style={head}>Version</th>
+            <th style={head}>Staff member</th>
+            <th style={head}>Role</th>
+            <th style={head}>Date and time</th>
+            <th style={head}>Reopening reason</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {entries.map((e) => (
+            <tr key={e.id}>
+              {showStudent && <td style={{ ...cell, fontWeight: 600, whiteSpace: 'nowrap' }}>{e.studentId}</td>}
+              <td style={cell}>
+                <Badge colors={ACTION_COLORS[e.action]}>{e.action}</Badge>
+              </td>
+              <td style={{ ...cell, whiteSpace: 'nowrap' }}>v{e.version}</td>
+              <td style={cell}>
+                <div>{e.staff.fullName}</div>
+                <div style={muted}>{e.staff.email}</div>
+              </td>
+              <td style={cell}>
+                <Badge>{roleName(e.staff.role)}</Badge>
+              </td>
+              <td style={{ ...cell, whiteSpace: 'nowrap' }}>{dateText(e.date)}</td>
+              <td style={{ ...cell, maxWidth: 320, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {e.reason || <span style={muted}>—</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -62,10 +89,10 @@ export default function StudentScheduleHistory({ studentId }) {
   }, [studentId]);
 
   return (
-    <section style={{ marginTop: '1.5rem' }}>
-      <h2>Schedule history</h2>
-      {loading && <p>Loading schedule history...</p>}
-      {error && <p role="alert">{error}</p>}
+    <section style={{ background: '#fff', padding: 16, borderRadius: 6, marginTop: 24 }}>
+      <h2 style={{ marginTop: 0 }}>Schedule history</h2>
+      {loading && <p style={muted}>Loading schedule history...</p>}
+      {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!loading && !error && <HistoryTable entries={entries} showStudent={false} />}
     </section>
   );

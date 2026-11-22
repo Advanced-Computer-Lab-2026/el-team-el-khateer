@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import RefundCancelButton from '../components/RefundCancelButton'; // M8, req 102
 
 const OPTION_LABELS = { pay_now: 'Pay now', defer: 'Add to next installment' };
 const formatDate = (date) => (date ? new Date(date).toLocaleString() : '-');
 
-// Owner: M7 - requirement 101.
+// Owner: M7 - requirement 101. M8 (req 102) added the refund / cancel button, a result message and a reload.
 export default function FinancialRecordDetails() {
   const { id } = useParams();
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0); // M8: bumped after a refund / cancel to reload the record
+  const [notice, setNotice] = useState(''); // M8: result message shown after a refund / cancel
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    // M8: only the first load clears the page, so the notice stays visible after a reload.
+    if (reloadKey === 0) {
+      setLoading(true);
+      setRecord(null);
+    }
     setError('');
-    setRecord(null);
 
     api
       .get(`/financial-record-details/${encodeURIComponent(id)}`)
@@ -33,7 +39,7 @@ export default function FinancialRecordDetails() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   return (
     <div>
@@ -42,6 +48,7 @@ export default function FinancialRecordDetails() {
 
       {loading && <p>Loading financial record...</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+      {notice && <p role="status" style={{ color: '#067647' }}>{notice}</p>}
 
       {!loading && !error && record && (
         <section>
@@ -63,6 +70,15 @@ export default function FinancialRecordDetails() {
               )}
             </tbody>
           </table>
+
+          {/* M8, req 102: shows a button only for a paid payment or an outstanding deferred charge. */}
+          <RefundCancelButton
+            record={record}
+            onDone={(message) => {
+              setNotice(message);
+              setReloadKey((k) => k + 1);
+            }}
+          />
         </section>
       )}
     </div>

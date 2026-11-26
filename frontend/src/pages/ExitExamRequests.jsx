@@ -96,7 +96,7 @@ export default function ExitExamRequests() {
   const counts = data?.counts || {};
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div style={{ maxWidth: 1240 }}>
       <h1>Exit-exam requests</h1>
       <p>
         <small>
@@ -106,7 +106,7 @@ export default function ExitExamRequests() {
         </small>
       </p>
 
-      <div role="tablist" aria-label="Request status" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+      <div role="tablist" aria-label="Request status" style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
         {TABS.map((tab) => (
           <button
             key={tab.value}
@@ -218,7 +218,7 @@ export default function ExitExamRequests() {
                         {error && <p role="alert" style={{ color: 'crimson' }}>{error}</p>}
 
                         {confirming ? (
-                          <div style={{ marginTop: '0.5rem' }}>
+                          <div style={{ marginTop: '0.3rem' }}>
                             <p>
                               <strong>
                                 {confirming === 'approved' ? 'Approve' : 'Reject'} the exit exam for {r.courseCode}?
@@ -236,7 +236,7 @@ export default function ExitExamRequests() {
                             </button>
                           </div>
                         ) : (
-                          <div style={{ marginTop: '0.5rem' }}>
+                          <div style={{ marginTop: '0.3rem' }}>
                             <button type="button" onClick={() => setConfirming('approved')} disabled={!note.trim()}>
                               Approve
                             </button>{' '}

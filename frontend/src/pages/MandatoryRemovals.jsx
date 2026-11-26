@@ -76,7 +76,7 @@ export default function MandatoryRemovals() {
     <div>
       <h1>Mandatory-course removal requests</h1>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 8 }}>
         <label>
           Search
           <br />

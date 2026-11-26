@@ -37,7 +37,7 @@ export default function StudentExtraHours({ student }) {
   const opened = requests && requests.find((r) => r._id === openId);
 
   return (
-    <section style={{ marginTop: '1.5rem' }}>
+    <section style={{ marginTop: '0.75rem' }}>
       <h3>Extra-hours requests</h3>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && requests === null && <p>Loading extra-hours requests...</p>}
@@ -80,7 +80,7 @@ export default function StudentExtraHours({ student }) {
             </tbody>
           </table>
           {opened && (
-            <div style={{ marginTop: '0.75rem' }}>
+            <div style={{ marginTop: '0.4rem' }}>
               <p>
                 <strong>Status:</strong> {opened.statusLabel}
               </p>

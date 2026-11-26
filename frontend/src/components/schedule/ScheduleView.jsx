@@ -16,7 +16,7 @@ export default function ScheduleView({ data, title, actions }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
         <div>
           {title && <h1 style={{ margin: '0 0 8px' }}>{title}</h1>}
           <p style={{ margin: 0 }}>

@@ -36,7 +36,7 @@ function DecisionForm({ requestId, onDecided }) {
   }
 
   return (
-    <div style={{ marginTop: 12, padding: 12, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
+    <div style={{ marginTop: 6, padding: 8, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
       <label>
         Response note
         <br />
@@ -88,7 +88,7 @@ export default function ExtraHoursRequestDetails() {
   }, [id, user]);
 
   const back = (
-    <button type="button" onClick={() => navigate('/extra-hours-requests')} style={{ marginBottom: '1rem' }}>
+    <button type="button" onClick={() => navigate('/extra-hours-requests')} style={{ marginBottom: '0.5rem' }}>
       ← Back to extra-hours requests
     </button>
   );
@@ -116,7 +116,7 @@ export default function ExtraHoursRequestDetails() {
   const s = r.student || {};
 
   return (
-    <div style={{ maxWidth: 960 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Extra-hours request</h1>
 

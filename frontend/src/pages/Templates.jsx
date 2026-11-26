@@ -14,7 +14,7 @@ function slotLabel(s) {
   return `${s.type} group ${s.groupNumber} - ${s.day} ${s.startTime}-${s.endTime}, ${s.room}`;
 }
 
-const box = { border: '1px solid var(--border-strong)', borderRadius: 12, padding: 16, marginTop: 16 };
+const box = { border: '1px solid var(--border-strong)', borderRadius: 12, padding: 10, marginTop: 8 };
 const th = { padding: 8, textAlign: 'left', borderBottom: '2px solid var(--border-strong)' };
 const td = { padding: 8, borderBottom: '1px solid var(--border)' };
 
@@ -178,7 +178,7 @@ function TemplatesTab({ term, major, semester }) {
             {editing.id ? 'Edit template' : 'New template'} - {major} semester {semester}
           </h3>
 
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 6 }}>
             <label>
               Study group{' '}
               <input
@@ -274,7 +274,7 @@ function AssignTab({ term, major, semester }) {
     <div>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ marginBottom: 6 }}>
         <label>
           Assign to group{' '}
           <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
@@ -324,7 +324,7 @@ function AssignTab({ term, major, semester }) {
           </table>
         )}
 
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 6 }}>
           <button type="button" onClick={() => setPicked(students.map((s) => s._id))}>Select all</button>{' '}
           <button type="button" onClick={() => setPicked([])}>Clear</button>{' '}
           <button type="button" onClick={assign} disabled={!groupId || picked.length === 0}>
@@ -387,11 +387,11 @@ export default function Templates() {
   }, []);
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto', padding: 24 }}>
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: 14 }}>
       <h1>Standard schedule templates</h1>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
         <label>
           Term{' '}
           <select value={term} onChange={(e) => setTerm(e.target.value)}>
@@ -420,7 +420,7 @@ export default function Templates() {
         </label>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <button type="button" onClick={() => setTab('templates')} disabled={tab === 'templates'}>
           Templates
         </button>{' '}

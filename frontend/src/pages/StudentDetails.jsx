@@ -83,7 +83,7 @@ export default function StudentDetails() {
       <button
         type="button"
         onClick={() => navigate(back.path)}
-        style={{ marginBottom: '1rem' }}
+        style={{ marginBottom: '0.5rem' }}
       >
         ← {back.label}
       </button>
@@ -185,7 +185,7 @@ export default function StudentDetails() {
           <button
             type="button"
             onClick={() => navigate(`/schedule-builder/${student._id}`)}
-            style={{ marginTop: '1rem' }}
+            style={{ marginTop: '0.5rem' }}
           >
             Open schedule builder
           </button>
@@ -197,7 +197,7 @@ export default function StudentDetails() {
           <button
             type="button"
             onClick={() => navigate(`/extra-hours/new/${student._id}`)}
-            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
           >
             Request extra hours
           </button>
@@ -209,7 +209,7 @@ export default function StudentDetails() {
           <button
             type="button"
             onClick={() => navigate(`/exit-exam-request/${student._id}`)}
-            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
           >
             Request exit exam
           </button>
@@ -226,7 +226,7 @@ export default function StudentDetails() {
           <button
             type="button"
             onClick={() => navigate(`/graduation-plan-builder/${student._id}`)}
-            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
           >
             Create graduation plan
           </button>

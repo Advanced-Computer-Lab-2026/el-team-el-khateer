@@ -47,7 +47,7 @@ function DecisionForm({ request, onDecided }) {
   }
 
   return (
-    <div style={{ marginTop: 12, padding: 12, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
+    <div style={{ marginTop: 6, padding: 8, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
       <label>
         Response note
         <br />

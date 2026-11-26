@@ -15,7 +15,7 @@ export default function SettlementChoice({ request, onChanged }) {
   // Req 92: once deferred, say what happened (the status line above already says "Deferred to Next Installment").
   if (request.status === 'approved' && request.settlementStatus === 'deferred') {
     return (
-      <p style={{ marginTop: '1rem' }}>
+      <p style={{ marginTop: '0.5rem' }}>
         {egp(request.total)} will be added to your <strong>{request.nextInstallment}</strong>. Your extra hours are
         active.
       </p>
@@ -57,7 +57,7 @@ export default function SettlementChoice({ request, onChanged }) {
   const chosen = request.settlementOption;
 
   return (
-    <section style={{ marginTop: '1rem' }}>
+    <section style={{ marginTop: '0.5rem' }}>
       <h4>How do you want to settle {egp(request.total)}?</h4>
       {!chosen && <p>Choose one option. The request stays &quot;Awaiting Payment Choice&quot; until it is confirmed.</p>}
       {chosen === 'pay_now' && (
@@ -68,7 +68,7 @@ export default function SettlementChoice({ request, onChanged }) {
 
       {chosen === 'defer' ? (
         // Req 92: in-page confirmation (no browser pop-up).
-        <div style={{ padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
+        <div style={{ padding: 8, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
           <p style={{ marginTop: 0 }}>
             <strong>Confirm:</strong> {egp(request.total)} will be added to your{' '}
             <strong>{request.nextInstallment}</strong>. Your extra hours become active immediately. Nothing is charged

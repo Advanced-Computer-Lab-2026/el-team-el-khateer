@@ -22,7 +22,7 @@ export default function ReversalHistory({ requestId, reloadKey }) {
   }, [requestId, reloadKey]);
 
   return (
-    <section style={{ marginTop: '1.5rem' }}>
+    <section style={{ marginTop: '0.75rem' }}>
       <h3>Reversal history</h3>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && history === null && <p>Loading reversal history...</p>}

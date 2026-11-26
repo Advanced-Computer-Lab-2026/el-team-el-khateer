@@ -17,7 +17,7 @@ export default function RefundCancelButton({ record, onDone }) {
   if (!isRefund && !isCancel) return null;
   // The server only reverses a cancelled request, so the request is cancelled first (CancelRequestButton).
   if (record.requestStatus !== 'cancelled') {
-    return <p style={{ marginTop: '1rem' }}>To {isRefund ? 'refund this payment' : 'cancel this deferred charge'}, cancel the request first.</p>;
+    return <p style={{ marginTop: '0.5rem' }}>To {isRefund ? 'refund this payment' : 'cancel this deferred charge'}, cancel the request first.</p>;
   }
 
   async function confirm() {
@@ -42,7 +42,7 @@ export default function RefundCancelButton({ record, onDone }) {
   }
 
   return (
-    <section style={{ marginTop: '1rem' }}>
+    <section style={{ marginTop: '0.5rem' }}>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
       {!confirming && (
@@ -52,7 +52,7 @@ export default function RefundCancelButton({ record, onDone }) {
       )}
 
       {confirming && (
-        <div style={{ padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
+        <div style={{ padding: 8, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
           {isRefund ? (
             <p style={{ marginTop: 0 }}>
               <strong>Confirm:</strong> refund {record.amount} {record.currency} to the student's wallet. A charge

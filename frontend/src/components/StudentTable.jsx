@@ -15,6 +15,9 @@ export const DEFAULT_COLUMNS = [
   },
 ];
 
+// Short values that should stay on one line: a wrapped student ID makes every row taller.
+const NOWRAP = new Set(['fullName', 'studentId', 'studentType', 'major', 'currentSemester', 'lastUpdate']);
+
 export default function StudentTable({ students = [], columns = DEFAULT_COLUMNS, onSelect }) {
   if (students.length === 0) {
     return <p>No students found.</p>;
@@ -26,7 +29,7 @@ export default function StudentTable({ students = [], columns = DEFAULT_COLUMNS,
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key}>{c.label}</th>
+              <th key={c.key} style={NOWRAP.has(c.key) ? { whiteSpace: 'nowrap' } : undefined}>{c.label}</th>
             ))}
           </tr>
         </thead>
@@ -46,7 +49,7 @@ export default function StudentTable({ students = [], columns = DEFAULT_COLUMNS,
   style={onSelect ? { cursor: 'pointer' } : undefined}
 >
               {columns.map((c) => (
-                <td key={c.key}>{c.render ? c.render(s) : s[c.key] ?? '—'}</td>
+                <td key={c.key} style={NOWRAP.has(c.key) ? { whiteSpace: 'nowrap' } : undefined}>{c.render ? c.render(s) : s[c.key] ?? '—'}</td>
               ))}
             </tr>
           ))}

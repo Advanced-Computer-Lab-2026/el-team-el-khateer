@@ -7,7 +7,7 @@ import { api } from '../api/client';
 // and the normal-student swaps, grouped by student type, request type or Advisor. Read-only.
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
@@ -230,12 +230,12 @@ export default function PendingWork() {
   return (
     <div>
       <h1 style={{ marginBottom: 4 }}>Pending work</h1>
-      <p style={{ ...muted, marginTop: 0, marginBottom: 16 }}>
+      <p style={{ ...muted, marginTop: 0, marginBottom: 8 }}>
         Every student's workflow status and the requests waiting for a decision{data.term ? `, ${data.term}` : ''}.
         Statuses are calculated from completed actions and cannot be changed here.
       </p>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         <Stat label="Students" value={counts.students} hint={`${counts.byStudentType.normal || 0} normal, ${counts.byStudentType.advising || 0} advising`} />
         <Stat label="Requests awaiting action" value={counts.pendingRequests} />
         {data.requestTypes.map((t) => (
@@ -245,7 +245,7 @@ export default function PendingWork() {
         <Stat label="Completed swaps" value={counts.completedSwaps} hint="Normal students" />
       </div>
 
-      <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+      <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 4 }}>Group by</div>
           <div role="group" aria-label="Group by" style={{ display: 'flex', gap: 4 }}>
@@ -308,7 +308,7 @@ export default function PendingWork() {
                 {g.rows.length} {g.rows.length === 1 ? 'student' : 'students'}, {awaiting} {awaiting === 1 ? 'request' : 'requests'} awaiting action
               </span>
             </summary>
-            <div style={{ marginTop: 12 }}>
+            <div style={{ marginTop: 6 }}>
               <GroupTable rows={g.rows} typeLabel={typeLabel} requestFilter={g.requestFilter} />
             </div>
           </details>

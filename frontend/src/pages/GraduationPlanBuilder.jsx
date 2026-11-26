@@ -88,7 +88,7 @@ export default function GraduationPlanBuilder() {
   const local = useMemo(() => (ctx ? checkLocal(ctx, assignment, exitCourseId) : null), [ctx, assignment, exitCourseId]);
 
   const back = (
-    <button type="button" onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)} style={{ marginBottom: '1rem' }}>
+    <button type="button" onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)} style={{ marginBottom: '0.5rem' }}>
       &larr; Back to student details
     </button>
   );
@@ -163,7 +163,7 @@ export default function GraduationPlanBuilder() {
     });
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Graduation plan</h1>
       <p>
@@ -269,7 +269,7 @@ export default function GraduationPlanBuilder() {
       {message && <p role="status" style={{ color: 'green' }}>{message}</p>}
 
       {!readOnly && !locked && (
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: 8 }}>
           <button type="button" onClick={saveDraft} disabled={busy}>Save draft</button>
           <button type="button" onClick={submit} disabled={busy || local.rules.length > 0 || local.missing.length > 0} style={{ marginLeft: 8 }}>
             Submit to Coordinator

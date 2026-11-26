@@ -8,7 +8,7 @@ const STATUS_OPTIONS = ['paid', 'pending', 'failed', 'cancelled', 'refunded', 'd
 const EMPTY = { search: '', dateFrom: '', dateTo: '', option: '', status: '' };
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
 
 // Dropdowns draw their own chevron so the arrow always sits inside the box (same in every browser).
@@ -170,13 +170,13 @@ export default function FinancialRecords() {
   return (
     <div>
       <h1 style={{ marginBottom: 4 }}>Financial records</h1>
-      <p style={{ ...muted, marginTop: 0, marginBottom: 16 }}>
+      <p style={{ ...muted, marginTop: 0, marginBottom: 8 }}>
         Extra-hours payments and deferred charges, newest first. Click a record to see its details.
       </p>
 
       {/* Req 99: search. Req 100: filter by date, settlement option and status. */}
       <form onSubmit={submit} style={panel}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
           <Field label="Search" grow>
             <input
               type="text"
@@ -222,7 +222,7 @@ export default function FinancialRecords() {
       </form>
 
       <div style={panel}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={muted}>
             {loading
               ? 'Loading...'

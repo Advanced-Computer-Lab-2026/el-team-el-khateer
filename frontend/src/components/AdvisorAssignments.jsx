@@ -143,7 +143,7 @@ export default function AdvisorAssignments({ refreshKey }) {
       </table>
 
       {historyFor && (
-        <div style={{ marginTop: 16, padding: 12, border: '1px solid var(--border-strong)', borderRadius: 4, background: '#fff' }}>
+        <div style={{ marginTop: 8, padding: 8, border: '1px solid var(--border-strong)', borderRadius: 4, background: '#fff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <strong>Advisor history: {historyFor.fullName} ({historyFor.studentId})</strong>
             <button onClick={() => setHistoryFor(null)}>Close</button>

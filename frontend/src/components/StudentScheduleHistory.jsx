@@ -89,7 +89,7 @@ export default function StudentScheduleHistory({ studentId }) {
   }, [studentId]);
 
   return (
-    <section style={{ background: '#fff', padding: 16, borderRadius: 6, marginTop: 24 }}>
+    <section style={{ background: '#fff', padding: 10, borderRadius: 6, marginTop: 12 }}>
       <h2 style={{ marginTop: 0 }}>Schedule history</h2>
       {loading && <p style={muted}>Loading schedule history...</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}

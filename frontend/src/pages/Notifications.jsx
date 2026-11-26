@@ -50,30 +50,30 @@ export default function Notifications() {
   return (
     <div>
       <h2>Notifications</h2>
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <button onClick={markAllRead} disabled={unreadCount === 0}>Mark all as read</button>
       </div>
       {loading && <p>Loading notifications...</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!loading && !error && items.length === 0 && <p>No notifications yet.</p>}
       {!loading && !error && items.length > 0 && (
-        <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 12 }}>
+        <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
           {items.map((item) => (
             <li
               key={item._id}
               style={{
                 border: '1px solid var(--border-strong)',
                 borderRadius: 8,
-                padding: 12,
+                padding: 8,
                 background: item.isRead ? '#fff' : 'var(--gold-soft)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <strong>{item.title}</strong>
                 {!item.isRead && <span style={{ color: 'var(--red-dark)' }}>Unread</span>}
               </div>
               <p style={{ margin: '8px 0' }}>{item.message}</p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <small>{new Date(item.createdAt).toLocaleString()}</small>
                 {!item.isRead && <button onClick={() => markRead(item._id)}>Mark as read</button>}
               </div>
@@ -82,7 +82,7 @@ export default function Notifications() {
         </ul>
       )}
       {!loading && pages > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
           <button onClick={() => loadNotifications(page - 1)} disabled={page <= 1}>Previous</button>
           <span>Page {page} of {pages}</span>
           <button onClick={() => loadNotifications(page + 1)} disabled={page >= pages}>Next</button>

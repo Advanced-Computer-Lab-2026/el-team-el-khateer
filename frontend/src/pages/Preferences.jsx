@@ -22,7 +22,7 @@ function DayPicker({ label, value, onChange }) {
   const toggle = (day) =>
     onChange(value.includes(day) ? value.filter((d) => d !== day) : [...value, day]);
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: 8 }}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{label}</div>
       {DAYS.map((day) => (
         <label key={day} style={{ marginRight: 14 }}>
@@ -37,7 +37,7 @@ function RangeEditor({ label, ranges, onChange }) {
   const update = (i, field, v) =>
     onChange(ranges.map((r, idx) => (idx === i ? { ...r, [field]: v } : r)));
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: 8 }}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{label}</div>
       {ranges.map((r, i) => (
         <div key={i} style={{ marginBottom: 6 }}>
@@ -146,7 +146,7 @@ export default function Preferences() {
   if (loading) return <p>Loading preferences...</p>;
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: 24 }}>
+    <div style={{ maxWidth: 800, margin: '0 auto', padding: 14 }}>
       <h1>Scheduling Preferences</h1>
       <p style={{ color: 'var(--ink-2)' }}>
         Tell your advisor how you would like your schedule to look. Preferences are not
@@ -164,7 +164,7 @@ export default function Preferences() {
       <RangeEditor label="Preferred time ranges" ranges={form.preferredTimeRanges} onChange={(v) => set('preferredTimeRanges', v)} />
       <RangeEditor label="Avoided time ranges" ranges={form.avoidedTimeRanges} onChange={(v) => set('avoidedTimeRanges', v)} />
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>Preferred groups (comma separated)</div>
         <input
           style={{ width: '100%', padding: 6 }}
@@ -174,7 +174,7 @@ export default function Preferences() {
         />
       </div>
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>Note (optional)</div>
         <textarea
           style={{ width: '100%', padding: 6 }}
@@ -185,7 +185,7 @@ export default function Preferences() {
         />
       </div>
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>Priority (top = most important)</div>
         {form.priorityOrder.map((key, i) => (
           <div key={key} style={{ marginBottom: 4 }}>

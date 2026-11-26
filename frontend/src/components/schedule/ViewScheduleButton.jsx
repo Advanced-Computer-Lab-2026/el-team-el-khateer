@@ -22,7 +22,7 @@ export function withViewScheduleButton(columns, onView) {
       ? {
           ...c,
           render: (s) => (
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span>{s.fullName}</span>
               <ViewScheduleButton onClick={() => onView(s)} />
             </span>

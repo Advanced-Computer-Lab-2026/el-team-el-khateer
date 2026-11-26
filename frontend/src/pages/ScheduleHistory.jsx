@@ -6,7 +6,7 @@ import { HistoryTable } from '../components/StudentScheduleHistory';
 const EMPTY = { search: '', action: '', dateFrom: '', dateTo: '' };
 
 // Same look as the other pages (white panel, rounded controls).
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
 
 // Dropdowns draw their own chevron so the arrow always sits inside the box (same in every browser).
@@ -128,13 +128,13 @@ export default function ScheduleHistory() {
   return (
     <div>
       <h1 style={{ marginBottom: 4 }}>Schedule history</h1>
-      <p style={{ ...muted, marginTop: 0, marginBottom: 16 }}>
+      <p style={{ ...muted, marginTop: 0, marginBottom: 8 }}>
         Every time an advising schedule was processed or reopened, newest first.
       </p>
 
       {/* Req 125: search by student ID or staff member's name or GUC email. Req 124: filter by action type and date range. */}
       <form onSubmit={submit} style={panel}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
           <Field label="Search" grow>
             <input
               type="text"
@@ -170,7 +170,7 @@ export default function ScheduleHistory() {
       </form>
 
       <div style={panel}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={muted}>
             {loading ? 'Loading...' : error ? '' : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}${filtering ? ' match your search and filters' : ''}`}
           </span>

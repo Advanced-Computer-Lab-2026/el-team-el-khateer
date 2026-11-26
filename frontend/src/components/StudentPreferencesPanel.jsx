@@ -57,7 +57,7 @@ export default function StudentPreferencesPanel({ studentId }) {
   const prefs = data.preferences;
 
   return (
-    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 12, padding: 20, marginTop: 16 }}>
+    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 12, padding: 12, marginTop: 8 }}>
       <h2 style={{ marginTop: 0 }}>Scheduling preferences</h2>
 
       {!prefs ? (

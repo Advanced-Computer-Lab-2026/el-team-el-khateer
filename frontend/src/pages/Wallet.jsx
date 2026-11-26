@@ -45,15 +45,15 @@ export default function Wallet() {
   if (error) return <p style={{ color: 'crimson' }}>{error}</p>;
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: 24 }}>
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: 14 }}>
       <h1>My Wallet</h1>
 
       <div
         style={{
           background: 'var(--surface-2)',
           borderRadius: 12,
-          padding: 20,
-          marginBottom: 24,
+          padding: 12,
+          marginBottom: 12,
         }}
       >
         <div style={{ fontSize: 14, color: 'var(--ink-2)' }}>Current balance</div>

@@ -19,7 +19,7 @@ export default function ReviewFilters({ applied, options, onApply }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginBottom: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <form onSubmit={handleSubmit} style={{ marginBottom: 6, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <select value={draft.status} onChange={set('status')} aria-label="Status">
         <option value="">All statuses</option>
         {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}

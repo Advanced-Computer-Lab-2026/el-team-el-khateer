@@ -106,7 +106,7 @@ export default function ForgotPassword() {
         {message && <div className="alert alert-ok" role="status">{message}</div>}
 
         {step === 1 && (
-          <form onSubmit={handleRequestOtp} style={{ display: 'grid', gap: 16 }}>
+          <form onSubmit={handleRequestOtp} style={{ display: 'grid', gap: 10 }}>
             <div className="field">
               <label htmlFor="fp-email">GUC email</label>
               <input
@@ -124,7 +124,7 @@ export default function ForgotPassword() {
         )}
 
         {step === 2 && (
-          <form onSubmit={handleVerifyOtp} style={{ display: 'grid', gap: 16 }}>
+          <form onSubmit={handleVerifyOtp} style={{ display: 'grid', gap: 10 }}>
             <p style={{ margin: 0, fontSize: 14 }}>Enter the 6-digit OTP code sent to <strong>{email}</strong></p>
             <div className="field">
               <label htmlFor="fp-otp">One-time code</label>
@@ -146,7 +146,7 @@ export default function ForgotPassword() {
         )}
 
         {step === 3 && (
-          <form onSubmit={handleResetPassword} style={{ display: 'grid', gap: 16 }}>
+          <form onSubmit={handleResetPassword} style={{ display: 'grid', gap: 10 }}>
             <div className="field">
               <label htmlFor="fp-new">New password</label>
               <input
@@ -178,7 +178,7 @@ export default function ForgotPassword() {
         )}
 
         {step === 4 && (
-          <div style={{ textAlign: 'center', display: 'grid', gap: 12 }}>
+          <div style={{ textAlign: 'center', display: 'grid', gap: 8 }}>
             <p className="alert alert-ok" style={{ margin: 0, fontWeight: 600 }}>Password updated successfully!</p>
             <Link to="/login">Proceed to Login &rarr;</Link>
           </div>

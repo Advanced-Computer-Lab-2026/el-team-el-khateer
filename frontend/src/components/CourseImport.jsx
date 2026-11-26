@@ -16,7 +16,7 @@ const SAMPLE_CSV = [
   'HUMA 101,Academic Writing,3,huma,MET,1,Winter|Spring|Summer,none',
 ].join('\r\n') + '\r\n';
 
-const box = { padding: 20, border: '1px solid var(--border-strong)', borderRadius: 8, backgroundColor: 'var(--surface-2)', marginBottom: 20 };
+const box = { padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, backgroundColor: 'var(--surface-2)', marginBottom: 10 };
 const cell = { textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid #ffcdd2', fontSize: 13 };
 
 function downloadSample() {

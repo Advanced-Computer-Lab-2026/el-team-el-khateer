@@ -5,7 +5,7 @@ import { api } from '../../api/client';
 // same button shape as the Assign buttons in SlotList.
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
 const band = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)' };
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const control = { padding: '4px 10px', borderRadius: 6, fontSize: 13, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)' };

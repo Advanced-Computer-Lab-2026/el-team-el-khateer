@@ -23,7 +23,7 @@ export default function SettlementHistory() {
   }, []);
 
   return (
-    <section style={{ marginTop: '2rem' }}>
+    <section style={{ marginTop: '0.9rem' }}>
       <h3>Payment and installment history</h3>
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && records === null && <p>Loading your payment history...</p>}

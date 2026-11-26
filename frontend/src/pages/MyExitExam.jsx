@@ -46,7 +46,7 @@ export default function MyExitExam() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '1rem' }}
+      style={{ marginBottom: '0.5rem' }}
     >
       ← Back
     </button>
@@ -77,7 +77,7 @@ export default function MyExitExam() {
   const latest = requests[0]; // newest first
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>My exit exam</h1>
 
@@ -91,8 +91,8 @@ export default function MyExitExam() {
             style={{
               border: `2px solid ${STATUS_COLORS[latest.status] || 'var(--chip)'}`,
               borderRadius: 8,
-              padding: '1rem',
-              marginBottom: '2rem',
+              padding: '0.6rem',
+              marginBottom: '0.9rem',
               background: '#fff',
             }}
           >

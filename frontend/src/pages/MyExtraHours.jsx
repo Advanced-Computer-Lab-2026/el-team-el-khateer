@@ -92,7 +92,7 @@ export default function MyExtraHours() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '1rem' }}
+      style={{ marginBottom: '0.5rem' }}
     >
       ← Back
     </button>

@@ -74,7 +74,7 @@ export default function GraduationPlanDetails() {
   }, [id]);
 
   const back = (
-    <button type="button" onClick={() => navigate('/graduation-plans')} style={{ marginBottom: '1rem' }}>
+    <button type="button" onClick={() => navigate('/graduation-plans')} style={{ marginBottom: '0.5rem' }}>
       &larr; Back to graduation plans
     </button>
   );
@@ -95,7 +95,7 @@ export default function GraduationPlanDetails() {
   const problems = validation ? [...validation.errors, ...validation.incomplete] : [];
 
   return (
-    <div style={{ maxWidth: 1000 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Graduation plan</h1>
 
@@ -143,7 +143,7 @@ export default function GraduationPlanDetails() {
       )}
 
       {!isCoordinator && plan.isEditable && (
-        <button type="button" onClick={() => navigate(`/graduation-plan-builder/${plan.student?._id}`)} style={{ marginTop: 12 }}>
+        <button type="button" onClick={() => navigate(`/graduation-plan-builder/${plan.student?._id}`)} style={{ marginTop: 6 }}>
           {plan.status === 'rejected' ? 'Correct and resubmit in the builder' : 'Continue in the builder'}
         </button>
       )}

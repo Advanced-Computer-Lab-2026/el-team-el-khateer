@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 // Same colours as the ScheduleStatus / Offerings badges.
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
@@ -152,7 +152,7 @@ export default function SlotList({ session, onChange }) {
         const types = TYPES.filter((t) => course.slots.some((s) => s.type === t));
         return (
           <div key={course.courseId} style={panel}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0 }}>
                 {course.courseCode}{course.courseName ? ` - ${course.courseName}` : ''}
                 {course.creditHours != null && <small style={{ fontWeight: 'normal', color: 'var(--muted)' }}> ({course.creditHours} CH)</small>}
@@ -172,7 +172,7 @@ export default function SlotList({ session, onChange }) {
             </div>
 
             {course.offeringAvailable && course.slots.length > 0 ? (
-              <div style={{ overflowX: 'auto', marginTop: 12 }}>
+              <div style={{ overflowX: 'auto', marginTop: 6 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                   <thead>
                     <tr>

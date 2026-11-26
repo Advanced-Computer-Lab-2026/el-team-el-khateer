@@ -70,7 +70,7 @@ export default function ExitExamRequest() {
     <button
       type="button"
       onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)}
-      style={{ marginBottom: '1rem' }}
+      style={{ marginBottom: '0.5rem' }}
     >
       ← Back to student details
     </button>
@@ -91,7 +91,7 @@ export default function ExitExamRequest() {
   const course = failedCourses.length === 1 ? failedCourses[0] : null;
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Request exit exam</h1>
 
@@ -109,7 +109,7 @@ export default function ExitExamRequest() {
       {failedCourses.length === 0 ? (
         <p>None.</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '1rem' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '0.5rem' }}>
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
               <th>Course</th>
@@ -156,7 +156,7 @@ export default function ExitExamRequest() {
             </small>
           </div>
           {error && <p role="alert" style={{ color: 'crimson' }}>{error}</p>}
-          <button type="submit" disabled={busy || !reason.trim()} style={{ marginTop: '0.5rem' }}>
+          <button type="submit" disabled={busy || !reason.trim()} style={{ marginTop: '0.3rem' }}>
             {busy ? 'Sending...' : 'Send request to coordinator'}
           </button>
         </form>
@@ -164,7 +164,7 @@ export default function ExitExamRequest() {
         problem && !success && <p role="alert" style={{ color: 'crimson' }}>{problem}</p>
       )}
 
-      <h2 style={{ marginTop: '2rem' }}>Exit-exam requests for this student</h2>
+      <h2 style={{ marginTop: '0.9rem' }}>Exit-exam requests for this student</h2>
       {requests.length === 0 ? (
         <p>No exit-exam requests yet.</p>
       ) : (

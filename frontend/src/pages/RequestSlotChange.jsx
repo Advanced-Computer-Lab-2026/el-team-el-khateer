@@ -98,7 +98,7 @@ export default function RequestSlotChange() {
           </p>
 
           {data.courses.map((course) => (
-            <div key={course.courseId} style={{ marginBottom: 24, maxWidth: 800 }}>
+            <div key={course.courseId} style={{ marginBottom: 12, maxWidth: 800 }}>
               <h3 style={{ marginBottom: 8 }}>
                 {course.code} {course.name && `- ${course.name}`}
               </h3>

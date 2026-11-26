@@ -3,7 +3,7 @@
 // of their completed Advising Schedule (Ready for Student Review). Req 41: view my requests. Req 42: withdraw a Pending one.
 const mongoose = require('mongoose');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
-const AdvisorAssignment = require('../models/AdvisorAssignment');
+const User = require('../models/User');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Term = require('../models/Term');
 const eventBus = require('../services/eventBus');
@@ -15,10 +15,8 @@ const NOTE_MAX = 500;
 // The student's current advisor (null if none). Used for the notification events; never throws.
 async function lookupAdvisorId(studentId) {
   try {
-    const assignment = await AdvisorAssignment.findOne({ student: studentId, endedAt: null })
-      .select('advisor')
-      .lean();
-    return assignment ? String(assignment.advisor) : null;
+    const student = await User.findById(studentId).select('advisor').lean();
+    return student && student.advisor ? String(student.advisor) : null;
   } catch (err) {
     console.error('[slotChangeRequests] could not look up the advisor:', err);
     return null;

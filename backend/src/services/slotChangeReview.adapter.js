@@ -1,5 +1,4 @@
 const User = require('../models/User');
-const AdvisorAssignment = require('../models/AdvisorAssignment');
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
 const MAX_RESULTS = 200;
@@ -25,15 +24,14 @@ function loadModel() {
 }
 
 // Get students currently assigned to this advisor.
+// The student's current advisor is User.advisor (kept up to date by the advisor-assignment controller;
+// AdvisorAssignment is only the history, and seeded students have no history record yet).
 async function getAssignedStudentIds(advisorId) {
-  const assignments = await AdvisorAssignment.find({
-    advisor: advisorId,
-    endedAt: null
-  })
-    .select('student')
+  const students = await User.find({ role: 'student', studentType: 'advising', advisor: advisorId })
+    .select('_id')
     .lean();
 
-  return assignments.map((a) => a.student);
+  return students.map((s) => s._id);
 }
 
 // Map: student id (string) -> { id, fullName } of current advisor.
@@ -42,20 +40,18 @@ async function getAdvisorByStudent(studentIds) {
 
   if (!ids.length) return new Map();
 
-  const assignments = await AdvisorAssignment.find({
-    student: { $in: ids },
-    endedAt: null
-  })
+  const students = await User.find({ _id: { $in: ids }, advisor: { $exists: true, $ne: null } })
+    .select('advisor')
     .populate('advisor', 'fullName')
     .lean();
 
   const map = new Map();
 
-  for (const assignment of assignments) {
-    const advisor = assignment.advisor;
+  for (const student of students) {
+    const advisor = student.advisor;
 
     if (advisor) {
-      map.set(String(assignment.student), {
+      map.set(String(student._id), {
         id: advisor._id,
         fullName: advisor.fullName
       });
@@ -170,7 +166,7 @@ async function findRequests({ scope, filters = {} }) {
       course: course ? { id: course._id, code: course.code, name: course.name } : null,
       currentSlot: slotView(d[FIELDS.currentSlot]),
       requestedSlot: slotView(d[FIELDS.requestedSlot]),
-      status: d[FIELDS.status],
+      status: statusLabel(d[FIELDS.status]), // stored lowercase, shown as Pending / Approved / ...
       submittedAt: d[FIELDS.submittedAt],
       advisor: (student && advisorByStudent.get(String(student._id))) || null,
     };

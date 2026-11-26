@@ -13,6 +13,7 @@ const POPULATE = [
   { path: 'student', select: 'fullName studentId advisor' },
   { path: 'advisor', select: 'fullName email' },
   { path: 'decidedBy', select: 'fullName email' },
+  { path: 'cancelledBy', select: 'fullName' },
   { path: 'term', select: 'season academicYear' },
 ];
 
@@ -24,6 +25,7 @@ function statusLabel(request, lastPayment) {
   if (request.status === 'pending') return 'Pending Coordinator Decision';
   if (request.status === 'rejected') return 'Rejected';
   if (request.status === 'withdrawn') return 'Withdrawn';
+  if (request.status === 'cancelled') return request.settlementStatus === 'refunded' ? 'Refunded' : 'Cancelled';
   switch (request.settlementStatus) {
     case 'paid':
       return 'Paid';
@@ -61,7 +63,15 @@ function buildHistory(request, payments, charges) {
     });
   }
   if (request.withdrawnAt) {
-    events.push({ at: request.withdrawnAt, action: 'Withdrawn', by: null, detail: null });
+    events.push({ at: request.withdrawnAt, action: 'Withdrawn', by: request.advisor ? request.advisor.fullName : null, detail: 'Withdrawn by the advisor before a decision' });
+  }
+  if (request.cancelledAt) {
+    events.push({
+      at: request.cancelledAt,
+      action: 'Cancelled',
+      by: request.cancelledBy ? request.cancelledBy.fullName : null,
+      detail: request.cancellationReason || null,
+    });
   }
   for (const p of payments) {
     const method = p.method === 'wallet' ? 'Wallet' : 'Payment gateway';
@@ -114,6 +124,7 @@ function toView(request, payments = [], charges = []) {
     nextInstallment: nextInstallmentLabel(request.term), // req 92: shown before confirming
     history: buildHistory(request, payments, charges), // req 95
     createdAt: request.createdAt,
+    withdrawable: request.status === 'pending', // req 96 (only the requesting advisor may, checked on the server)
   };
 }
 
@@ -142,6 +153,21 @@ function canView(user, request) {
 exports.listMyRequests = async (req, res, next) => {
   try {
     const requests = await ExtraHoursRequest.find({ student: req.user._id })
+      .sort({ createdAt: -1 })
+      .populate(POPULATE)
+      .lean();
+    const { paymentsOf, chargesOf } = await loadSettlement(requests.map((r) => r._id));
+    res.json({ requests: requests.map((r) => toView(r, paymentsOf(r._id), chargesOf(r._id))) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/extra-hours-student/advisor/mine   (req 95 / 96: the requests I made as an advisor, newest first,
+// with status and decision history; each one says whether it can still be withdrawn)
+exports.listAdvisorRequests = async (req, res, next) => {
+  try {
+    const requests = await ExtraHoursRequest.find({ advisor: req.user._id })
       .sort({ createdAt: -1 })
       .populate(POPULATE)
       .lean();

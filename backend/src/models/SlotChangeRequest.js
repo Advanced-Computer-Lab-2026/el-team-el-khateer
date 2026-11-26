@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 // and by M7 (details, compare, approve/reject, reqs 46-48).
 //
 // An advising student asks to change ONE lecture / tutorial / lab slot of their completed schedule
-// (StudentSchedule, studentType 'advising', status 'ready_for_review'). The advisor or coordinator then
+// (the AdvisingSchedule in status 'ready_for_review'). The advisor or coordinator then
 // approves it (picking the exact replacement slot) or rejects it, or the student withdraws it while Pending.
 // Stored in lowercase like the other request models (ExtraHoursRequest, MandatoryRemovalRequest) and like
 // M1's schedule-lifecycle check, which counts { status: 'pending' }. `lowercase: true` below means
@@ -14,13 +14,12 @@ const STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
 const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn' };
 const SLOT_TYPES = ['lecture', 'tutorial', 'lab'];
 
-// A copy of a slot, same shape as the slots inside StudentSchedule.entries[].slots.
-// slotId is the _id of that slot inside the student's schedule entry (StudentSchedule slots carry no offering id).
+// A copy of a slot, same shape as the slots inside AdvisingSchedule.courses[].slots.
+// slotId is the _id of that slot inside Offering.slots (the same id the AdvisingSchedule stores), so capacity
+// and clashes can be checked against the offering directly.
 const slotSnapshotSchema = new mongoose.Schema(
   {
     slotId: { type: mongoose.Schema.Types.ObjectId, required: true },
-    // _id of the matching slot inside Offering.slots (capacity, clashes). Empty if no matching offering slot was found.
-    offeringSlotId: { type: mongoose.Schema.Types.ObjectId },
     type: { type: String, enum: SLOT_TYPES, required: true },
     groupNumber: Number,
     day: String,
@@ -34,12 +33,10 @@ const slotSnapshotSchema = new mongoose.Schema(
 const slotChangeRequestSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentSchedule', required: true },
+    schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'AdvisingSchedule', required: true },
     term: { type: mongoose.Schema.Types.ObjectId, ref: 'Term', required: true }, // for the advising-deadline check
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
-    // Optional: a StudentSchedule entry only stores the course, so the offering is looked up from course + term
-    // when the request is created (and left empty if there is none).
-    offering: { type: mongoose.Schema.Types.ObjectId, ref: 'Offering' },
+    offering: { type: mongoose.Schema.Types.ObjectId, ref: 'Offering', required: true }, // the course's offering in the schedule
     componentType: { type: String, enum: SLOT_TYPES, required: true },
 
     currentSlot: { type: slotSnapshotSchema, required: true }, // the slot the student wants to leave

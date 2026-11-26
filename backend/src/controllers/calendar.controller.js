@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const { google } = require('googleapis');
 const CalendarConnection = require('../models/CalendarConnection');
 const StudentSchedule = require('../models/StudentSchedule');
+const AdvisingSchedule = require('../models/AdvisingSchedule');
 const Offering = require('../models/Offering');
 const Term = require('../models/Term');
 const { HttpError } = require('../middleware/errorHandler');
@@ -34,8 +35,55 @@ function assertStudent(req) {
 }
 
 // Only a PROCESSED schedule can be synced, so a student can only connect once theirs is processed.
-function hasProcessedSchedule(studentId) {
-  return StudentSchedule.exists({ student: studentId, status: 'processed' });
+// A Normal Student's schedule is their Standard Schedule (StudentSchedule); an Advising Student's is their
+// Advising Schedule (AdvisingSchedule, status 'processed').
+function hasProcessedSchedule(user) {
+  return user.studentType === 'advising'
+    ? AdvisingSchedule.exists({ student: user._id, status: 'processed' })
+    : StudentSchedule.exists({ student: user._id, status: 'processed' });
+}
+
+// The student's latest processed schedule and its Term, in one shape for both student types:
+// { schedule: { _id, entries: [{ course, slots: [{ key, type, day, startTime, endTime, location }] }] }, term }
+// (`key` is stable per slot, so a re-sync updates the same Google events instead of adding copies.)
+async function loadProcessedSchedule(user) {
+  if (user.studentType === 'advising') {
+    const doc = await AdvisingSchedule.findOne({ student: user._id, status: 'processed' })
+      .sort({ updatedAt: -1 })
+      .populate('courses.course', 'code name')
+      .lean();
+    if (!doc) return null;
+    const term = await Term.findById(doc.term).lean();
+    if (!term) throw new HttpError(404, 'Academic term not found');
+    return {
+      term,
+      schedule: {
+        _id: doc._id,
+        entries: (doc.courses || []).map((c) => ({
+          course: c.course,
+          slots: (c.slots || []).map((sl) => ({ ...sl, key: String(sl.slotId) })),
+        })),
+      },
+    };
+  }
+
+  const doc = await StudentSchedule.findOne({ student: user._id, status: 'processed' })
+    .sort({ createdAt: -1 })
+    .populate('entries.course', 'code name')
+    .lean();
+  if (!doc) return null;
+  const term = await findTermByName(doc.term);
+  if (!term) throw new HttpError(404, `Academic term "${doc.term}" not found`);
+  return {
+    term,
+    schedule: {
+      _id: doc._id,
+      entries: (doc.entries || []).map((e) => ({
+        course: e.course,
+        slots: (e.slots || []).map((sl) => ({ ...sl, key: String(sl._id) })),
+      })),
+    },
+  };
 }
 
 // An OAuth client loaded with the stored tokens. Google refreshes the access token by itself;
@@ -78,7 +126,7 @@ async function googleError(err, conn) {
   return err;
 }
 
-// StudentSchedule.term is a string such as 'Winter 2026-2027' (or 'Winter 2026'); Terms are keyed by season + year.
+// A Standard Schedule's term is a string such as 'Winter 2026-2027' (or 'Winter 2026'); Terms are keyed by season + year.
 async function findTermByName(termName) {
   const match = /^\s*(\w+)\s+(\d{4})(?:\s*-\s*(\d{4}))?\s*$/.exec(String(termName || ''));
   if (!match) return null;
@@ -139,7 +187,7 @@ async function buildEvents(schedule, term) {
       if (instructors.length) lines.push(`Instructor: ${instructors.join(', ')}`);
 
       events.push({
-        key: `${schedule._id}:${slot._id}`,
+        key: `${schedule._id}:${slot.key}`,
         body: {
           summary: `${course.code || ''} ${course.name || ''} - ${label(slot.type)}`.trim(),
           location: slot.location || undefined,
@@ -162,7 +210,7 @@ async function getStatus(req, res, next) {
     res.json({
       configured: isConfigured(),
       connected: Boolean(conn),
-      scheduleProcessed: Boolean(await hasProcessedSchedule(req.user._id)),
+      scheduleProcessed: Boolean(await hasProcessedSchedule(req.user)),
       provider: 'google',
       lastSyncedAt: conn ? conn.lastSyncedAt : null,
       eventCount: conn ? conn.events.length : 0,
@@ -179,7 +227,7 @@ async function getStatus(req, res, next) {
 async function getConnectUrl(req, res, next) {
   try {
     assertStudent(req);
-    if (!(await hasProcessedSchedule(req.user._id))) {
+    if (!(await hasProcessedSchedule(req.user))) {
       throw new HttpError(409, 'You can connect your calendar once your schedule is processed');
     }
     const client = newOAuthClient();
@@ -242,14 +290,9 @@ async function syncSchedule(req, res, next) {
     conn = await CalendarConnection.findOne({ user: req.user._id, provider: 'google' });
     if (!conn) throw new HttpError(409, 'Connect your Google Calendar first');
 
-    const schedule = await StudentSchedule.findOne({ student: req.user._id, status: 'processed' })
-      .sort({ createdAt: -1 })
-      .populate('entries.course', 'code name')
-      .lean();
-    if (!schedule) throw new HttpError(409, 'Only a processed schedule can be synced to your calendar');
-
-    const term = await findTermByName(schedule.term);
-    if (!term) throw new HttpError(404, `Academic term "${schedule.term}" not found`);
+    const processed = await loadProcessedSchedule(req.user);
+    if (!processed) throw new HttpError(409, 'Only a processed schedule can be synced to your calendar');
+    const { schedule, term } = processed;
 
     const events = await buildEvents(schedule, term);
     const calendar = google.calendar({ version: 'v3', auth: authFor(conn) });

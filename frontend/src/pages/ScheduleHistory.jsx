@@ -8,11 +8,24 @@ const EMPTY = { search: '', action: '', dateFrom: '', dateTo: '' };
 // Same look as the other pages (white panel, rounded controls).
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid #cbd2d9', background: '#fff', color: '#1f2933', height: 34 };
+
+// Dropdowns draw their own chevron so the arrow always sits inside the box (same in every browser).
+const CHEVRON =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%233e4c59' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+const selectControl = {
+  ...control,
+  appearance: 'none',
+  WebkitAppearance: 'none',
+  MozAppearance: 'none',
+  paddingRight: 32,
+  background: `#fff ${CHEVRON} no-repeat right 10px center`,
+  cursor: 'pointer',
+};
 const muted = { color: '#7b8794', fontSize: 13 };
 
 function Field({ label, grow, children }) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: grow ? '1 1 240px' : '0 0 auto' }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: grow ? '1 1 100%' : '0 0 auto' }}>
       <span style={{ fontSize: 12, fontWeight: 600, color: '#3e4c59' }}>{label}</span>
       {children}
     </label>
@@ -132,7 +145,7 @@ export default function ScheduleHistory() {
             />
           </Field>
           <Field label="Action">
-            <select value={form.action} onChange={change('action')} style={{ ...control, minWidth: 140 }}>
+            <select value={form.action} onChange={change('action')} style={{ ...selectControl, minWidth: 140 }}>
               <option value="">All actions</option>
               <option value="Processed">Processed</option>
               <option value="Reopened">Reopened</option>

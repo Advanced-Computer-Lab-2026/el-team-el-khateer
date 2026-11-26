@@ -15,12 +15,14 @@ async function seed() {
   const staff = [
     { fullName: 'Admin User', email: 'admin@guc.edu.eg', role: 'administrator' },
     { fullName: 'Coordinator User', email: 'coordinator@guc.edu.eg', role: 'coordinator' },
-    // Real names; the email is first.last@guc.edu.eg (same pattern as the student emails).
-    ...['Mona Abdelrahman', 'Tarek Elsayed', 'Hala Mansour', 'Khaled Ragab', 'Dalia Fouad'].map((fullName) => ({
-      fullName,
-      email: `${fullName.toLowerCase().replace(/ /g, '.')}@guc.edu.eg`,
-      role: 'advisor',
-    })),
+    // Real advisors. The emails do not follow one pattern, so they are listed explicitly.
+    ...[
+      ['Meriam Khalifa', 'meriam.khalifa@guc.edu.eg'],
+      ['Hadwa Hassan', 'hadwa.hassan@guc.edu.eg'],
+      ['Karim Ahmed', 'karim.abdel-aziz@guc.edu.eg'],
+      ['Nada Hesham', 'nada.abdelfattah@guc.edu.eg'],
+      ['Noha Abdellatif', 'noha.hamid@guc.edu.eg'],
+    ].map(([fullName, email]) => ({ fullName, email, role: 'advisor' })),
   ];
   const createdStaff = await User.insertMany(staff.map((s) => ({ ...s, passwordHash })));
   const advisors = createdStaff.filter((u) => u.role === 'advisor');

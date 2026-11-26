@@ -139,7 +139,7 @@ export default function Advisors() {
           <input
             type="email"
             list="advisor-emails"
-            placeholder="Start typing an advisor's GUC email, e.g. mona.abdelrahman@guc.edu.eg"
+            placeholder="Start typing an advisor's GUC email, e.g. meriam.khalifa@guc.edu.eg"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);

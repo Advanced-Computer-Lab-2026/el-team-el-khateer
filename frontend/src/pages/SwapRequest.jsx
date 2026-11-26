@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { MUTED, RED, cell, table } from '../components/schedule/styles';
+import WeeklyCalendar from '../components/schedule/WeeklyCalendar';
 
 // Owner: M9 - requirement 35: a normal student asks to swap their group for one of several
 // desired groups. The current group and schedule are filled in by the server.
@@ -64,6 +65,10 @@ export default function SwapRequest() {
             {data.term}
             {data.myGroup && ` · Your current group: ${data.myGroup}`}
           </p>
+
+          <h2>Your current schedule</h2>
+          <p style={{ color: MUTED }}>Filled in from your processed schedule. You cannot edit it here.</p>
+          <WeeklyCalendar timeSlots={data.timeSlots} days={data.mySchedule || []} />
 
           {created ? (
             <p>Your swap request was created. Other students in the groups you chose can now complete it.</p>

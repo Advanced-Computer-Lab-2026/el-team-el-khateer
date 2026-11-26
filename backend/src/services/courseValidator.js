@@ -8,6 +8,11 @@ const MAJORS = ['CS', 'DMET'];
 const SEASONS = ['Winter', 'Spring', 'Summer'];
 
 const REQUIRED = ['code', 'name', 'creditHours', 'type', 'major', 'recommendedSemester', 'offeringSeasons', 'prerequisites'];
+// The header names shown to the administrator (also the downloadable template).
+const COLUMN_LABEL = {
+  code: 'course code', name: 'name', creditHours: 'credit hours', type: 'course type', major: 'faculty/major',
+  recommendedSemester: 'recommended semester', offeringSeasons: 'offering season', prerequisites: 'prerequisites',
+};
 
 const ALIASES = {
   code: ['code', 'coursecode'],
@@ -61,7 +66,9 @@ function readCsv(buffer) {
 
   const missing = REQUIRED.filter((key) => !(key in columnOf));
   if (missing.length) {
-    throw new HttpError(400, `Missing required column(s): ${missing.join(', ')}.`);
+    const err = new HttpError(400, `Missing required column(s): ${missing.map((k) => COLUMN_LABEL[k]).join(', ')}. Required columns: ${REQUIRED.map((k) => COLUMN_LABEL[k]).join(', ')}.`);
+    err.missingColumns = missing.map((k) => COLUMN_LABEL[k]);
+    throw err;
   }
   if (records.length === 1) throw new HttpError(400, 'The file has a header row but no courses.');
 
@@ -74,37 +81,40 @@ function parseRow(row) {
   const rawCode = get('code');
   const code = parseCode(rawCode);
   const shown = code || rawCode || '';
-  const fail = (message) => errors.push({ row: row.line, code: shown, message });
+  const fail = (message, field) => errors.push({ row: row.line, code: shown, field: field || null, message });
 
   if (row.cells.length !== row.width) {
-    fail(`The row has ${row.cells.length} cells but the header has ${row.width}.`);
+    fail(`The row has ${row.cells.length} cells but the header has ${row.width}.`, 'row');
     return { errors, code };
   }
 
-  if (!rawCode) fail('Course code is required.');
-  else if (!code) fail(`Invalid course code "${rawCode}".`);
+  if (!rawCode) fail('Course code is required.', 'code');
+  else if (!code) fail(`Invalid course code "${rawCode}".`, 'code');
 
   const name = get('name');
-  if (!name) fail('Course name is required.');
+  if (!name) fail('Course name is required.', 'name');
 
   const creditText = get('creditHours');
   const creditHours = Number(creditText);
-  if (!creditText) fail('Credit hours are required.');
-  else if (!/^\d+$/.test(creditText) || creditHours < 1) fail(`Credit hours must be at least 1.`);
+  if (!creditText) fail('Credit hours are required.', 'creditHours');
+  else if (!/^\d+$/.test(creditText) || creditHours < 1) fail(`Credit hours must be a whole number of at least 1.`, 'creditHours');
 
   const type = (get('type') || '').toLowerCase();
-  if (!type) fail('Course type is required.');
-  else if (!COURSE_TYPES.includes(type)) fail(`Invalid course type "${get('type')}".`);
+  if (!type) fail('Course type is required.', 'type');
+  else if (!COURSE_TYPES.includes(type)) fail(`Invalid course type "${get('type')}". Use core, elective or huma.`, 'type');
 
-  let majors = [];
+  let majors = []; let facultyFromMajor = null;
   const majorText = get('major');
-  if (!majorText) fail('Faculty/major is required.');
+  if (!majorText) fail('Faculty/major is required.', 'major');
   else {
     splitList(majorText).forEach((token) => {
       const majorName = token.split(':')[0].trim().toUpperCase();
-      if (['MET', 'BOTH', 'ALL'].includes(majorName)) majors.push(...MAJORS);
+      if (['MET', 'BOTH', 'ALL'].includes(majorName)) {
+        majors.push(...MAJORS);
+        if (majorName === 'MET') facultyFromMajor = 'MET';
+      }
       else if (MAJORS.includes(majorName)) majors.push(majorName);
-      else fail(`Unknown major "${token}".`);
+      else fail(`Unknown major "${token}". Use CS, DMET, MET or BOTH.`, 'major');
     });
     majors = [...new Set(majors)];
   }
@@ -119,29 +129,32 @@ function parseRow(row) {
         semesterOf[m[1].toUpperCase()] = Number(m[2]);
       }
     });
+    if (majorText && majors.some((m) => !(m in semesterOf))) {
+      fail('Recommended semester is required.', 'recommendedSemester');
+    }
   } else if (/^\d+$/.test(semesterText)) {
     majors.forEach((m) => { semesterOf[m] = Number(semesterText); });
   } else {
     splitList(semesterText).forEach((pair) => {
       const m = pair.match(/^([A-Za-z]+)\s*:\s*(\d+)$/);
-      if (!m || !MAJORS.includes(m[1].toUpperCase())) fail(`Invalid recommended semester "${pair}".`);
+      if (!m || !MAJORS.includes(m[1].toUpperCase())) fail(`Invalid recommended semester "${pair}".`, 'recommendedSemester');
       else semesterOf[m[1].toUpperCase()] = Number(m[2]);
     });
-    majors.forEach((m) => { if (!(m in semesterOf)) fail(`No recommended semester for ${m}.`); });
+    majors.forEach((m) => { if (!(m in semesterOf)) fail(`No recommended semester for ${m}.`, 'recommendedSemester'); });
   }
   Object.entries(semesterOf).forEach(([m, s]) => {
-    if (s < 1 || s > 10) fail(`Recommended semester for ${m} must be 1-10.`);
+    if (s < 1 || s > 10) fail(`Recommended semester for ${m} must be 1-10.`, 'recommendedSemester');
   });
 
   let seasons = [];
   const seasonText = get('offeringSeasons');
-  if (!seasonText) fail('Offering season is required.');
+  if (!seasonText) fail('Offering season is required.', 'offeringSeasons');
   else {
     splitList(seasonText).forEach((token) => {
       const found = SEASONS.find((s) => s.toLowerCase() === token.toLowerCase());
       if (found) seasons.push(found);
       else if (token.toLowerCase() === 'all') seasons.push(...SEASONS);
-      else fail(`Unknown offering season "${token}".`);
+      else fail(`Unknown offering season "${token}". Use Winter, Spring, Summer or All.`, 'offeringSeasons');
     });
     seasons = [...new Set(seasons)];
   }
@@ -152,20 +165,20 @@ function parseRow(row) {
     splitList(prereqText).forEach((token) => {
       if (NOTHING.includes(token.toLowerCase())) return;
       const p = parseCode(token);
-      if (!p) fail(`Invalid prerequisite code "${token}".`);
-      else if (p === code) fail('A course cannot be its own prerequisite.');
+      if (!p) fail(`Invalid prerequisite code "${token}".`, 'prerequisites');
+      else if (p === code) fail('A course cannot be its own prerequisite.', 'prerequisites');
       else prerequisiteCodes.push(p);
     });
     prerequisiteCodes = [...new Set(prerequisiteCodes)];
   }
 
   const optional = {};
-  const faculty = get('faculty');
+  const faculty = get('faculty') || facultyFromMajor;
   if (faculty) optional.faculty = faculty;
   ['lectureHours', 'tutorialHours', 'labHours'].forEach((key) => {
     const text = get(key);
     if (text === undefined || text === '') return;
-    if (!/^\d+$/.test(text)) fail(`${key} must be a number.`);
+    if (!/^\d+$/.test(text)) fail(`${key} must be a number.`, key);
     else optional[key] = Number(text);
   });
 
@@ -199,7 +212,12 @@ function validateRows(rows) {
     errors.push(...parsed.errors);
     if (!parsed.code) return;
     if (firstLineOf.has(parsed.code)) {
-      errors.push({ row: row.line, code: parsed.code, message: `Duplicate course code: ${parsed.code}.` });
+      errors.push({
+        row: row.line,
+        code: parsed.code,
+        field: 'code',
+        message: `Duplicate course code ${parsed.code} (first used on row ${firstLineOf.get(parsed.code)}).`,
+      });
       return;
     }
     firstLineOf.set(parsed.code, row.line);
@@ -251,4 +269,4 @@ async function validateCourse(data, _courseId) {
   };
 }
 
-module.exports = { readCsv, validateRows, parseCode, REQUIRED, validateCourse, parseRow };
+module.exports = { readCsv, validateRows, parseCode, REQUIRED, COLUMN_LABEL, validateCourse, parseRow };

@@ -8,6 +8,7 @@ const User = require("../models/User");
 const eventBus = require("../services/eventBus");
 const { assertBeforeDeadline } = require("../services/termDeadlines");
 const { HttpError } = require("../middleware/errorHandler");
+const CLAIM_TIMEOUT_MS = 60 * 1000;
 const { getOwnSchedule, getSwappableGroups, courseKey, buildWeek } = require("./schedule.controller");
 
 // The Term document for a schedule's term name, e.g. "Winter 2026-2027"
@@ -23,7 +24,7 @@ async function expireStale() {
   if (!passed.length) return;
   const names = passed.map((t) => `${t.season} ${t.academicYear}`);
   await SwapRequest.updateMany(
-    { status: "Open", term: { $in: names } },
+    { status: "Open", claimedBy: null, term: { $in: names } },
     { $set: { status: "Expired", expiredAt: now } }
   );
 }
@@ -174,43 +175,75 @@ async function completeSwap(req, res, next) {
       throw new HttpError(409, "This request is out of date and can no longer be completed");
     }
 
-    // --- EXCHANGE THE TWO SCHEDULES ---
+    // --- CLAIM, THEN EXCHANGE ---
+    // Only the first completion can claim the request: the claim is one conditional update, so two
+    // simultaneous completions cannot both pass. (The local MongoDB is a standalone server, which has no
+    // transactions, so the exchange below is made safe with conditional updates and a compensating rollback.)
+    const now = new Date();
+    const staleClaim = new Date(now.getTime() - CLAIM_TIMEOUT_MS); // a claim that died mid-way is released
+    const claimed = await SwapRequest.findOneAndUpdate(
+      {
+        _id: swap._id,
+        status: "Open",
+        $or: [{ claimedBy: null }, { claimedAt: { $lt: staleClaim } }],
+      },
+      { $set: { claimedBy: req.user._id, claimedAt: now } },
+      { new: true }
+    );
+    if (!claimed) throw new HttpError(409, "This request was just completed or is no longer open");
+
+    const releaseClaim = () =>
+      SwapRequest.updateOne({ _id: swap._id, claimedBy: req.user._id }, { $set: { claimedBy: null }, $unset: { claimedAt: 1 } });
+
     // Plain-object snapshots, so nothing depends on documents that are about to change.
     const mine = { group: mySchedule.group, entries: mySchedule.toObject().entries };
     const theirs = { group: requesterSchedule.group, entries: requesterSchedule.toObject().entries };
 
+    // Each schedule is only changed while it is still processed and still in the group we validated.
+    const exchange = (schedule, from, to) =>
+      StudentSchedule.updateOne(
+        { _id: schedule._id, status: "processed", group: from.group },
+        { $set: { group: to.group, entries: to.entries } }
+      );
+
+    let requesterMoved = false;
     try {
-      // Requester moves into my group
-      requesterSchedule.group = mine.group;
-      requesterSchedule.entries = mine.entries;
-      await requesterSchedule.save();
+      const r1 = await exchange(requesterSchedule, theirs, mine); // requester moves into my group
+      if (r1.matchedCount !== 1) throw new HttpError(409, "The requester's schedule changed. The swap was not applied.");
+      requesterMoved = true;
 
-      // I move into the requester's group
-      mySchedule.group = theirs.group;
-      mySchedule.entries = theirs.entries;
-      await mySchedule.save();
+      const r2 = await exchange(mySchedule, mine, theirs); // I move into the requester's group
+      if (r2.matchedCount !== 1) throw new HttpError(409, "Your schedule changed. The swap was not applied.");
 
-      // Close the request and record who completed it
-      swap.status = "Completed";
-      swap.completedAt = new Date();
-      swap.completedBy = req.user._id;
-      await swap.save();
+      // Close the request and record who completed it (only while this completion still holds the claim)
+      const done = await SwapRequest.updateOne(
+        { _id: swap._id, status: "Open", claimedBy: req.user._id },
+        { $set: { status: "Completed", completedAt: new Date(), completedBy: req.user._id } }
+      );
+      if (done.matchedCount !== 1) throw new HttpError(409, "The request was closed while completing. The swap was not applied.");
     } catch (error) {
-      console.error("[swaps] completeSwap failed, rolling back:", error);
-      // ROLLBACK: put both schedules back the way they were
-      try {
-        requesterSchedule.group = theirs.group;
-        requesterSchedule.entries = theirs.entries;
-        await requesterSchedule.save();
-
-        mySchedule.group = mine.group;
-        mySchedule.entries = mine.entries;
-        await mySchedule.save();
-      } catch (rollbackError) {
-        console.error("[swaps] rollback also failed:", rollbackError);
+      // ROLLBACK: put the schedules back the way they were, then free the request for a later attempt
+      if (requesterMoved) {
+        try {
+          await StudentSchedule.updateOne(
+            { _id: requesterSchedule._id, group: mine.group },
+            { $set: { group: theirs.group, entries: theirs.entries } }
+          );
+        } catch (rollbackError) {
+          console.error("[swaps] rollback failed:", rollbackError);
+        }
       }
+      try {
+        await releaseClaim();
+      } catch (releaseError) {
+        console.error("[swaps] could not release the claim:", releaseError);
+      }
+      if (error instanceof HttpError) throw error;
+      console.error("[swaps] completeSwap failed, rolled back:", error);
       throw new HttpError(500, "Failed to complete swap. Rolled back.");
     }
+    swap.status = "Completed";
+    swap.completedBy = req.user._id;
 
     // --- AFTER THE SWAP (the swap itself is done; problems here are logged, not rolled back) ---
 
@@ -288,7 +321,7 @@ async function withdrawSwap(req, res, next) {
     await expireStale();
 
     const swap = await SwapRequest.findOneAndUpdate(
-      { _id: req.params.id, requester: req.user._id, status: "Open" },
+      { _id: req.params.id, requester: req.user._id, status: "Open", claimedBy: null },
       { $set: { status: "Withdrawn", withdrawnAt: new Date() } },
       { new: true }
     );

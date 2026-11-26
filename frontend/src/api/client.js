@@ -5,16 +5,23 @@ const BASE = '/api';
 
 async function request(method, path, body) {
   const token = localStorage.getItem('token');
+  // A FormData body (file upload) is sent as is; the browser sets the multipart header itself.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const res = await fetch(BASE + path, {
     method,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(data.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.data = data; // the full error body, e.g. the row-level errors of a CSV import
+    throw err;
+  }
   return data;
 }
 

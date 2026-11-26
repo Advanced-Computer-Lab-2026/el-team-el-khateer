@@ -19,6 +19,9 @@ const swapRequestSchema = new mongoose.Schema(
     },
 
     status: { type: String, enum: STATUSES, default: "Open" },
+    // Set by the one completion that wins the race (req 37); the request stays Open until the exchange is done.
+    claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    claimedAt: Date,
     completedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     completedAt: Date,
     withdrawnAt: Date,

@@ -48,7 +48,7 @@ const login = async (email) => (await call('POST', '/auth/login', null, { email,
   const originalDeadline = term.advisingDeadline;
 
   try {
-    const [a1, a4, coord] = await Promise.all(['mona.abdelrahman', 'khaled.ragab', 'coordinator'].map((n) => login(`${n}@guc.edu.eg`)));
+    const [a1, a4, coord] = await Promise.all(['meriam.khalifa', 'nada.abdelfattah', 'coordinator'].map((n) => login(`${n}@guc.edu.eg`)));
     const post = (token, studentId, courses, reason = 'Missing hours to graduate') =>
       call('POST', '/extra-hours', token, { studentId, courses, reason });
     const options = (token, sid, qs = '') => call('GET', `/extra-hours/student/${sid}/options${qs}`, token);
@@ -149,7 +149,7 @@ const login = async (email) => (await call('POST', '/auth/login', null, { email,
     check('each request has student, advisor, courses, eligibility, cost, decision, settlement, date',
       ['student', 'advisor', 'courses', 'hours', 'amount', 'eligibility', 'status', 'settlementOption', 'settlementStatus', 'createdAt'].every((k) => k in one));
     check('search 10004 (partial)', (await ids('?studentId=10004')).every((x) => x.startsWith('64-10004')));
-    const adv1 = all.data.filters.advisors.find((a) => a.email === 'mona.abdelrahman@guc.edu.eg');
+    const adv1 = all.data.filters.advisors.find((a) => a.email === 'meriam.khalifa@guc.edu.eg');
     check('filter by advisor', (await ids(`?advisor=${adv1._id}`)).every((x) => x.startsWith('64-10006')));
     check('filter by decision approved', (await ids('?decision=approved')).every((x) => x.endsWith('/approved')));
     check('filter by settlement option none', (await ids('?settlementOption=none')).length >= 3);

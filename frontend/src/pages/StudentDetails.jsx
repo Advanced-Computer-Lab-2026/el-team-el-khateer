@@ -8,6 +8,7 @@ import PreferencesPanel from '../components/PreferencesPanel';
 import MandatoryCandidates from '../components/MandatoryCandidates';
 import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
 import StudentScheduleHistory from '../components/StudentScheduleHistory'; // M1 - req 123
+import AdvisingInfoPanel from '../components/AdvisingInfoPanel'; // M4 - req 59
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -207,6 +208,23 @@ export default function StudentDetails() {
             style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
           >
             Request exit exam
+          </button>
+        )}
+      {/* M4 | Req 59 - advising reasons, credit-hour allowance, schedule status, bachelor-project eligibility */}
+      {student.studentType === 'advising' &&
+        ['advisor', 'coordinator', 'administrator'].includes(user?.role) && (
+          <AdvisingInfoPanel studentId={student.studentId} />
+        )}
+      {/* M10 | Reqs 103-106 - only the student's own advisor can create a graduation plan (checked by the server too) */}
+      {user?.role === 'advisor' &&
+        student.studentType === 'advising' &&
+        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
+          <button
+            type="button"
+            onClick={() => navigate(`/graduation-plan-builder/${student._id}`)}
+            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+          >
+            Create graduation plan
           </button>
         )}
       <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}

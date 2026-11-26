@@ -3,10 +3,11 @@
 // Seeds:
 // - standard groups with their timetables
 // - normal students' schedules copied from their group
-// - advising students' schedules
+// - advising students' schedules (AdvisingSchedule: processed, Ready for Student Review and draft)
 //
 // StandardGroup entries reference the existing Offering documents.
-// StudentSchedule keeps its existing { course, slots } structure.
+// StudentSchedule (Standard Schedules) keeps its existing { course, slots } structure.
+// Advising Schedules take a seat (Offering slot assignedCount) for every assigned slot.
 
 require('dotenv').config();
 
@@ -17,6 +18,7 @@ const Course = require('../models/Course');
 const Term = require('../models/Term');
 const Offering = require('../models/Offering');
 const StudentSchedule = require('../models/StudentSchedule');
+const AdvisingSchedule = require('../models/AdvisingSchedule');
 const StandardGroup = require('../models/StandardGroup');
 
 const TERM_NAME = 'Winter 2026-2027';
@@ -88,6 +90,10 @@ function shuffle(items, rand) {
  */
 function studentSlotFromOffering(slot) {
   return {
+    // Not part of the StudentSchedule schema (dropped when a standard schedule is saved); the Advising
+    // Schedule seed uses them to point at the exact offering slot.
+    slotId: slot._id,
+    groupNumber: slot.groupNumber,
     type: slot.type,
     day: slot.day,
     startTime: slot.startTime,
@@ -919,13 +925,57 @@ async function seedAdvisingSchedules(term) {
       }
     }
 
-    await StudentSchedule.create({
+    /*
+     * Advising students have ONE schedule record: the
+     * AdvisingSchedule. Each course points at its
+     * offering and each slot at the exact offering slot,
+     * and every assigned slot takes one seat.
+     */
+    const offeringsByCourse =
+      await getOfferingsForCourses(courses, term);
+
+    const now = new Date();
+
+    await AdvisingSchedule.create({
       student: user._id,
-      studentType: 'advising',
-      term: TERM_NAME,
+      term: term._id,
       status: data.status,
-      entries,
+      courses: entries.map((entry) => ({
+        course: entry.course,
+        offering: offeringsByCourse.get(
+          String(entry.course)
+        )._id,
+        slots: entry.slots.map((slot) => ({
+          slotId: slot.slotId,
+          type: slot.type,
+          groupNumber: slot.groupNumber,
+          day: slot.day,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          location: slot.location,
+        })),
+      })),
+      readyAt:
+        data.status === 'draft' ? undefined : now,
+      processedAt:
+        data.status === 'processed'
+          ? now
+          : undefined,
     });
+
+    for (const entry of entries) {
+      for (const slot of entry.slots) {
+        await Offering.updateOne(
+          {
+            _id: offeringsByCourse.get(
+              String(entry.course)
+            )._id,
+          },
+          { $inc: { 'slots.$[s].assignedCount': 1 } },
+          { arrayFilters: [{ 's._id': slot.slotId }] }
+        );
+      }
+    }
 
     const totalSlots =
       entries.reduce(
@@ -994,6 +1044,37 @@ async function seed() {
      */
     await StudentSchedule.deleteMany({
       term: TERM_NAME,
+    });
+
+    /*
+     * Give back the seats of the advising schedules
+     * seeded earlier, then clear them.
+     */
+    const oldAdvising = await AdvisingSchedule.find({
+      term: winterTerm._id,
+    });
+
+    for (const schedule of oldAdvising) {
+      for (const entry of schedule.courses) {
+        for (const slot of entry.slots) {
+          await Offering.updateOne(
+            { _id: entry.offering },
+            { $inc: { 'slots.$[s].assignedCount': -1 } },
+            {
+              arrayFilters: [
+                {
+                  's._id': slot.slotId,
+                  's.assignedCount': { $gt: 0 },
+                },
+              ],
+            }
+          );
+        }
+      }
+    }
+
+    await AdvisingSchedule.deleteMany({
+      term: winterTerm._id,
     });
 
     /*

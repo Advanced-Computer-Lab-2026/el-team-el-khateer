@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
-const { getWorkflowStatus, getBlockingStep, getLastUpdate } = require('../services/workflowStatus');
-const { loadWorkflowFacts } = require('../services/workflowFacts');
+const { withWorkflow } = require('../services/workflowFacts');
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -42,19 +41,8 @@ async function listStudents(req, res, next) {
       .sort({ studentId: 1 })
       .lean();
 
-    // One query for every listed student's schedule, not one query per row
-    const factsById = await loadWorkflowFacts(students.map((s) => s._id));
-
-    let data = students.map((s) => {
-      const facts = factsById.get(String(s._id)) || {};
-      const status = getWorkflowStatus(s, facts);
-      return {
-        ...s,
-        workflowStatus: status,
-        blockingStep: getBlockingStep(status),
-        lastUpdate: getLastUpdate(s, facts),
-      };
-    });
+    // Status, blocking step and last update are calculated for the whole list with batched queries
+    let data = await withWorkflow(students);
 
     // Req 8: calculated fields are filtered after the status is computed
     if (workflowStatus) data = data.filter((s) => s.workflowStatus === workflowStatus);

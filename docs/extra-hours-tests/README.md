@@ -12,7 +12,7 @@ node ../docs/extra-hours-tests/test-extra-hours.js
 ```
 
 What it changes and puts back:
-- creates up to 3 extra-hours requests (advisor1 for 64-10006, advisor4 for 64-10004) and deletes them;
+- creates up to 3 extra-hours requests (Meriam Khalifa for 64-10006, Nada Hesham for 64-10004) and deletes them;
 - sets 64-10006's GPA to 3.9 for a moment (probation re-check) and restores it;
 - moves the current term's advising deadline to yesterday for a moment (deadline checks) and restores it.
 

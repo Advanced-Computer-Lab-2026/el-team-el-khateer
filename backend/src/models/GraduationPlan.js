@@ -8,6 +8,8 @@ const mongoose = require('mongoose');
 // accepted plan (M3, 114). A rejected plan goes back to the advisor as a private draft (113).
 // The placement rules (offering seasons, prerequisite order, term hour limits) live in
 // services/graduationPlanValidator.js, not here.
+// Status 'rejected' means "returned to its advisor": it is private and editable like a draft, keeps the
+// Coordinator's note, and goes back to 'submitted' when the advisor resubmits it.
 
 // 'draft' -> 'submitted' -> 'accepted' | 'rejected'
 const STATUSES = ['draft', 'submitted', 'accepted', 'rejected'];
@@ -51,6 +53,17 @@ termAssignmentSchema.virtual('totalHours').get(function () {
   return (this.courses || []).reduce((sum, c) => sum + (c.creditHours || 0), 0);
 });
 
+// One step in the life of the plan: the advisor submitted it, or the Coordinator accepted / rejected it.
+const historyEntrySchema = new mongoose.Schema(
+  {
+    action: { type: String, enum: ['submitted', 'accepted', 'rejected'], required: true },
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    at: { type: Date, default: Date.now },
+    note: { type: String, trim: true, maxlength: 1000 },
+  },
+  { _id: false }
+);
+
 const graduationPlanSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -69,12 +82,16 @@ const graduationPlanSchema = new mongoose.Schema(
       courseName: { type: String, trim: true },
     },
 
-    submittedAt: { type: Date }, // M3, req 107
+    submittedAt: { type: Date }, // M3, req 107 (the latest submission)
 
-    // Coordinator decision (M4, reqs 110-113).
+    // Latest Coordinator decision (M4, reqs 110-113). After a rejection the note stays on the plan
+    // so the advisor can read it while correcting the draft; a new submission does not clear it.
     decisionNote: { type: String, trim: true, maxlength: 1000 },
     decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     decidedAt: { type: Date },
+
+    // Every submission and decision, oldest first, so a rejected-and-resubmitted plan keeps its history.
+    history: [historyEntrySchema],
   },
   { timestamps: true }
 );
@@ -137,6 +154,16 @@ graduationPlanSchema.set('toJSON', {
 graduationPlanSchema.index({ student: 1, status: 1 }); // a student's plans (114)
 graduationPlanSchema.index({ advisor: 1, updatedAt: -1 }); // the advisor's own plans and drafts (104-106)
 graduationPlanSchema.index({ status: 1, submittedAt: -1 }); // the coordinator's list and filters (110, 111)
+
+// An advisor has at most one private plan (draft or returned) per student, even on a double click.
+graduationPlanSchema.index(
+  { student: 1, advisor: 1 },
+  { unique: true, partialFilterExpression: { status: 'draft' }, name: 'one_draft_per_advisor_student' }
+);
+graduationPlanSchema.index(
+  { student: 1, advisor: 1 },
+  { unique: true, partialFilterExpression: { status: 'rejected' }, name: 'one_returned_per_advisor_student' }
+);
 
 const GraduationPlan = mongoose.model('GraduationPlan', graduationPlanSchema);
 GraduationPlan.STATUSES = STATUSES;

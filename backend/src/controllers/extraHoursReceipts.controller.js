@@ -11,8 +11,9 @@ const { HttpError } = require('../middleware/errorHandler');
 
 const fmtDate = (d) => new Date(d).toISOString().slice(0, 10);
 
-exports.downloadReceipt = async (req, res, next) => {
-  try {
+// Everything a receipt shows, for the PDF and for the in-page view (req 94). Throws HttpError when there is none.
+async function buildReceipt(req) {
+  {
     if (!mongoose.isValidObjectId(req.params.requestId)) throw new HttpError(400, 'Invalid request id');
     const request = await ExtraHoursRequest.findOne({ _id: req.params.requestId, student: req.user._id })
       .populate('student', 'fullName studentId')
@@ -35,7 +36,7 @@ exports.downloadReceipt = async (req, res, next) => {
     if (request.settlementStatus === 'paid') {
       const tx = await PaymentTransaction.findOne({ request: request._id, status: 'succeeded' }).lean();
       if (!tx) throw new HttpError(404, 'No successful payment found for this request');
-      return streamReceipt(res, {
+      return {
         ...base,
         fileName: `receipt-${tx.reference}.pdf`,
         title: 'Payment Receipt',
@@ -48,12 +49,12 @@ exports.downloadReceipt = async (req, res, next) => {
           ['Paid on', fmtDate(tx.paidAt || tx.updatedAt)],
         ],
         note: 'Your extra credit hours are active.',
-      });
+      };
     }
 
     if (request.settlementStatus === 'deferred') {
       const charge = await DeferredCharge.findOne({ request: request._id }).sort({ createdAt: -1 }).lean();
-      return streamReceipt(res, {
+      return {
         ...base,
         fileName: `deferral-${request._id}.pdf`,
         title: 'Deferral Confirmation',
@@ -65,10 +66,28 @@ exports.downloadReceipt = async (req, res, next) => {
           ['Confirmed on', charge ? fmtDate(charge.confirmedAt || charge.createdAt) : '-'],
         ],
         note: 'Nothing has been paid yet. This amount will be collected with your next university installment.',
-      });
+      };
     }
 
     throw new HttpError(409, 'A receipt is available only after the request is paid or deferred');
+  }
+}
+
+// GET /api/extra-hours-payments/:requestId/receipt   the PDF download
+exports.downloadReceipt = async (req, res, next) => {
+  try {
+    streamReceipt(res, await buildReceipt(req));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/extra-hours-payments/:requestId/receipt/view   the same receipt as JSON, shown in the page.
+// A deferral confirmation keeps notPaid: true and its NOT PAID label (never shown as a paid receipt).
+exports.viewReceipt = async (req, res, next) => {
+  try {
+    const { fileName, ...receipt } = await buildReceipt(req);
+    res.json({ receipt });
   } catch (err) {
     next(err);
   }

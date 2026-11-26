@@ -1,28 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api/client';
 
 // Owner: M8 | Requirements 28, 29, 30 - schedule templates and group assignment (Coordinator)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const MAJORS = ['CS', 'DMET'];
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-function getToken() {
-  // CHECK: use the same key your login code saves the token under
-  return localStorage.getItem('token');
-}
-
-async function api(path, options = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getToken()}`,
-      ...(options.headers || {}),
-    },
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || 'Request failed');
-  return data;
-}
 
 // CHECK: adjust to the fields in M6's Term model (see GET /api/terms)
 function termName(t) {
@@ -49,7 +30,7 @@ function TemplatesTab({ term, major, semester }) {
   const loadTemplates = useCallback(async () => {
     if (!term) return;
     try {
-      const data = await api(`/api/templates?term=${term}&major=${major}&semester=${semester}`);
+      const data = await api.get(`/templates?term=${term}&major=${major}&semester=${semester}`);
       setTemplates(data.templates);
     } catch (err) {
       setError(err.message);
@@ -64,8 +45,8 @@ function TemplatesTab({ term, major, semester }) {
   }, [loadTemplates]);
 
   async function loadOfferings() {
-    const data = await api(
-      `/api/templates/available-offerings?term=${term}&major=${major}&semester=${semester}`
+    const data = await api.get(
+      `/templates/available-offerings?term=${term}&major=${major}&semester=${semester}`
     );
     setOfferings(data.offerings);
   }
@@ -85,7 +66,7 @@ function TemplatesTab({ term, major, semester }) {
     setMessage('');
     setError('');
     try {
-      const data = await api(`/api/templates/${id}`);
+      const data = await api.get(`/templates/${id}`);
       const t = data.template;
       const selected = {};
       t.entries.forEach((e) => {
@@ -116,13 +97,10 @@ function TemplatesTab({ term, major, semester }) {
       .map(([offering, slotIds]) => ({ offering, slotIds }));
     try {
       if (editing.id) {
-        await api(`/api/templates/${editing.id}`, { method: 'PUT', body: JSON.stringify({ entries }) });
+        await api.put(`/templates/${editing.id}`, { entries });
         setMessage('Template updated.');
       } else {
-        await api('/api/templates', {
-          method: 'POST',
-          body: JSON.stringify({ term, major, semester, studyGroup: editing.studyGroup, entries }),
-        });
+        await api.post('/templates', { term, major, semester, studyGroup: editing.studyGroup, entries });
         setMessage('Template created as a draft.');
       }
       setEditing(null);
@@ -136,7 +114,7 @@ function TemplatesTab({ term, major, semester }) {
     setMessage('');
     setError('');
     try {
-      await api(`/api/templates/${t._id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+      await api.put(`/templates/${t._id}`, { status });
       setMessage(status === 'published' ? 'Template published.' : 'Template set back to draft.');
       loadTemplates();
     } catch (err) {
@@ -255,8 +233,8 @@ function AssignTab({ term, major, semester }) {
   const loadStudents = useCallback(async () => {
     if (!term) return;
     try {
-      const data = await api(
-        `/api/templates/assignable-students?term=${term}&major=${major}&semester=${semester}`
+      const data = await api.get(
+        `/templates/assignable-students?term=${term}&major=${major}&semester=${semester}`
       );
       setStudents(data.students);
     } catch (err) {
@@ -270,7 +248,7 @@ function AssignTab({ term, major, semester }) {
     setResults([]);
     setError('');
     if (!term) return;
-    api(`/api/templates?term=${term}&major=${major}&semester=${semester}`)
+    api.get(`/templates?term=${term}&major=${major}&semester=${semester}`)
       .then((data) => setGroups(data.templates.filter((t) => t.status === 'published')))
       .catch((err) => setError(err.message));
     loadStudents();
@@ -283,10 +261,7 @@ function AssignTab({ term, major, semester }) {
     setError('');
     setResults([]);
     try {
-      const data = await api(`/api/templates/${groupId}/assign`, {
-        method: 'POST',
-        body: JSON.stringify({ studentIds: picked }),
-      });
+      const data = await api.post(`/templates/${groupId}/assign`, { studentIds: picked });
       setResults(data.results);
       setPicked([]);
       loadStudents();
@@ -399,7 +374,7 @@ export default function Templates() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api('/api/terms')
+    api.get('/terms')
       .then((data) => {
         const list = Array.isArray(data) ? data : data.terms || [];
         setTerms(list);

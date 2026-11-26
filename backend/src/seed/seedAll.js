@@ -2,7 +2,7 @@
 // Runs all development/evaluation seeds in dependency order.
 //
 // Order:
-// users → courses → terms → offerings → schedules → history → wallets → notifications
+// users → courses → terms → offerings → schedules → history → wallets → notifications → graduation plans
 
 const { spawnSync } = require('child_process');
 const path = require('path');
@@ -16,6 +16,7 @@ const seeds = [
   ['academic history', 'seedAcademicHistory.js'],
   ['wallets', 'seedWallet.js'],
   ['notifications', 'seedNotifications.js'],
+  ['graduation plans', 'seedGraduationPlans.js'],
 ];
 
 function runSeed(name, file) {

@@ -184,6 +184,8 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
   const [busy, setBusy] = useState(false);
 
   const published = offering.status === "published";
+  // The server also says what still uses the offering / a slot (req 26), so the delete buttons can explain themselves.
+  const refresh = async () => onChange(await api.get(`/offerings/${offering._id}`));
   const title = offering.course ? `${offering.course.code} - ${offering.course.name}` : "Deleted course";
 
   async function act(fn, success) {
@@ -202,13 +204,15 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
 
   const togglePublish = () =>
     act(async () => {
-      onChange(await api.patch(`/offerings/${offering._id}/status`, { status: published ? "draft" : "published" }));
+      await api.patch(`/offerings/${offering._id}/status`, { status: published ? "draft" : "published" });
+      await refresh();
     }, published ? "Offering unpublished." : "Offering published.");
 
   const removeSlot = (slot) => {
     if (!window.confirm(`Delete ${typeName(slot.type)} group ${slot.groupNumber}?`)) return;
     act(async () => {
-      onChange(await api.delete(`/offerings/${offering._id}/slots/${slot._id}`));
+      await api.delete(`/offerings/${offering._id}/slots/${slot._id}`);
+      await refresh();
     }, "Slot deleted.");
   };
 
@@ -223,16 +227,16 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
   }
 
   async function saveOffering(payload) {
-    onChange(await api.put(`/offerings/${offering._id}`, payload));
+    await api.put(`/offerings/${offering._id}`, payload);
+    await refresh();
     setNotice("Offering updated.");
     setMode("view");
   }
 
   async function saveSlot(payload) {
-    const updated = editingSlot
-      ? await api.put(`/offerings/${offering._id}/slots/${editingSlot._id}`, payload)
-      : await api.post(`/offerings/${offering._id}/slots`, payload);
-    onChange(updated);
+    if (editingSlot) await api.put(`/offerings/${offering._id}/slots/${editingSlot._id}`, payload);
+    else await api.post(`/offerings/${offering._id}/slots`, payload);
+    await refresh();
     setNotice(editingSlot ? "Slot updated." : "Slot added.");
     setMode("view");
   }
@@ -268,8 +272,14 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={togglePublish} disabled={busy}>{published ? "Unpublish" : "Publish"}</button>
           <button onClick={() => setMode("edit")} disabled={busy}>Edit offering</button>
-          <button onClick={removeOffering} disabled={busy}>Delete offering</button>
+          <button onClick={removeOffering} disabled={busy || Boolean(offering.deleteBlockedReason)}
+            title={offering.deleteBlockedReason || ""}>Delete offering</button>
         </div>
+        {offering.deleteBlockedReason && (
+          <p style={{ color: "#52606d", fontSize: 14 }}>
+            This offering cannot be deleted. {offering.deleteBlockedReason}
+          </p>
+        )}
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -298,7 +308,11 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
                 <td style={cell}>{s.remainingCapacity}</td>
                 <td style={cell}>
                   <button onClick={() => { setEditingSlot(s); setNotice(""); setMode("slot"); }} disabled={busy}>Edit</button>{" "}
-                  <button onClick={() => removeSlot(s)} disabled={busy}>Delete</button>
+                  <button onClick={() => removeSlot(s)} disabled={busy || Boolean(s.deleteBlockedReason)}
+                    title={s.deleteBlockedReason || ""}>Delete</button>
+                  {s.deleteBlockedReason && (
+                    <div style={{ color: "#52606d", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
+                  )}
                 </td>
               </tr>
             ))}

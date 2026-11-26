@@ -17,8 +17,9 @@ const STATUS_LABELS = {
   processed: 'Processed',
 };
 
-// Sprint 2 (M1, req 80): an advising student's schedule is built in AdvisingSchedule. It is given the
-// same shape as a StudentSchedule so the view, registered courses and PDF work unchanged.
+// An advising student's schedule is the Advising Schedule (the only schedule record they have, from draft to
+// processed). It is given the same shape as a StandardSchedule (StudentSchedule) so the view, registered courses
+// and PDF work unchanged.
 async function loadAdvisingSchedule(studentId) {
   const schedule = await AdvisingSchedule.findOne({ student: studentId })
     .sort({ createdAt: -1 })
@@ -47,14 +48,14 @@ async function loadAdvisingSchedule(studentId) {
 }
 
 /**
- * Finds the most recent schedule for a student and populates course entries.
- * Advising students: the Sprint 2 AdvisingSchedule when one exists, otherwise the Sprint 1 schedule.
+ * Finds the most recent schedule of a student and populates course entries.
+ * Advising students: their Advising Schedule. Normal students: their Standard Schedule (StudentSchedule).
+ * `student` is the User document (its studentType decides which model is read).
  */
-async function loadSchedule(studentId) {
-  const advising = await loadAdvisingSchedule(studentId);
-  if (advising) return advising;
+async function loadSchedule(student) {
+  if (student.studentType === 'advising') return loadAdvisingSchedule(student._id);
 
-  const schedule = await StudentSchedule.findOne({ student: studentId })
+  const schedule = await StudentSchedule.findOne({ student: student._id })
     .sort({ createdAt: -1 })
     .populate('entries.course', 'code name creditHours')
     .populate('group', 'studyGroup')
@@ -105,7 +106,7 @@ function canView(viewer, schedule) {
 async function getOwnSchedule(viewer) {
   if (viewer.role !== 'student') throw new HttpError(403, 'Only students have their own schedule');
 
-  const schedule = await loadSchedule(viewer._id);
+  const schedule = await loadSchedule(viewer);
   if (!schedule || !canView(viewer, schedule)) {
     throw new HttpError(404, 'Your schedule is not available yet.');
   }
@@ -119,7 +120,7 @@ async function getStudentSchedule(viewer, studentId) {
   const student = await User.findOne({ role: 'student', studentId });
   if (!student) throw new HttpError(404, 'No student found with this student ID');
 
-  const schedule = await loadSchedule(student._id);
+  const schedule = await loadSchedule(student);
   if (!schedule) throw new HttpError(404, 'This student has no schedule yet');
   if (!canView(viewer, schedule)) throw new HttpError(403, 'You are not allowed to view this schedule');
 
@@ -246,6 +247,7 @@ async function getSwappableGroups(viewer) {
   return {
     term: schedule.term,
     myGroup: schedule.group?.studyGroup || null,
+    mySchedule: buildWeek(schedule), // the student's complete current schedule (req 35, read-only)
     timeSlots: TIME_SLOTS,
     groups: eligible,
   };

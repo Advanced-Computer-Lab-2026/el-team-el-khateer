@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest'); // M2
 const PaymentTransaction = require('../models/PaymentTransaction'); // M8
-const WalletTransaction = require('../models/WalletTransaction'); // M8 (Sprint 1)
+const wallet = require('../services/walletService'); // atomic balance (reqs 91, 102)
 const gateway = require('../services/paymentGateway');
 const eventBus = require('../services/eventBus'); // M2
 const { HttpError } = require('../middleware/errorHandler');
@@ -34,11 +34,7 @@ async function loadPayable(requestId, studentId) {
   return request;
 }
 
-// Wallet balance = balanceAfter of the newest wallet transaction (same rule as the wallet page).
-async function getBalance(studentId) {
-  const last = await WalletTransaction.findOne({ student: studentId }).sort({ date: -1, _id: -1 }).lean();
-  return last ? last.balanceAfter : 0;
-}
+const getBalance = (studentId) => wallet.getBalance(studentId);
 
 async function nextAttempt(requestId) {
   return (await PaymentTransaction.countDocuments({ request: requestId })) + 1;
@@ -165,43 +161,45 @@ exports.getPaymentInfo = async (req, res, next) => {
 };
 
 // POST /api/extra-hours-payments/:requestId/wallet
+// The debit is ONE atomic update ({ balance >= amount } + $inc), so two payments at the same moment cannot
+// overdraw the wallet. If the request turns out to be no longer payable (paid, deferred, cancelled or
+// changed at the same moment), the debit is given back and the attempt is closed.
 exports.payWithWallet = async (req, res, next) => {
   try {
     const request = await loadPayable(req.params.requestId, req.user._id);
-    const balance = await getBalance(req.user._id);
-    if (balance < request.amount) {
+
+    const reference = PaymentTransaction.newReference();
+    const debit = await wallet.debit(req.user._id, request.amount, reference);
+    if (!debit) {
+      const balance = await getBalance(req.user._id);
       throw new HttpError(400, `Your wallet balance (${balance}) is not enough for ${request.amount} ${request.currency}`);
     }
 
-    const reference = PaymentTransaction.newReference();
-    const tx = await PaymentTransaction.create({
-      student: req.user._id,
-      request: request._id,
-      method: 'wallet',
-      amount: request.amount,
-      currency: request.currency,
-      reference,
-      attempt: await nextAttempt(request._id),
-    });
-    const debit = await WalletTransaction.create({
-      student: req.user._id,
-      type: 'payment',
-      amount: request.amount,
-      relatedTo: reference,
-      balanceAfter: balance - request.amount,
-    });
-    await PaymentTransaction.updateOne({ _id: tx._id }, { $set: { walletTransaction: debit._id } });
+    let tx;
+    try {
+      tx = await PaymentTransaction.create({
+        student: req.user._id,
+        request: request._id,
+        method: 'wallet',
+        amount: request.amount,
+        currency: request.currency,
+        reference,
+        attempt: await nextAttempt(request._id),
+        walletTransaction: debit._id,
+      });
+    } catch (err) {
+      await wallet.credit(req.user._id, request.amount, reference);
+      throw err;
+    }
 
     const result = await completePayment(tx);
     if (!result.ok) {
-      // Give the money back: a refund row with the new balance.
-      await WalletTransaction.create({
-        student: req.user._id,
-        type: 'refund',
-        amount: request.amount,
-        relatedTo: reference,
-        balanceAfter: (await getBalance(req.user._id)) + request.amount,
-      });
+      // Give the money back (a refund row with the new balance) and close the attempt.
+      await PaymentTransaction.updateOne(
+        { _id: tx._id, status: 'pending' },
+        { $set: { status: 'failed', failureReason: result.reason } }
+      );
+      await wallet.credit(req.user._id, request.amount, reference);
       throw new HttpError(409, result.reason);
     }
     res.status(201).json({ transaction: toView(result.transaction), walletBalance: await getBalance(req.user._id) });

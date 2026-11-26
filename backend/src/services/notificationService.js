@@ -257,6 +257,35 @@ const EVENTS = {
     }),
   },
 
+  // Decisions on the Advisor's own requests (docs/EVENTS.md). Not in the Req 119 list, but the Advisor asked for them.
+  REMOVAL_DECIDED: {
+    req: 119,
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Mandatory-course removal ${decision(p)}`,
+      message: `Your request to remove ${p.courseCode || 'a mandatory course'} for ${who(p)} was ${decision(p)}.`,
+    }),
+  },
+  EXIT_EXAM_DECIDED_ADVISOR: {
+    req: 119,
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Exit-exam request ${decision(p)}`,
+      message: `The exit-exam request for ${who(p)}${p.courseCode ? ` (${p.courseCode})` : ''} was ${decision(p)}.${note(p)}`,
+    }),
+  },
+  GRADUATION_PLAN_DECIDED_ADVISOR: {
+    req: 119,
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Graduation plan ${decision(p)}`,
+      message: `The graduation plan for ${who(p)} was ${decision(p)}.${note(p)}`,
+    }),
+  },
+
   /* ───────────── Req 120: Coordinator ───────────── */
   GRADUATION_PLAN_SUBMITTED: {
     req: 120,
@@ -368,9 +397,9 @@ async function notify(recipientId, type, payload = {}, opts = {}) {
     if (!event) throw new Error(`Unknown notification type "${type}"`);
 
     const recipient = await User.findById(recipientId).select(
-      'fullName email role studentType'
+      'fullName email role studentType isActive'
     );
-    if (!recipient || !isRelevant(recipient, event)) return null;
+    if (!recipient || recipient.isActive === false || !isRelevant(recipient, event)) return null;
 
     const { title, message } = event.template(payload);
     let notification = null;
@@ -475,7 +504,7 @@ async function markAllAsRead(userId) {
  * themselves instead of crashing the server.
  *
  *   models/Term.js               advisingDeadline, termStart, termEnd  (confirmed)
- *   User.consecutiveProbationSemesters   (NEW field, see INTEGRATION.md)
+ *   User.consecutiveProbationSemesters   (cached by runProbationWarnings from the academic history)
  * ════════════════════════════════════════════════════════════════════ */
 function loadModel(path) {
   try {
@@ -500,23 +529,37 @@ async function runProbationWarnings(now = new Date()) {
     ? await Term.findOne({ termStart: { $lte: now }, termEnd: { $gte: now } })
     : null;
 
-  const students = await User.find({
+  // Standing comes from the stored GPA / standing (the same rule as the credit-hour allowance), and the
+  // number of consecutive probation semesters is worked out from the academic history on every run
+  // (services/probation.js), so no stored counter has to be kept up to date by hand.
+  const { isProbation } = require('./creditHours');
+  const { consecutiveProbationSemesters } = require('./probation');
+  const candidates = await User.find({
     role: ROLES.STUDENT,
     studentType: STUDENT_TYPES.ADVISING,
     isActive: { $ne: false },
-    academicStanding: 'Probation',
-    consecutiveProbationSemesters: 2, // exactly the second consecutive semester
-  }).select('_id');
+    $or: [{ gpa: { $gte: 3.7 } }, { academicStanding: 'Probation' }],
+  }).select('_id gpa academicStanding consecutiveProbationSemesters');
 
   let sent = 0;
-  for (const student of students) {
+  for (const student of candidates) {
+    if (!isProbation(student)) continue;
+    const { count } = await consecutiveProbationSemesters(student);
+    if (count !== (student.consecutiveProbationSemesters || 0)) {
+      // Keep the stored value (shown on the student pages) in step with the history.
+      await User.updateOne({ _id: student._id }, { $set: { consecutiveProbationSemesters: count } });
+    }
+    if (count !== 2) continue; // exactly the second consecutive semester
     const result = await notify(student._id, 'PROBATION_WARNING', {}, {
       // once per student per term, so a daily job never repeats the email
       dedupeKey: `probation-warning:${currentTerm ? currentTerm._id : 'no-term'}`,
     });
-    if (result) sent += 1;
+    if (result) {
+      sent += 1;
+      await User.updateOne({ _id: student._id }, { $set: { lastProbationWarningSentAt: new Date() } });
+    }
   }
-  return { sent };
+  return { checked: candidates.length, sent };
 }
 
 /* ─────────────── Scheduler ─────────────── */

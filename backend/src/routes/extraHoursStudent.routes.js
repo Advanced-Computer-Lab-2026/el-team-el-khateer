@@ -9,6 +9,7 @@ const {
   chooseSettlementOption,
   confirmDeferral,
   listMySettlements,
+  listAdvisorRequests,
 } = require('../controllers/extraHoursStudent.controller');
 
 // Owner: M3   |   Requirements: 88, 90, 92, 95, 97
@@ -19,6 +20,9 @@ router.get('/mine', protect, authorizeStudentType('advising'), listMyRequests);
 
 // Req 97: my payment attempts and deferred charges, each with its settlement option and status.
 router.get('/mine/settlements', protect, authorizeStudentType('advising'), listMySettlements);
+
+// Reqs 95, 96: the requests the signed-in advisor made (status, decision history, withdrawable).
+router.get('/advisor/mine', protect, authorize('advisor'), listAdvisorRequests);
 
 // Req 95: one student's requests, for that student's current advisor or a coordinator (Student Details page).
 router.get('/student/:studentId', protect, authorize('advisor', 'coordinator'), listStudentRequests);

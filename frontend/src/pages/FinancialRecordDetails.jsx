@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import RefundCancelButton from '../components/RefundCancelButton'; // M8, req 102
+import CancelRequestButton from '../components/CancelRequestButton'; // req 102: cancel the approved request first
+import ReversalHistory from '../components/ReversalHistory'; // req 102: reversal history
 
 const OPTION_LABELS = { pay_now: 'Pay now', defer: 'Add to next installment' };
 const formatDate = (date) => (date ? new Date(date).toLocaleString() : '-');
@@ -41,6 +43,11 @@ export default function FinancialRecordDetails() {
     };
   }, [id, reloadKey]);
 
+  const onReversalDone = (message) => {
+    setNotice(message);
+    setReloadKey((k) => k + 1);
+  };
+
   return (
     <div>
       <p><Link to="/financial-records">← Back to financial records</Link></p>
@@ -71,14 +78,10 @@ export default function FinancialRecordDetails() {
             </tbody>
           </table>
 
-          {/* M8, req 102: shows a button only for a paid payment or an outstanding deferred charge. */}
-          <RefundCancelButton
-            record={record}
-            onDone={(message) => {
-              setNotice(message);
-              setReloadKey((k) => k + 1);
-            }}
-          />
+          {/* Req 102: first cancel the approved request (reason required), then refund / cancel the charge. */}
+          <CancelRequestButton record={record} onDone={onReversalDone} />
+          <RefundCancelButton record={record} onDone={onReversalDone} />
+          <ReversalHistory requestId={record.request} reloadKey={reloadKey} />
         </section>
       )}
     </div>

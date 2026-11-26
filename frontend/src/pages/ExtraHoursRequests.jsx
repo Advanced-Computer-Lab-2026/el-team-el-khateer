@@ -10,9 +10,10 @@ import {
   formatDate,
   optionLabel,
 } from '../components/extraHours/extraHoursLabels';
+import AdvisorExtraHours from '../components/extraHours/AdvisorExtraHours';
 
 // Owner: M2 - requirements 84 (view all), 85 (search by student ID), 86 (filters).
-// Requirements 95 and 96 (advisor side) are added later.
+// Requirements 95 and 96: an advisor sees the requests THEY made here (AdvisorExtraHours), with Withdraw.
 const EMPTY_FILTERS = { studentId: '', advisor: '', decision: '', settlementOption: '', settlementStatus: '' };
 
 export default function ExtraHoursRequests() {
@@ -49,6 +50,7 @@ export default function ExtraHoursRequests() {
     };
   }, [filters, isCoordinator]);
 
+  if (user?.role === 'advisor') return <AdvisorExtraHours />; // reqs 95, 96: the requests this advisor made
   if (!isCoordinator) {
     return (
       <div>

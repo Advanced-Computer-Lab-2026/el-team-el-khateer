@@ -15,6 +15,10 @@ export default function RefundCancelButton({ record, onDone }) {
   const [error, setError] = useState('');
 
   if (!isRefund && !isCancel) return null;
+  // The server only reverses a cancelled request, so the request is cancelled first (CancelRequestButton).
+  if (record.requestStatus !== 'cancelled') {
+    return <p style={{ marginTop: '1rem' }}>To {isRefund ? 'refund this payment' : 'cancel this deferred charge'}, cancel the request first.</p>;
+  }
 
   async function confirm() {
     setBusy(true);

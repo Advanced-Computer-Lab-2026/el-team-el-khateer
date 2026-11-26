@@ -139,6 +139,22 @@ async function getActiveExtraHours(studentId, termId) {
   return requests.reduce((sum, r) => sum + (r.hours || 0), 0);
 }
 
+// The courses of this term's extra-hours requests, split by whether they may be used yet (req 91, 92):
+//   active   - approved AND paid or deferred: the courses may go on the schedule
+//   awaiting - approved but still unpaid: not usable until the student pays or confirms the deferral
+async function getRequestedCourseIds(studentId, termId) {
+  const requests = await ExtraHoursRequest.find({ student: studentId, term: termId, status: 'approved' })
+    .select('courses.course settlementStatus')
+    .lean();
+  const active = new Set();
+  const awaiting = new Set();
+  for (const r of requests) {
+    const target = ExtraHoursRequest.ACTIVE_SETTLEMENT_STATUSES.includes(r.settlementStatus) ? active : r.settlementStatus === 'unpaid' ? awaiting : null;
+    if (target) for (const c of r.courses) target.add(idOf(c.course));
+  }
+  return { active, awaiting };
+}
+
 // Hours of the draft's courses. `schedule.courses[].course` must be populated with creditHours,
 // or `hoursById` must map course id -> credit hours.
 function draftHours(schedule, hoursById = new Map()) {
@@ -238,6 +254,17 @@ async function checkNonMandatoryAdd(student, term, schedule, course) {
   const summary = getHoursSummary(student, { selectedHours: used, extraHours });
   const limit = summary.allowed + summary.extra;
 
+  // Req 91/92: a course that goes beyond the standard allowance is one of the extra-hours courses, so it must
+  // be a course of an approved request that is paid or deferred (the extra hours alone are not enough).
+  if (used + (course.creditHours || 0) > summary.allowed) {
+    const { active, awaiting } = await getRequestedCourseIds(student._id, term._id);
+    if (!active.has(idOf(course._id))) {
+      return awaiting.has(idOf(course._id))
+        ? `${course.code} needs extra hours that are approved but not paid or deferred yet. The student must pay or confirm the next installment first.`
+        : `${course.code} goes beyond the standard allowance (${summary.allowed} hours) and is not a course of an approved, paid or deferred extra-hours request.`;
+    }
+  }
+
   if (used + (course.creditHours || 0) > limit) {
     const left = Math.max(0, limit - used);
     return (
@@ -248,4 +275,4 @@ async function checkNonMandatoryAdd(student, term, schedule, course) {
   return null;
 }
 
-module.exports = { getMandatoryCandidates, getRemovedCourseIds, getActiveExtraHours, getMandatorySelection, checkNonMandatoryAdd };
+module.exports = { getMandatoryCandidates, getRemovedCourseIds, getActiveExtraHours, getRequestedCourseIds, getMandatorySelection, checkNonMandatoryAdd };

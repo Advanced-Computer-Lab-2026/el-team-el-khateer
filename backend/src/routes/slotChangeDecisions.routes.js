@@ -4,10 +4,90 @@ const mongoose = require('mongoose');
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roles');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
+const StudentSchedule = require('../models/StudentSchedule');
+const Offering = require('../models/Offering');
 const { getScope } = require('../services/slotChangeReview.adapter');
 const { HttpError } = require('../middleware/errorHandler');
 
-// Owner: M7   |   Requirement: 46
+function slotsOverlap(a, b) {
+  return a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
+}
+
+function isCurrentOfferingSlot(slot, request) {
+  if (request.currentSlot.offeringSlotId) {
+    return String(slot._id) === String(request.currentSlot.offeringSlotId);
+  }
+
+  const current = request.currentSlot;
+  return (
+    slot.type === current.type &&
+    slot.day === current.day &&
+    slot.startTime === current.startTime &&
+    slot.endTime === current.endTime &&
+    (!current.location || slot.room === current.location)
+  );
+}
+
+async function getComparison(request) {
+  const [schedule, offering] = await Promise.all([
+    StudentSchedule.findById(request.schedule).populate('entries.course', 'code name').lean(),
+    request.offering ? Offering.findById(request.offering).select('status slots').lean() : null,
+  ]);
+
+  if (!schedule) {
+    return { available: false, message: 'The student schedule is no longer available.', alternatives: [] };
+  }
+  if (!offering) {
+    return { available: false, message: 'The course offering is no longer available.', alternatives: [] };
+  }
+
+  const scheduledSlots = (schedule.entries || []).flatMap((entry) =>
+    (entry.slots || [])
+      .filter((slot) => String(slot._id) !== String(request.currentSlot.slotId))
+      .map((slot) => ({ slot, course: entry.course }))
+  );
+  const alternatives = (offering.slots || [])
+    .filter((slot) => slot.type === request.componentType && !isCurrentOfferingSlot(slot, request))
+    .map((slot) => {
+      const clashes = scheduledSlots
+        .filter(({ slot: scheduled }) => slotsOverlap(slot, scheduled))
+        .map(({ slot: scheduled, course }) => ({
+          course: course ? { code: course.code, name: course.name } : null,
+          slot: {
+            type: scheduled.type,
+            day: scheduled.day,
+            startTime: scheduled.startTime,
+            endTime: scheduled.endTime,
+            location: scheduled.location || '',
+          },
+        }));
+      const maxCapacity = Number(slot.maxCapacity) || 0;
+      const assignedCount = Number(slot.assignedCount) || 0;
+      const seatsLeft = Math.max(0, maxCapacity - assignedCount);
+
+      return {
+        id: String(slot._id),
+        type: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        location: slot.room,
+        seatsLeft,
+        hasSeat: seatsLeft > 0,
+        clashes,
+        available: seatsLeft > 0 && clashes.length === 0,
+      };
+    });
+
+  return {
+    available: true,
+    offeringPublished: offering.status === 'published',
+    alternatives,
+  };
+}
+
+// Owner: M7   |   Requirements: 46, 47
 // Do NOT edit app.js - this file is already mounted.
 router.get('/:id', protect, authorize('advisor', 'coordinator'), async (req, res, next) => {
   try {
@@ -27,6 +107,7 @@ router.get('/:id', protect, authorize('advisor', 'coordinator'), async (req, res
       .lean();
 
     if (!request) throw new HttpError(404, 'Slot-change request not found');
+    const comparison = request.status === 'pending' ? await getComparison(request) : null;
 
     res.json({
       request: {
@@ -55,6 +136,7 @@ router.get('/:id', protect, authorize('advisor', 'coordinator'), async (req, res
         respondedAt: request.respondedAt || null,
         submittedAt: request.createdAt,
         withdrawnAt: request.withdrawnAt || null,
+        comparison,
       },
     });
   } catch (err) {

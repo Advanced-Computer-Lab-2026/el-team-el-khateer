@@ -356,7 +356,9 @@ exports.setTermStatus = async (req, res, next) => {
         if (!validation.canUnpublish) blocked.push(validation.reason.replace(/^Cannot unpublish /, ''));
       }
       if (blocked.length) {
-        throw new HttpError(409, `Cannot unpublish ${termName(term)}. ${blocked.join(' ')}`);
+        const shown = blocked.slice(0, 3).join(' ');
+        const more = blocked.length > 3 ? ` ${blocked.length - 3} more offering(s) are also in use.` : '';
+        throw new HttpError(409, `Cannot unpublish ${termName(term)}: ${blocked.length} offering(s) are in use. ${shown}${more}`);
       }
     }
 

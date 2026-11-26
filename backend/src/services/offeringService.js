@@ -67,6 +67,10 @@ async function findUsage(offering, slot = null) {
 }
 
 const templateName = (t) => `${t.major} semester ${t.semester} group ${t.studyGroup} (${t.status})`;
+// A short list: the first few names and how many more there are.
+const templateList = (templates, max = 3) =>
+  templates.slice(0, max).map(templateName).join('; ') +
+  (templates.length > max ? ` and ${templates.length - max} more` : '');
 
 // A readable list of where the usage was found, e.g. "3 assigned students; 2 Standard Schedules".
 function describeUsage(usage) {
@@ -75,7 +79,7 @@ function describeUsage(usage) {
   if (usage.standardSchedules > 0) parts.push(`${usage.standardSchedules} Standard Schedule(s)`);
   if (usage.advisingSchedules > 0) parts.push(`${usage.advisingSchedules} Advising Schedule(s)`);
   if (usage.templates.length > 0) {
-    parts.push(`Standard Group template(s) ${usage.templates.map(templateName).join('; ')}`);
+    parts.push(`Standard Group template(s) ${templateList(usage.templates)}`);
   }
   return parts.join('; ');
 }
@@ -119,7 +123,7 @@ async function validateUnpublish(offeringOrId) {
   if (blocking.standardSchedules > 0) parts.push(`${blocking.standardSchedules} Standard Schedule(s)`);
   if (blocking.advisingSchedules > 0) parts.push(`${blocking.advisingSchedules} Advising Schedule(s)`);
   if (published.length > 0) {
-    parts.push(`published Standard Group template(s) ${published.map(templateName).join('; ')}`);
+    parts.push(`published Standard Group template(s) ${templateList(published)}`);
   }
   if (parts.length === 0) return { canUnpublish: true, usage };
 
@@ -196,7 +200,7 @@ async function findCourseUsage(courseId) {
   if (advisingSchedules) where.push(`${advisingSchedules} Advising Schedule(s)`);
 
   const templates = await StandardGroup.find({ 'entries.course': courseId }).select('major semester studyGroup status').lean();
-  if (templates.length) where.push(`Standard Group template(s) ${templates.map(templateName).join('; ')}`);
+  if (templates.length) where.push(`Standard Group template(s) ${templateList(templates)}`);
 
   return where;
 }

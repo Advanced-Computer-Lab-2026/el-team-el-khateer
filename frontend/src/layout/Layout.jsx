@@ -230,7 +230,9 @@ export default function Layout() {
           </nav>
         )}
         <main className="page">
-          <Outlet />
+          <div className="page-card">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

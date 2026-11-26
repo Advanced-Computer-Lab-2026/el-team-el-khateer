@@ -30,48 +30,65 @@ export default function Profile() {
   if (error) return <p role="alert" style={{ color: '#b42318' }}>{error}</p>;
   if (!profile) return <p>Loading profile...</p>;
 
-  // Fields every role sees
-  const rows = [
-    ['Full name', profile.fullName],
-    ['GUC email', profile.email],
-    ['Role', ROLE_LABELS[profile.role] || profile.role],
+  // Sections stack top to bottom; each one is its own panel with one field per row.
+  const sections = [
+    {
+      title: 'Account',
+      rows: [
+        ['Full name', profile.fullName],
+        ['GUC email', profile.email],
+        ['Role', ROLE_LABELS[profile.role] || profile.role],
+      ],
+    },
   ];
 
-  // Extra fields only students see
   if (profile.role === 'student') {
-    rows.push(
-      ['Student ID', profile.studentId],
-      ['Student type', STUDENT_TYPE_LABELS[profile.studentType] || profile.studentType],
-      ['Major', profile.major],
-      ['Current semester', profile.currentSemester],
-      ['Academic standing', profile.academicStanding]
-    );
+    const isAdvising = profile.studentType === 'advising';
+    const scheduleStatus = ['Schedule status', profile.scheduleStatus || 'Not available yet'];
+
+    sections.push({
+      title: 'Student record',
+      rows: [
+        ['Student ID', profile.studentId],
+        ['Student type', STUDENT_TYPE_LABELS[profile.studentType] || profile.studentType],
+        ['Major', profile.major],
+        ['Current semester', profile.currentSemester],
+        ['Academic standing', profile.academicStanding],
+        ...(isAdvising ? [] : [scheduleStatus]),
+      ],
+    });
 
     // Only advising students have an assigned advisor
-    if (profile.studentType === 'advising') {
-      rows.push([
-        'Assigned advisor',
-        profile.advisor
-          ? `${profile.advisor.fullName} (${profile.advisor.email})`
-          : 'Not assigned yet',
-      ]);
+    if (isAdvising) {
+      sections.push({
+        title: 'Advising',
+        rows: [
+          ['Assigned advisor', profile.advisor ? profile.advisor.fullName : 'Not assigned yet'],
+          ...(profile.advisor ? [['Advisor email', profile.advisor.email]] : []),
+          scheduleStatus,
+        ],
+      });
     }
-
-    rows.push(['Schedule status', profile.scheduleStatus || 'Not available yet']);
   }
 
   return (
-    <div>
+    <div className="page-narrow">
       <h2>My profile</h2>
-      <section className="info-card">
-        <div className="info-grid">
-          {rows.map(([label, value]) => (
-            <p key={label}>
-              <strong>{label}</strong> {value ?? '-'}
-            </p>
-          ))}
-        </div>
-      </section>
+      <div className="stack">
+        {sections.map((section) => (
+          <section className="panel" key={section.title} aria-labelledby={`profile-${section.title}`}>
+            <h3 id={`profile-${section.title}`}>{section.title}</h3>
+            <dl className="dl">
+              {section.rows.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value ?? '-'}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

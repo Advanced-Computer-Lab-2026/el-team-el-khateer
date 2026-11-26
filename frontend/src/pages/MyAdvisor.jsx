@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,36 +19,74 @@ export default function MyAdvisor() {
       .catch((err) => setError(err.message));
   }, [isAdvising]);
 
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(advisor.email);
+      setCopied(true);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard unavailable (e.g. an insecure context): the address is still shown to copy by hand
+    }
+  }
+
+  const initials = (name = '') =>
+    name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+
   if (!isAdvising) {
     return (
-      <div>
-        <h2>My advisor</h2>
-        <p>Advisors are assigned to advising students only.</p>
+      <div className="page-narrow">
+        <h2>Contact your advisor</h2>
+        <p className="empty-note">Advisors are assigned to advising students only.</p>
       </div>
     );
   }
 
   return (
-    <div>
-      <h2>My advisor</h2>
+    <div className="page-narrow">
+      <h2>Contact your advisor</h2>
+      <p style={{ color: 'var(--muted)' }}>
+        Email your advisor about your schedule, extra hours or graduation plan.
+      </p>
+
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
       {!error && advisor === undefined && <p>Loading your advisor...</p>}
-      {!error && advisor === null && <p>You don&apos;t have an assigned advisor yet.</p>}
+      {!error && advisor === null && (
+        <section className="panel">
+          <p className="empty-note">
+            You don&apos;t have an assigned advisor yet. The Coordinator assigns advisors, and yours will appear here once they do.
+          </p>
+        </section>
+      )}
       {!error && advisor && (
-        <table>
-          <tbody>
-            <tr>
-              <th style={{ textAlign: 'left', paddingRight: 24 }}>Name</th>
-              <td>{advisor.fullName}</td>
-            </tr>
-            <tr>
-              <th style={{ textAlign: 'left', paddingRight: 24 }}>GUC email</th>
-              <td>
-                <a href={`mailto:${advisor.email}`}>{advisor.email}</a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <section className="panel" aria-label="Your advisor">
+          <div className="contact">
+            <span className="avatar" aria-hidden="true">{initials(advisor.fullName)}</span>
+            <div>
+              <div className="contact-name">{advisor.fullName}</div>
+              <div className="contact-role">Your assigned advisor</div>
+            </div>
+          </div>
+          <dl className="dl" style={{ borderTop: '1px solid var(--border)' }}>
+            <div>
+              <dt>GUC email</dt>
+              <dd>{advisor.email}</dd>
+            </div>
+          </dl>
+          <div className="panel-actions">
+            <a className="btn btn-primary" href={`mailto:${advisor.email}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+              Email your advisor
+            </a>
+            <button type="button" className="btn" onClick={copyEmail} aria-live="polite">
+              {copied ? 'Copied' : 'Copy email'}
+            </button>
+          </div>
+        </section>
       )}
     </div>
   );

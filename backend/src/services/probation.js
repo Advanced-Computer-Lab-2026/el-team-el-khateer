@@ -7,6 +7,8 @@
 // The count is the current semester (1 when on probation) plus the unbroken run of earlier probation semesters.
 // A student with no graded history falls back to the stored User.consecutiveProbationSemesters.
 const AcademicRecord = require('../models/AcademicRecord');
+require('../models/Course'); // registered so populate() works wherever this service is used
+require('../models/Term');
 const { isProbation, PROBATION_GPA } = require('./creditHours');
 const { getFinalGrade } = require('./remainingCourses');
 

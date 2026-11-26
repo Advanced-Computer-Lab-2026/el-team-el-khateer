@@ -8,6 +8,7 @@ import PreferencesPanel from '../components/PreferencesPanel';
 import MandatoryCandidates from '../components/MandatoryCandidates';
 import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
 import StudentScheduleHistory from '../components/StudentScheduleHistory'; // M1 - req 123
+import AdvisingInfoPanel from '../components/AdvisingInfoPanel'; // M4 - req 59
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -208,6 +209,11 @@ export default function StudentDetails() {
           >
             Request exit exam
           </button>
+        )}
+      {/* M4 | Req 59 - advising reasons, credit-hour allowance, schedule status, bachelor-project eligibility */}
+      {student.studentType === 'advising' &&
+        ['advisor', 'coordinator', 'administrator'].includes(user?.role) && (
+          <AdvisingInfoPanel studentId={student.studentId} />
         )}
       <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />

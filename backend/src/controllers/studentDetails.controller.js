@@ -1,15 +1,16 @@
 const User = require('../models/User');
-const {
-  getWorkflowStatus,
-  getBlockingStep,
-} = require('../services/workflowStatus');
+const mongoose = require('mongoose');
+const { withWorkflow } = require('../services/workflowFacts');
 
 async function getStudentDetails(req, res, next) {
   try {
     const { studentId } = req.params;
 
     // Advisors only open advising students; coordinators and administrators open any student
-    const query = { studentId, role: 'student' };
+    // A student ID (64-10001) or a database id both work, so request lists can link straight to the student
+    const query = { role: 'student' };
+    if (mongoose.isValidObjectId(studentId)) query._id = studentId;
+    else query.studentId = studentId;
     if (req.user.role === 'advisor') {
       query.studentType = 'advising';
     }
@@ -27,14 +28,10 @@ async function getStudentDetails(req, res, next) {
       });
     }
 
-    const workflowStatus = getWorkflowStatus(student);
+    // Same calculation as the Students and Advising Students lists
+    const [withStatus] = await withWorkflow([student]);
 
-    res.json({
-      ...student,
-      workflowStatus,
-      blockingStep: getBlockingStep(workflowStatus),
-      lastUpdate: student.updatedAt,
-    });
+    res.json(withStatus);
   } catch (err) {
     next(err);
   }

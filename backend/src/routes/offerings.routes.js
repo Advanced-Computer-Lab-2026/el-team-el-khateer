@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { duplicateOfferings } = require('../services/offeringCopy');
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roles');
 const {
@@ -16,6 +17,19 @@ const admin = [protect, authorize('administrator')];
 // 22 create, 23 view
 router.get('/', ...admin, listOfferings);
 router.post('/', ...admin, createOffering);
+
+// 24: copy offerings from an earlier term into draft offerings in a later term.
+router.post('/duplicate', ...admin, async (req, res, next) => {
+  try {
+    const result = await duplicateOfferings(
+      req.body && req.body.sourceTermId,
+      req.body && req.body.targetTermId
+    );
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // 27 publish / unpublish every offering of a term (this path is longer than '/:id/...' so it never clashes with it)
 router.patch('/term/:termId/status', ...admin, setTermStatus);

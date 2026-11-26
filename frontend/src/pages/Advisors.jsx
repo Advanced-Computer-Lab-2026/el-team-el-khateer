@@ -10,6 +10,14 @@ const RED = '#b42318';
 const GREEN = '#027a48';
 const cell = { padding: 6 };
 
+// Styles for the in-page "Are you sure?" box (Req 12)
+const OVERLAY = {
+  position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.4)',
+  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+};
+const BOX = { background: '#fff', borderRadius: 8, padding: 20, width: 420, maxWidth: '90%' };
+const DANGER_BUTTON = { background: '#b42318', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px' };
+
 export default function Advisors() {
   const [advisors, setAdvisors] = useState(null); // every advisor account (null = still loading)
   const [listError, setListError] = useState('');
@@ -19,6 +27,7 @@ export default function Advisors() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // tells the assignments section to reload
+  const [toRemove, setToRemove] = useState(null); // advisor waiting for the Coordinator to confirm removal
 
   // Load every advisor account, including removed ones
   async function loadAdvisors() {
@@ -79,9 +88,15 @@ export default function Advisors() {
     runAction(() => api.post('/advisors', { email: advisor.email }));
   }
 
-  // Req 12: remove an advisor from the advising system (asks for confirmation first)
+  // Req 12: remove an advisor from the advising system.
+  // First open the confirmation box; the removal only happens after "Remove" is clicked.
   function handleRemove(advisor) {
-    if (!window.confirm(`Remove ${advisor.fullName} from the advising system?`)) return;
+    setToRemove(advisor);
+  }
+
+  function confirmRemove() {
+    const advisor = toRemove;
+    setToRemove(null); // close the box
     runAction(() => api.delete(`/advisors/${encodeURIComponent(advisor.email)}`));
   }
 
@@ -124,7 +139,7 @@ export default function Advisors() {
           <input
             type="email"
             list="advisor-emails"
-            placeholder="Start typing an advisor's GUC email, e.g. advisor1@guc.edu.eg"
+            placeholder="Start typing an advisor's GUC email, e.g. meriam.khalifa@guc.edu.eg"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -220,6 +235,23 @@ export default function Advisors() {
       <section>
         <h3>Assign advisors to advising students</h3>
         <AdvisorAssignments refreshKey={refreshKey} />
+        
+      {/* ---- In-page "Are you sure?" box for removing an advisor (Req 12) ---- */}
+      {toRemove && (
+        <div style={OVERLAY} onClick={() => setToRemove(null)}>
+          <div style={BOX} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Remove advisor?</h3>
+            <p>
+              Remove <strong>{toRemove.fullName}</strong> ({toRemove.email}) from the advising system?
+              Their assigned students will become unassigned until you choose a new advisor.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setToRemove(null)}>Cancel</button>
+              <button type="button" onClick={confirmRemove} style={DANGER_BUTTON}>Remove</button>
+            </div>
+          </div>
+        </div>
+      )}
       </section>
     </div>
   );

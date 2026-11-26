@@ -353,8 +353,16 @@ function AssignTab({ term, major, semester }) {
           <button type="button" onClick={() => setPicked(students.map((s) => s._id))}>Select all</button>{' '}
           <button type="button" onClick={() => setPicked([])}>Clear</button>{' '}
           <button type="button" onClick={assign} disabled={!groupId || picked.length === 0}>
-            Assign {picked.length} student(s)
+          Assign {picked.length} student(s)
           </button>
+          {!groupId && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>
+              Choose a published group above first.
+            </span>
+          )}
+          {groupId && picked.length === 0 && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>Tick at least one student.</span>
+          )}
         </div>
       </div>
 
@@ -395,7 +403,10 @@ export default function Templates() {
       .then((data) => {
         const list = Array.isArray(data) ? data : data.terms || [];
         setTerms(list);
-        if (list.length) setTerm(list[0]._id);
+        // Default to the term that is running now (the list is newest-first, so list[0] is often next term)
+        const now = new Date();
+        const current = list.find((t) => new Date(t.termStart) <= now && now <= new Date(t.termEnd));
+        if (list.length) setTerm((current || list[0])._id);
       })
       .catch((err) => setError(err.message));
   }, []);

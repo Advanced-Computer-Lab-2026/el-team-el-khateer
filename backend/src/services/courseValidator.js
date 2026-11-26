@@ -66,7 +66,7 @@ function readCsv(buffer) {
 
   const missing = REQUIRED.filter((key) => !(key in columnOf));
   if (missing.length) {
-    const err = new HttpError(400, `Missing required column(s): ${missing.join(', ')}. Required columns: ${REQUIRED.map((k) => COLUMN_LABEL[k]).join(', ')}.`);
+    const err = new HttpError(400, `Missing required column(s): ${missing.map((k) => COLUMN_LABEL[k]).join(', ')}. Required columns: ${REQUIRED.map((k) => COLUMN_LABEL[k]).join(', ')}.`);
     err.missingColumns = missing.map((k) => COLUMN_LABEL[k]);
     throw err;
   }

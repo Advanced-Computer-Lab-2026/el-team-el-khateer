@@ -1,4 +1,4 @@
-﻿// Owner: M10 - graduation plans (reqs 103-114). Labels and the read-only term view shared by the plan pages.
+// Owner: M10 - graduation plans (reqs 103-114). Labels and the read-only term view shared by the plan pages.
 
 export const STATUS_LABELS = {
   draft: 'Private draft',

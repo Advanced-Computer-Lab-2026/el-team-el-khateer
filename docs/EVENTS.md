@@ -30,3 +30,5 @@ Ids are Mongo `_id` strings. If you need a new event, add a row here in your PR.
 | graduation_plan.submitted | M3 (107) | { planId, studentId, advisorId } | coordinator |
 | graduation_plan.decided | M4 (113) | { planId, studentId, advisorId, decision } | advisor, student (if accepted) |
 | advisor.assigned | M3 (Sprint 1, add the line) | { studentId, advisorId } | advisor |
+
+Graduation-plan payload details: `graduation_plan.submitted` also carries `studentName` and `advisorName` (for the notification text). `graduation_plan.decided` has `decision` = `'accepted'` or `'rejected'` (rejection returns the plan to the advisor as a private draft, so only acceptance notifies the student) and also carries `note` and `studentName`.

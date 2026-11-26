@@ -368,7 +368,7 @@ function findEarliestPlacement(course, { remaining }, slots, limits) {
         else if (from > 0) {
           result = {
             slot: null,
-            reason: `after its prerequisites (earliest ${slots[from].label}) no remaining term offers ${c.code} within the hour limit`,
+            reason: `its prerequisites cannot be placed before ${slots[from - 1].label}, and no later term offers ${c.code} within the hour limit`,
           };
         } else {
           result = { slot: null, reason: `${c.code} is not offered in any of ${slots.map((s) => s.label).join(', ')} within the hour limit` };

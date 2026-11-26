@@ -1,4 +1,4 @@
-﻿// Run with: node src/seed/seedGraduationPlans.js   (from /backend), after users, courses, terms and academic history.
+// Run with: node src/seed/seedGraduationPlans.js   (from /backend), after users, courses, terms and academic history.
 // Owner: M10 - graduation plans (reqs 103-114). Gives the demo three plans for three advising students:
 //   1. an ACCEPTED plan  (the student sees it on My graduation plan, req 114)
 //   2. a SUBMITTED plan  (waiting for the Coordinator, reqs 110-113)
@@ -17,41 +17,48 @@ const v = require('../services/graduationPlanValidator');
 
 // Builds a complete plan: places each required course (and the electives still needed) in the earliest slot
 // that is offered in its season, fits the hours and comes after its prerequisites. Returns null when it does not fit.
-function autoPlace({ remaining, electivesNeeded }, slots, limits, { onlyFirst } = {}) {
+function autoPlace({ remaining, electivesNeeded }, slots, limits, { draft } = {}) {
   const byId = new Map(remaining.map((c) => [v.idOf(c._id), c]));
   const remainingPre = (c) => (c.prerequisites || []).map((p) => v.idOf(p)).filter((id) => byId.has(id));
-
-  const required = remaining.filter((c) => c.type !== 'elective');
-  const electives = remaining
-    .filter((c) => c.type === 'elective' && remainingPre(c).every((id) => byId.get(id).type !== 'elective'))
-    .sort((a, b) => a.code.localeCompare(b.code))
-    .slice(0, electivesNeeded);
-  const wanted = [...required, ...electives];
+  const byOrder = (a, b) => (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99) || a.code.localeCompare(b.code);
 
   const assignment = new Map();
   const hours = limits.map(() => 0);
-  let pending = wanted;
+  // An unfinished draft keeps the first few courses that could be placed, even when the rest does not fit.
+  const fail = () => (draft ? new Map([...assignment].slice(0, 3)) : null);
+
+  // The earliest slot that is offered in the course's season, fits the hours and follows its prerequisites.
+  function tryPlace(c) {
+    const from = Math.max(0, ...remainingPre(c).filter((id) => assignment.has(id)).map((id) => assignment.get(id) + 1));
+    const slot = slots.find((s) => s.index >= from && c.offeringSeasons.includes(s.season) && hours[s.index] + c.creditHours <= limits[s.index].limit);
+    if (!slot) return false;
+    assignment.set(v.idOf(c._id), slot.index);
+    hours[slot.index] += c.creditHours;
+    return true;
+  }
+
+  // Required courses, a course only after the prerequisites that are also required.
+  let pending = remaining.filter((c) => c.type !== 'elective');
   while (pending.length) {
-    const ready = pending.filter((c) => remainingPre(c).every((id) => assignment.has(id) || !wanted.some((w) => v.idOf(w._id) === id)));
-    if (ready.length === 0) return null;
-    for (const c of ready.sort((a, b) => (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99) || a.code.localeCompare(b.code))) {
-      const from = Math.max(0, ...remainingPre(c).filter((id) => assignment.has(id)).map((id) => assignment.get(id) + 1));
-      const slot = slots.find((s) => s.index >= from && c.offeringSeasons.includes(s.season) && hours[s.index] + c.creditHours <= limits[s.index].limit);
-      if (!slot) return null;
-      assignment.set(v.idOf(c._id), slot.index);
-      hours[slot.index] += c.creditHours;
-    }
+    const ready = pending.filter((c) => remainingPre(c).every((id) => assignment.has(id) || !pending.some((p) => v.idOf(p._id) === id)));
+    if (ready.length === 0) return fail();
+    for (const c of ready.sort(byOrder)) if (!tryPlace(c)) return fail();
     pending = pending.filter((c) => !assignment.has(v.idOf(c._id)));
   }
 
-  if (onlyFirst) {
-    // An unfinished draft: keep only the first few placed courses.
-    const keep = [...assignment].slice(0, onlyFirst);
-    return new Map(keep);
+  // The electives still needed: the first ones (by code) that still fit.
+  let chosen = 0;
+  const electives = remaining
+    .filter((c) => c.type === 'elective' && remainingPre(c).every((id) => byId.get(id).type !== 'elective'))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  for (const c of electives) {
+    if (chosen === electivesNeeded) break;
+    if (tryPlace(c)) chosen += 1;
   }
-  return assignment;
-}
+  if (chosen < electivesNeeded) return fail();
 
+  return draft ? new Map([...assignment].slice(0, 3)) : assignment;
+}
 async function seedGraduationPlans() {
   await mongoose.connect(process.env.MONGO_URI);
 
@@ -61,22 +68,38 @@ async function seedGraduationPlans() {
   const students = await User.find({ role: 'student', studentType: 'advising', isActive: true, advisor: { $exists: true } }).sort({ studentId: 1 });
   const slots = await v.getTermSlots();
 
+  // Two complete plans (accepted, submitted), then an unfinished draft for another student.
   const roles = ['accepted', 'submitted', 'draft'];
   const picked = [];
   for (const student of students) {
     if (picked.length === roles.length) break;
     if (!Number.isFinite(student.currentSemester)) continue;
+    const role = roles[picked.length];
+    if (picked.some((p) => String(p.student._id) === String(student._id))) continue;
     const data = await v.loadStudentCourses(student);
     if (data.remaining.length === 0) continue;
     const limits = await v.getSlotLimits(student, slots);
-    const assignment = autoPlace(data, slots, limits, picked.length === 2 ? { onlyFirst: 3 } : {});
+    const assignment = autoPlace(data, slots, limits, { draft: role === 'draft' });
     if (!assignment || assignment.size === 0) continue;
     const check = v.checkPlan(data, slots, limits, assignment);
     if (check.errors.length) continue;
-    if (picked.length < 2 && check.incomplete.length) continue;
-    picked.push({ student, data, assignment, role: roles[picked.length] });
+    if (role !== 'draft' && check.incomplete.length) continue;
+    picked.push({ student, data, assignment, role });
   }
-
+  // The draft may belong to a student earlier in the list than the two complete plans.
+  if (picked.length === 2) {
+    for (const student of students) {
+      if (picked.some((p) => String(p.student._id) === String(student._id))) continue;
+      if (!Number.isFinite(student.currentSemester)) continue;
+      const data = await v.loadStudentCourses(student);
+      const limits = await v.getSlotLimits(student, slots);
+      const assignment = autoPlace(data, slots, limits, { draft: true });
+      if (!assignment || assignment.size === 0) continue;
+      if (v.checkPlan(data, slots, limits, assignment).errors.length) continue;
+      picked.push({ student, data, assignment, role: 'draft' });
+      break;
+    }
+  }
   for (const { student, data, assignment, role } of picked) {
     if (await GraduationPlan.exists({ student: student._id })) {
       console.log(`Skipped ${student.studentId}: already has a graduation plan.`);
@@ -111,3 +134,6 @@ seedGraduationPlans().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
+
+

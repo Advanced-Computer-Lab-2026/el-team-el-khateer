@@ -8,15 +8,11 @@ export default function Transcript() {
 
   return (
     <div>
-      <div className="topbar">
-        <div>
-          <h1>Transcript</h1>
-          <p>Select an attended academic year to view its transcript.</p>
-        </div>
-      </div>
+      <h2>Transcript</h2>
+      <p style={{ color: 'var(--muted)' }}>Select an attended academic year to view its transcript.</p>
 
       {user?.studentId ? (
-        <TranscriptTable studentId={user.studentId} />
+        <TranscriptTable studentId={user.studentId} showTitle={false} />
       ) : (
         <p>No student ID found for the logged-in user.</p>
       )}

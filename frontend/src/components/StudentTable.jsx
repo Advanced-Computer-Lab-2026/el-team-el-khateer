@@ -1,6 +1,6 @@
 export const DEFAULT_COLUMNS = [
   { key: 'fullName', label: 'Full Name' },
-  { key: 'email', label: 'GUC Email' },
+  { key: 'email', label: 'GUC Email', render: (s) => <span style={{ fontSize: 12.5 }}>{s.email}</span> },
   { key: 'studentId', label: 'Student ID' },
   { key: 'studentType', label: 'Type' },
   { key: 'major', label: 'Major' },
@@ -11,7 +11,7 @@ export const DEFAULT_COLUMNS = [
   {
     key: 'lastUpdate',
     label: 'Last Update',
-    render: (s) => (s.lastUpdate ? new Date(s.lastUpdate).toLocaleString() : '—'),
+    render: (s) => (s.lastUpdate ? new Date(s.lastUpdate).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '—'),
   },
 ];
 

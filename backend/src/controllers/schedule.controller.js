@@ -246,6 +246,7 @@ async function getSwappableGroups(viewer) {
   return {
     term: schedule.term,
     myGroup: schedule.group?.studyGroup || null,
+    mySchedule: buildWeek(schedule), // the student's complete current schedule (req 35, read-only)
     timeSlots: TIME_SLOTS,
     groups: eligible,
   };

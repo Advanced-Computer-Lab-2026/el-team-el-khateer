@@ -116,6 +116,8 @@ async function buildMongoFilter(scope, filters) {
   return and.length ? { $and: and } : {};
 }
 
+const statusLabel = (status) => (status ? status.charAt(0).toUpperCase() + status.slice(1) : status);
+
 const slotView = (slot) =>
   slot
     ? {

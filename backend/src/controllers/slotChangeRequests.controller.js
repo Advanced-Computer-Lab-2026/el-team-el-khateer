@@ -1,12 +1,11 @@
 // Owner: M9 | Requirements 40, 41, 42.
 // Req 40: an advising student asks to change ONE lecture / tutorial / lab slot
-// of their completed schedule. Req 41: view my requests. Req 42: withdraw a Pending one.
+// of their completed Advising Schedule (Ready for Student Review). Req 41: view my requests. Req 42: withdraw a Pending one.
 const mongoose = require('mongoose');
-const StudentSchedule = require('../models/StudentSchedule');
+const AdvisingSchedule = require('../models/AdvisingSchedule');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const SlotChangeRequest = require('../models/SlotChangeRequest');
 const Term = require('../models/Term');
-const Offering = require('../models/Offering');
 const eventBus = require('../services/eventBus');
 const { isDeadlinePassed, assertBeforeDeadline } = require('../services/termDeadlines');
 const { HttpError } = require('../middleware/errorHandler');
@@ -56,38 +55,15 @@ function requestView(r) {
   };
 }
 
-// StudentSchedule.term is a plain string such as 'Winter 2026-2027' (or 'Winter 2026').
-// Term documents are keyed by season + academicYear, so we look the Term up from that string.
-async function findTermByName(termName) {
-  const match = /^\s*(\w+)\s+(\d{4})(?:\s*-\s*(\d{4}))?\s*$/.exec(String(termName || ''));
-  if (!match) return null;
-  const [, season, fromYear, toYear] = match;
-  const academicYear = toYear
-    ? `${fromYear}-${toYear}`
-    : { $regex: `^${fromYear}-` }; // 'Winter 2026' -> any academic year starting in 2026
-  return Term.findOne({ season, academicYear }).lean();
-}
-
-// A StudentSchedule slot has no group number, but the course Offering does. Find the offering slot that matches
-// (same type, day and times, and the same room). If the room differs, accept a match only when it is unique.
-function matchOfferingSlot(offering, slot) {
-  if (!offering) return null;
-  const sameTime = (offering.slots || []).filter(
-    (o) => o.type === slot.type && o.day === slot.day && o.startTime === slot.startTime && o.endTime === slot.endTime
-  );
-  const sameRoom = sameTime.filter((o) => o.room === slot.location);
-  if (sameRoom.length === 1) return sameRoom[0];
-  if (sameRoom.length === 0 && sameTime.length === 1) return sameTime[0];
-  return null;
-}
-
-// The student's schedule that is currently Ready for Student Review (there is at most one per term).
+// The student's Advising Schedule that is currently Ready for Student Review (the only state that allows requests).
 function findReadySchedule(studentId) {
-  return StudentSchedule.findOne({ student: studentId, studentType: 'advising', status: 'ready_for_review' })
+  return AdvisingSchedule.findOne({ student: studentId, status: 'ready_for_review' })
     .sort({ createdAt: -1 })
-    .populate('entries.course', 'code name')
+    .populate('courses.course', 'code name')
     .lean();
 }
+
+const idOf = (ref) => String((ref && ref._id) || ref);
 
 // ---------- Req 40 (screen data): the slots the student can ask to change ----------
 // GET /api/slot-change-requests/eligible
@@ -102,8 +78,8 @@ async function getEligibleSlots(req, res, next) {
       });
     }
 
-    const term = await findTermByName(schedule.term);
-    if (!term) throw new HttpError(404, `Academic term "${schedule.term}" not found`);
+    const term = await Term.findById(schedule.term).lean();
+    if (!term) throw new HttpError(404, 'Academic term not found');
     const termName = `${term.season} ${term.academicYear}`;
     if (isDeadlinePassed(term, 'advising')) {
       return res.json({
@@ -122,35 +98,21 @@ async function getEligibleSlots(req, res, next) {
       .lean();
     const pendingSlotIds = new Set(pending.map((p) => String(p.currentSlot.slotId)));
 
-    // The offerings of these courses in this term, to show each slot's group number.
-    const courseIds = (schedule.entries || []).map((e) => (e.course && e.course._id) || e.course);
-    const offerings = await Offering.find({ course: { $in: courseIds }, term: term._id })
-      .select('course slots')
-      .lean();
-    const offeringByCourse = new Map(offerings.map((o) => [String(o.course), o]));
-
-    const courses = (schedule.entries || []).map((entry) => {
-      const courseId = String((entry.course && entry.course._id) || entry.course);
-      const offering = offeringByCourse.get(courseId);
-      return {
-        courseId,
-        code: (entry.course && entry.course.code) || '',
-        name: (entry.course && entry.course.name) || '',
-        slots: (entry.slots || []).map((s) => {
-          const match = matchOfferingSlot(offering, s);
-          return {
-            slotId: String(s._id),
-            type: s.type,
-            groupNumber: match ? match.groupNumber : undefined,
-            day: s.day,
-            startTime: s.startTime,
-            endTime: s.endTime,
-            location: s.location,
-            pending: pendingSlotIds.has(String(s._id)),
-          };
-        }),
-      };
-    });
+    const courses = (schedule.courses || []).map((entry) => ({
+      courseId: idOf(entry.course),
+      code: (entry.course && entry.course.code) || '',
+      name: (entry.course && entry.course.name) || '',
+      slots: (entry.slots || []).map((s) => ({
+        slotId: String(s.slotId),
+        type: s.type,
+        groupNumber: s.groupNumber,
+        day: s.day,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        location: s.location,
+        pending: pendingSlotIds.has(String(s.slotId)),
+      })),
+    }));
 
     res.json({
       available: true,
@@ -180,11 +142,7 @@ async function createSlotChangeRequest(req, res, next) {
     if (note.length > NOTE_MAX) throw new HttpError(400, `The preference note can be at most ${NOTE_MAX} characters`);
 
     // Only while the completed schedule is Ready for Student Review ...
-    const schedule = await StudentSchedule.findOne({
-      student: req.user._id,
-      studentType: 'advising',
-      status: 'ready_for_review',
-    })
+    const schedule = await AdvisingSchedule.findOne({ student: req.user._id, status: 'ready_for_review' })
       .sort({ createdAt: -1 })
       .lean();
     if (!schedule) {
@@ -192,34 +150,27 @@ async function createSlotChangeRequest(req, res, next) {
     }
 
     // ... and before the advising deadline (throws 403 once it has passed).
-    const term = await findTermByName(schedule.term);
-    if (!term) throw new HttpError(404, `Academic term "${schedule.term}" not found`);
-    await assertBeforeDeadline(term._id, 'advising');
+    await assertBeforeDeadline(schedule.term, 'advising');
 
     // The course and slot must really be in THIS student's schedule.
-    const entry = (schedule.entries || []).find((e) => String(e.course) === String(courseId));
+    const entry = (schedule.courses || []).find((c) => String(c.course) === String(courseId));
     if (!entry) throw new HttpError(404, 'That course is not in your schedule');
-    const slot = (entry.slots || []).find((s) => String(s._id) === String(slotId));
+    const slot = (entry.slots || []).find((s) => String(s.slotId) === String(slotId));
     if (!slot) throw new HttpError(404, 'That slot is not in your schedule');
-
-    // Look up the offering to copy the group number (and to link the offering for M7). Both are optional.
-    const offering = await Offering.findOne({ course: entry.course, term: term._id }).select('slots').lean();
-    const offeringSlot = matchOfferingSlot(offering, slot);
 
     let request;
     try {
       request = await SlotChangeRequest.create({
         student: req.user._id,
         schedule: schedule._id,
-        term: term._id,
+        term: schedule.term,
         course: entry.course,
-        offering: offering ? offering._id : undefined,
+        offering: entry.offering,
         componentType: slot.type,
         currentSlot: {
-          slotId: slot._id,
-          offeringSlotId: offeringSlot ? offeringSlot._id : undefined,
+          slotId: slot.slotId,
           type: slot.type,
-          groupNumber: offeringSlot ? offeringSlot.groupNumber : undefined,
+          groupNumber: slot.groupNumber,
           day: slot.day,
           startTime: slot.startTime,
           endTime: slot.endTime,
@@ -231,6 +182,14 @@ async function createSlotChangeRequest(req, res, next) {
       // The unique index allows only one Pending request per slot.
       if (err.code === 11000) throw new HttpError(409, 'You already have a pending request for this slot');
       throw err;
+    }
+
+    // Processing the schedule checks for Pending requests first. If it was processed in the meantime,
+    // the request must not stay behind on a final schedule.
+    const stillReady = await AdvisingSchedule.exists({ _id: schedule._id, status: 'ready_for_review' });
+    if (!stillReady) {
+      await SlotChangeRequest.deleteOne({ _id: request._id });
+      throw new HttpError(409, 'Your schedule is no longer Ready for Student Review, so the request was not sent');
     }
 
     // Tell the advisor (listeners are M2's; see docs/EVENTS.md). Never blocks or fails the request.

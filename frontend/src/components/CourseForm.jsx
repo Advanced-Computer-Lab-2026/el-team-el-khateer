@@ -12,7 +12,7 @@ export const MAJORS = ['CS', 'DMET'];
 export const SEASONS = ['Winter', 'Spring', 'Summer'];
 
 const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const groupStyle = { border: '1px solid #cbd2d9', borderRadius: 6, padding: 12, margin: 0 };
+const groupStyle = { border: '1px solid var(--border-strong)', borderRadius: 6, padding: 12, margin: 0 };
 
 function toForm(course) {
   const semesters = { CS: '', DMET: '' };
@@ -178,7 +178,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
           type="search" placeholder="Search courses by code or name" value={prereqSearch}
           onChange={(e) => setPrereqSearch(e.target.value)} style={{ width: '100%', marginBottom: 8 }}
         />
-        <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #e4e7eb', padding: 8 }}>
+        <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid var(--chip)', padding: 8 }}>
           {visible.length === 0 && <span style={{ fontSize: 14 }}>No matching courses.</span>}
           {visible.map((c) => (
             <label key={c._id} style={{ display: 'block', fontSize: 14, marginBottom: 4 }}>

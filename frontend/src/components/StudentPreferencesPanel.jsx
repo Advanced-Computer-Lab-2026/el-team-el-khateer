@@ -57,7 +57,7 @@ export default function StudentPreferencesPanel({ studentId }) {
   const prefs = data.preferences;
 
   return (
-    <div style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20, marginTop: 16 }}>
+    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 12, padding: 20, marginTop: 16 }}>
       <h2 style={{ marginTop: 0 }}>Scheduling preferences</h2>
 
       {!prefs ? (
@@ -67,7 +67,7 @@ export default function StudentPreferencesPanel({ studentId }) {
         </p>
       ) : (
         <>
-          <p style={{ color: '#555' }}>
+          <p style={{ color: 'var(--ink-2)' }}>
             Last updated: {new Date(prefs.updatedAt).toLocaleString('en-GB')}
           </p>
 
@@ -83,7 +83,7 @@ export default function StudentPreferencesPanel({ studentId }) {
           <h3>Note</h3>
           <p>{prefs.note ? prefs.note : 'No note.'}</p>
 
-          <p style={{ color: '#777', fontSize: 14 }}>
+          <p style={{ color: 'var(--muted)', fontSize: 14 }}>
             Preferences are not guaranteed and cannot override course requirements,
             prerequisites, capacity, clashes or credit-hour limits.
           </p>

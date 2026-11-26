@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings.
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 
 // The 7 checks of req 79, in the order the server sorts them.
 const CHECKS = [

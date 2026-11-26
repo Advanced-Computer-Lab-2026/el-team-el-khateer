@@ -63,16 +63,15 @@ export default function Profile() {
   return (
     <div>
       <h2>My profile</h2>
-      <table>
-        <tbody>
+      <section className="info-card">
+        <div className="info-grid">
           {rows.map(([label, value]) => (
-            <tr key={label}>
-              <th style={{ textAlign: 'left', paddingRight: 24 }}>{label}</th>
-              <td>{value ?? '-'}</td>
-            </tr>
+            <p key={label}>
+              <strong>{label}</strong> {value ?? '-'}
+            </p>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </section>
     </div>
   );
 }

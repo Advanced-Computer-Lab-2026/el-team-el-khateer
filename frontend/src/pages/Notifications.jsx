@@ -62,15 +62,15 @@ export default function Notifications() {
             <li
               key={item._id}
               style={{
-                border: '1px solid #d0d5dd',
+                border: '1px solid var(--border-strong)',
                 borderRadius: 8,
                 padding: 12,
-                background: item.isRead ? '#fff' : '#f8f9fb',
+                background: item.isRead ? '#fff' : 'var(--gold-soft)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                 <strong>{item.title}</strong>
-                {!item.isRead && <span style={{ color: '#0a5dc2' }}>Unread</span>}
+                {!item.isRead && <span style={{ color: 'var(--red-dark)' }}>Unread</span>}
               </div>
               <p style={{ margin: '8px 0' }}>{item.message}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>

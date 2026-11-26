@@ -113,7 +113,7 @@ export default function Advisors() {
         </thead>
         <tbody>
           {rows.map((a) => (
-            <tr key={a.email} style={{ borderTop: '1px solid #e4e7eb' }}>
+            <tr key={a.email} style={{ borderTop: '1px solid var(--chip)' }}>
               <td style={cell}>{a.fullName}</td>
               <td style={cell}>{a.email}</td>
               <td style={{ ...cell, textAlign: 'right' }}>
@@ -167,7 +167,7 @@ export default function Advisors() {
             style={{
               marginTop: 12,
               padding: 12,
-              border: '1px solid #cbd2d9',
+              border: '1px solid var(--border-strong)',
               borderRadius: 4,
               background: '#fff',
             }}

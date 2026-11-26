@@ -7,7 +7,7 @@ import { StatusBadge } from '../components/graduationPlan/planParts';
 // advising students: every remaining course goes in one of the three Term Slots (the next Winter, Spring and
 // Summer). The page shows each rule as a live warning, but the server checks every rule again on save and submit.
 // Save draft keeps an unfinished plan private to the advisor; Submit needs a complete, valid plan.
-const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid #eee', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' };
 
 // The same rules as services/graduationPlanValidator.js, for the live warnings only.
 function checkLocal(ctx, assignment, exitCourseId) {
@@ -206,7 +206,7 @@ export default function GraduationPlanBuilder() {
       <p><small>Assign every remaining course to a term. {ctx.electivesNeeded > 0 ? `Choose ${ctx.electivesNeeded} elective(s) - only the electives still needed are required.` : ''}</small></p>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+          <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
             <th>Course</th>
             <th>Name</th>
             <th>Credit hours</th>

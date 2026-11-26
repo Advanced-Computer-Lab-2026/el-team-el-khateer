@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 import { COURSE_TYPES } from '../CourseForm';
 
 // Same table look as SlotList / Courses.
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'middle' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 

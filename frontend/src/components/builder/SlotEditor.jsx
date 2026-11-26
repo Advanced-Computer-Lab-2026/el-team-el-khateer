@@ -3,12 +3,12 @@ import { api } from '../../api/client';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings,
 // same button shape as the Assign buttons in SlotList.
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'middle' };
-const band = { ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
+const band = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)' };
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
-const control = { padding: '4px 10px', borderRadius: 6, fontSize: 13, border: '1px solid #cbd2d9', background: '#fff', color: '#1f2933' };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
+const control = { padding: '4px 10px', borderRadius: 6, fontSize: 13, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)' };
 const TYPE_ORDER = { lecture: 0, tutorial: 1, lab: 2 };
 
 const typeName = (type) => type.charAt(0).toUpperCase() + type.slice(1);
@@ -20,7 +20,7 @@ function Badge({ colors = GREY, children }) {
 
 function ActionButton({ variant, disabled, children, ...props }) {
   const look = {
-    primary: { background: '#1f2933', borderColor: '#1f2933', color: '#fff' },
+    primary: { background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff' },
     danger: { borderColor: '#fda29b', color: '#b42318' },
   }[variant] || {};
   return (
@@ -31,7 +31,7 @@ function ActionButton({ variant, disabled, children, ...props }) {
         ...control,
         minWidth: 76,
         cursor: disabled ? 'not-allowed' : 'pointer',
-        ...(disabled ? { color: '#9aa5b1', background: '#f5f7fa' } : look),
+        ...(disabled ? { color: 'var(--muted)', background: 'var(--surface-2)' } : look),
       }}
       {...props}
     >
@@ -139,7 +139,7 @@ export default function SlotEditor({ session, onChange }) {
       <div style={panel}>
         {loading && groups.length === 0 && <p style={{ margin: 0 }}>Loading assigned slots...</p>}
         {!loading && groups.length === 0 && (
-          <p style={{ margin: 0, color: '#52606d' }}>
+          <p style={{ margin: 0, color: 'var(--muted)' }}>
             No slots are assigned yet. Use the <strong>Assign</strong> buttons above, then change or remove them here.
           </p>
         )}
@@ -168,13 +168,13 @@ export default function SlotEditor({ session, onChange }) {
                         <td style={{ ...cell, width: 90 }}>{typeName(row.slot.type)}</td>
                         <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                           <Badge colors={GREEN}>Group {row.slot.groupNumber}</Badge>{' '}
-                          <span style={{ fontSize: 13, color: '#52606d' }}>
+                          <span style={{ fontSize: 13, color: 'var(--muted)' }}>
                             {timeText(row.slot)}{row.slot.room ? ` · ${row.slot.room}` : ''}
                           </span>
                         </td>
                         <td style={cell}>
                           {row.options.length === 0 ? (
-                            <small style={{ color: '#52606d' }}>No other {row.slot.type} groups</small>
+                            <small style={{ color: 'var(--muted)' }}>No other {row.slot.type} groups</small>
                           ) : (
                             <select
                               value={picked}
@@ -220,7 +220,7 @@ export default function SlotEditor({ session, onChange }) {
           </div>
         )}
 
-        <p style={{ margin: '12px 0 0', fontSize: 13, color: '#52606d' }}>
+        <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--muted)' }}>
           A new group must not overlap the student's other slots; its seat is taken before the old one is released.
           Removing a slot frees its seat for other students.
         </p>

@@ -12,7 +12,7 @@ const EMPTY_GROUP = { major: "CS", semester: 1 };
 const EMPTY_SLOT = { type: "lecture", groupNumber: 1, day: "Saturday", startTime: "08:30", endTime: "10:00", room: "", maxCapacity: "" };
 
 const fieldStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: 14 };
-const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid #e4e7eb" };
+const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid var(--chip)" };
 const box = { background: "#fff", padding: 20, borderRadius: 6 };
 
 const termName = (t) => `${t.season} ${t.academicYear}`;
@@ -24,7 +24,7 @@ function StatusBadge({ status }) {
   return (
     <span style={{
       padding: "2px 8px", borderRadius: 10, fontSize: 12,
-      background: published ? "#d1fadf" : "#e4e7eb", color: published ? "#067647" : "#3e4c59",
+      background: published ? "#d1fadf" : "var(--chip)", color: published ? "#067647" : "var(--ink-2)",
     }}>
       {published ? "Published" : "Draft"}
     </span>
@@ -95,7 +95,7 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
           </Field>
         </div>
         {initial.assignedCount > 0 && (
-          <p style={{ color: "#52606d", fontSize: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
             {initial.assignedCount} student(s) are assigned to this slot, so the capacity cannot go below that.
           </p>
         )}
@@ -276,7 +276,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
             title={offering.deleteBlockedReason || ""}>Delete offering</button>
         </div>
         {offering.deleteBlockedReason && (
-          <p style={{ color: "#52606d", fontSize: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
             This offering cannot be deleted. {offering.deleteBlockedReason}
           </p>
         )}
@@ -311,7 +311,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
                   <button onClick={() => removeSlot(s)} disabled={busy || Boolean(s.deleteBlockedReason)}
                     title={s.deleteBlockedReason || ""}>Delete</button>
                   {s.deleteBlockedReason && (
-                    <div style={{ color: "#52606d", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
+                    <div style={{ color: "var(--muted)", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
                   )}
                 </td>
               </tr>
@@ -414,7 +414,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         <h3>Lecture, tutorial and lab slots</h3>
         {form.slots.map((s, i) => (
-          <div key={i} style={{ border: "1px solid #e4e7eb", borderRadius: 6, padding: 12, marginBottom: 12 }}>
+          <div key={i} style={{ border: "1px solid var(--chip)", borderRadius: 6, padding: 12, marginBottom: 12 }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
               <Field label="Type">
                 <select value={s.type} onChange={(e) => setRow("slots", i, "type", e.target.value)}>

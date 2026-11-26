@@ -8,11 +8,11 @@ import { api } from '../api/client';
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
-const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid #cbd2d9', background: '#fff', color: '#1f2933', height: 34 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
-const head = { ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59', whiteSpace: 'nowrap' };
-const muted = { color: '#7b8794', fontSize: 13 };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
+const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
+const muted = { color: 'var(--muted)', fontSize: 13 };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const AMBER = { background: '#fef0c7', color: '#b54708' };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const BLUE = { background: '#dbeafe', color: '#1d4ed8' };
@@ -55,7 +55,7 @@ function Badge({ colors = GREY, children }) {
 function Stat({ label, value, hint }) {
   return (
     <div style={{ ...panel, marginBottom: 0, flex: '1 1 150px', minWidth: 150 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: '#3e4c59' }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>{label}</div>
       <div style={{ fontSize: 26, fontWeight: 600, margin: '4px 0' }}>{value}</div>
       {hint && <div style={muted}>{hint}</div>}
     </div>
@@ -247,7 +247,7 @@ export default function PendingWork() {
 
       <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#3e4c59', marginBottom: 4 }}>Group by</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 4 }}>Group by</div>
           <div role="group" aria-label="Group by" style={{ display: 'flex', gap: 4 }}>
             {GROUPS.map((g) => (
               <button
@@ -258,7 +258,7 @@ export default function PendingWork() {
                 style={{
                   ...control,
                   fontWeight: 500,
-                  ...(groupBy === g.value ? { background: '#1f2933', borderColor: '#1f2933', color: '#fff' } : {}),
+                  ...(groupBy === g.value ? { background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff' } : {}),
                 }}
               >
                 {g.label}
@@ -267,7 +267,7 @@ export default function PendingWork() {
           </div>
         </div>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#3e4c59' }}>Workflow status</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>Workflow status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...control, minWidth: 220 }}>
             <option value="">All statuses</option>
             {data.workflowStatuses.map((s) => (
@@ -283,7 +283,7 @@ export default function PendingWork() {
           type="button"
           disabled={!filtering}
           onClick={() => { setStatus(''); setOnlyPending(false); }}
-          style={{ ...control, minWidth: 84, ...(filtering ? {} : { color: '#9aa5b1', background: '#f5f7fa', cursor: 'not-allowed' }) }}
+          style={{ ...control, minWidth: 84, ...(filtering ? {} : { color: 'var(--muted)', background: 'var(--surface-2)', cursor: 'not-allowed' }) }}
         >
           Clear
         </button>

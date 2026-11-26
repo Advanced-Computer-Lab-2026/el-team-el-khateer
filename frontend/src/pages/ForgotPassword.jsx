@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import AuthShell from '../components/AuthShell';
 
 export default function ForgotPassword() {
   const [step, setStep] = useState(1); // 1: Send OTP, 2: Verify OTP, 3: New Password, 4: Success
@@ -90,83 +92,104 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div style={{ maxWidth: '420px', margin: '60px auto', padding: '24px', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-      <h2 style={{ textAlign: 'center', marginBottom: '20px' }}>Reset Password</h2>
+    <AuthShell>
+      <div className="auth-card">
+        <h2>Reset password</h2>
+        <p className="lead">
+          {step === 1 && 'We will email a one-time code to your GUC address.'}
+          {step === 2 && 'Enter the code we sent you.'}
+          {step === 3 && 'Choose a new password.'}
+          {step === 4 && 'You are all set.'}
+        </p>
 
-      {error && <div style={{ background: '#fed7d7', color: '#9b2c2c', padding: '10px', borderRadius: '6px', marginBottom: '15px' }}>{error}</div>}
-      {message && <div style={{ background: '#c6f6d5', color: '#22543d', padding: '10px', borderRadius: '6px', marginBottom: '15px' }}>{message}</div>}
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+        {message && <div className="alert alert-ok" role="status">{message}</div>}
 
-      {step === 1 && (
-        <form onSubmit={handleRequestOtp}>
-          <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>GUC Email</label>
-          <input
-            type="email"
-            required
-            placeholder="e.g. name@student.guc.edu.eg"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '6px', border: '1px solid #ccc' }}
-          />
-          <button type="submit" disabled={loading} style={{ width: '100%', padding: '12px', background: '#004085', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-            {loading ? 'Sending Code...' : 'Send OTP'}
-          </button>
-        </form>
-      )}
+        {step === 1 && (
+          <form onSubmit={handleRequestOtp} style={{ display: 'grid', gap: 16 }}>
+            <div className="field">
+              <label htmlFor="fp-email">GUC email</label>
+              <input
+                id="fp-email"
+                type="email"
+                required
+                autoComplete="username"
+                placeholder="e.g. name@student.guc.edu.eg"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={loading}>{loading ? 'Sending code...' : 'Send OTP'}</button>
+          </form>
+        )}
 
-      {step === 2 && (
-        <form onSubmit={handleVerifyOtp}>
-          <p style={{ marginBottom: '12px', fontSize: '14px' }}>Enter the 6-digit OTP code sent to <strong>{email}</strong></p>
-          <input
-            type="text"
-            required
-            maxLength={6}
-            placeholder="6-digit OTP"
-            value={otp}
-            onChange={(e) => setOtp(e.target.value)}
-            style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '6px', border: '1px solid #ccc', letterSpacing: '2px', textAlign: 'center' }}
-          />
-          <button type="submit" disabled={loading} style={{ width: '100%', padding: '12px', background: '#004085', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-            {loading ? 'Verifying...' : 'Verify OTP'}
-          </button>
-        </form>
-      )}
+        {step === 2 && (
+          <form onSubmit={handleVerifyOtp} style={{ display: 'grid', gap: 16 }}>
+            <p style={{ margin: 0, fontSize: 14 }}>Enter the 6-digit OTP code sent to <strong>{email}</strong></p>
+            <div className="field">
+              <label htmlFor="fp-otp">One-time code</label>
+              <input
+                id="fp-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                maxLength={6}
+                placeholder="6-digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                style={{ letterSpacing: '0.4em', textAlign: 'center', fontSize: 18, fontWeight: 700 }}
+              />
+            </div>
+            <button type="submit" disabled={loading}>{loading ? 'Verifying...' : 'Verify OTP'}</button>
+          </form>
+        )}
 
-      {step === 3 && (
-        <form onSubmit={handleResetPassword}>
-          <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>New Password</label>
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Enter new password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '6px', border: '1px solid #ccc' }}
-          />
-          <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>Confirm New Password</label>
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Confirm new password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '6px', border: '1px solid #ccc' }}
-          />
-          <button type="submit" disabled={loading} style={{ width: '100%', padding: '12px', background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-            {loading ? 'Updating...' : 'Reset Password'}
-          </button>
-        </form>
-      )}
+        {step === 3 && (
+          <form onSubmit={handleResetPassword} style={{ display: 'grid', gap: 16 }}>
+            <div className="field">
+              <label htmlFor="fp-new">New password</label>
+              <input
+                id="fp-new"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="fp-confirm">Confirm new password</label>
+              <input
+                id="fp-confirm"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                placeholder="Repeat the new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={loading}>{loading ? 'Updating...' : 'Reset Password'}</button>
+          </form>
+        )}
 
-      {step === 4 && (
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ color: '#2f855a', fontWeight: 'bold', marginBottom: '15px' }}>Password updated successfully!</p>
-          <a href="/login" style={{ color: '#2b6cb0', textDecoration: 'none', fontWeight: 'bold' }}>Proceed to Login &rarr;</a>
-        </div>
-      )}
-    </div>
+        {step === 4 && (
+          <div style={{ textAlign: 'center', display: 'grid', gap: 12 }}>
+            <p className="alert alert-ok" style={{ margin: 0, fontWeight: 600 }}>Password updated successfully!</p>
+            <Link to="/login">Proceed to Login &rarr;</Link>
+          </div>
+        )}
+
+        {step !== 4 && (
+          <div className="auth-foot">
+            <Link to="/login">&larr; Back to login</Link>
+          </div>
+        )}
+      </div>
+    </AuthShell>
   );
 }
-
-//not sure about this one

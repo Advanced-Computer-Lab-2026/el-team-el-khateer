@@ -3,7 +3,7 @@ import { api } from '../api/client';
 
 const panel = { background: '#fff', padding: 20, borderRadius: 6, maxWidth: 900 };
 const field = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' };
 
 function termName(term) {
   return `${term.season} ${term.academicYear}`;

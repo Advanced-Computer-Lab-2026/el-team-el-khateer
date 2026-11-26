@@ -49,14 +49,14 @@ function toPayload(form) {
 }
 
 const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' };
 
 function Field({ label, hint, ...input }) {
   return (
     <label style={fieldStyle}>
       <span>{label}</span>
       <input required {...input} />
-      {hint && <small style={{ color: '#52606d' }}>{hint}</small>}
+      {hint && <small style={{ color: 'var(--muted)' }}>{hint}</small>}
     </label>
   );
 }

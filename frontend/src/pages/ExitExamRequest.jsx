@@ -111,7 +111,7 @@ export default function ExitExamRequest() {
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '1rem' }}>
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+            <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
               <th>Course</th>
               <th>Name</th>
               <th>Credit hours</th>
@@ -121,7 +121,7 @@ export default function ExitExamRequest() {
           </thead>
           <tbody>
             {failedCourses.map((c) => (
-              <tr key={c._id} style={{ borderBottom: '1px solid #eee' }}>
+              <tr key={c._id} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td>{c.code}</td>
                 <td>{c.name}</td>
                 <td>{c.creditHours}</td>
@@ -170,7 +170,7 @@ export default function ExitExamRequest() {
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+            <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
               <th>Requested</th>
               <th>Course</th>
               <th>Reason</th>
@@ -181,7 +181,7 @@ export default function ExitExamRequest() {
           </thead>
           <tbody>
             {requests.map((r) => (
-              <tr key={r._id} style={{ borderBottom: '1px solid #eee', verticalAlign: 'top' }}>
+              <tr key={r._id} style={{ borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
                 <td>{formatDate(r.createdAt)}</td>
                 <td>
                   {r.courseCode} - {r.courseName}

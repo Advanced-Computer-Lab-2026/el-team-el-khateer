@@ -90,77 +90,81 @@ export default function StudentDetails() {
 
       <h1>Student Details</h1>
 
-      <h2>{student.fullName}</h2>
+      <section className="info-card">
+        <h2>{student.fullName}</h2>
+        <div className="info-grid">
 
-      <p>
+        <p>
         <strong>Student ID:</strong> {student.studentId}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>GUC Email:</strong> {student.email}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Student Type:</strong> {student.studentType}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Faculty:</strong> {student.faculty || '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Major:</strong> {student.major || '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Current Semester:</strong> {student.currentSemester || '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Study Group:</strong> {student.studyGroup || '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>GPA:</strong> {student.gpa ?? '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Academic Standing:</strong> {student.academicStanding || '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Probation Count:</strong> {student.probationCount ?? 0}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Consecutive Probation Semesters:</strong>{' '}
         {student.consecutiveProbationSemesters ?? 0}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Assigned Advisor:</strong>{' '}
         {student.advisor ? student.advisor.fullName : '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Advisor Email:</strong>{' '}
         {student.advisor ? student.advisor.email : '—'}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Workflow Status:</strong> {student.workflowStatus}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Blocking Step:</strong> {student.blockingStep}
-      </p>
+        </p>
 
-      <p>
+        <p>
         <strong>Last Update:</strong>{' '}
         {student.lastUpdate
           ? new Date(student.lastUpdate).toLocaleString()
           : '—'}
-      </p>
+        </p>
+        </div>
+      </section>
 
       <AccountStatusButton
         user={student}

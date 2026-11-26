@@ -11,7 +11,7 @@
   const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 
-  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign:
+  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign:
   'top' };
 
   const majorsText = (c) => c.majors.map((m) => `${m.major} (semester ${m.recommendedSemester})`).join(', ');

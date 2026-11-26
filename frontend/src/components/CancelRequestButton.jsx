@@ -51,7 +51,7 @@ export default function CancelRequestButton({ record, onDone }) {
         </button>
       )}
       {confirming && (
-        <div style={{ padding: 12, border: '1px solid #ddd', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
+        <div style={{ padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
           <p style={{ marginTop: 0 }}>
             <strong>Confirm:</strong> cancel this approved extra-hours request. Its extra hours stop counting for the
             student. This cannot be undone.

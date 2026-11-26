@@ -68,7 +68,7 @@ export default function SettlementChoice({ request, onChanged }) {
 
       {chosen === 'defer' ? (
         // Req 92: in-page confirmation (no browser pop-up).
-        <div style={{ padding: 12, border: '1px solid #ddd', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
+        <div style={{ padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
           <p style={{ marginTop: 0 }}>
             <strong>Confirm:</strong> {egp(request.total)} will be added to your{' '}
             <strong>{request.nextInstallment}</strong>. Your extra hours become active immediately. Nothing is charged

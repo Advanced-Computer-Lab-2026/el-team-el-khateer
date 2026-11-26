@@ -14,9 +14,9 @@ function slotLabel(s) {
   return `${s.type} group ${s.groupNumber} - ${s.day} ${s.startTime}-${s.endTime}, ${s.room}`;
 }
 
-const box = { border: '1px solid #ddd', borderRadius: 12, padding: 16, marginTop: 16 };
-const th = { padding: 8, textAlign: 'left', borderBottom: '2px solid #ddd' };
-const td = { padding: 8, borderBottom: '1px solid #eee' };
+const box = { border: '1px solid var(--border-strong)', borderRadius: 12, padding: 16, marginTop: 16 };
+const th = { padding: 8, textAlign: 'left', borderBottom: '2px solid var(--border-strong)' };
+const td = { padding: 8, borderBottom: '1px solid var(--border)' };
 
 /* ------------------------------ Templates tab ------------------------------ */
 
@@ -287,7 +287,7 @@ function AssignTab({ term, major, semester }) {
           </select>
         </label>
         {groups.length === 0 && (
-          <span style={{ marginLeft: 8, color: '#777' }}>
+          <span style={{ marginLeft: 8, color: 'var(--muted)' }}>
             No published templates for {major} semester {semester}.
           </span>
         )}

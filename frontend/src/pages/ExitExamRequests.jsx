@@ -19,7 +19,7 @@ const STATUS_LABELS = { pending: 'Pending Coordinator Decision', approved: 'Appr
 const STATUS_COLORS = { pending: '#b26a00', approved: 'green', rejected: 'crimson' };
 
 const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—');
-const cell = { textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 
 export default function ExitExamRequests() {
   const [status, setStatus] = useState('pending');
@@ -193,7 +193,7 @@ export default function ExitExamRequests() {
 
                   {isOpen && (
                     <tr>
-                      <td colSpan={7} style={{ ...cell, background: '#f8fafc' }}>
+                      <td colSpan={7} style={{ ...cell, background: 'var(--surface-2)' }}>
                         <label htmlFor={`note-${r._id}`} style={{ display: 'block', marginBottom: '0.25rem' }}>
                           Response note for {r.student?.fullName || 'the student'} ({r.courseCode})
                         </label>

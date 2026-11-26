@@ -163,7 +163,7 @@ export default function ExtraHoursRequest() {
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+                <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                   <th></th>
                   <th>Course</th>
                   <th>Name</th>
@@ -178,7 +178,7 @@ export default function ExtraHoursRequest() {
                 {courses.map((c) => {
                   const isChosen = c._id in selected;
                   return (
-                    <tr key={c._id} style={{ borderBottom: '1px solid #eee' }}>
+                    <tr key={c._id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td>
                         <input
                           type="checkbox"

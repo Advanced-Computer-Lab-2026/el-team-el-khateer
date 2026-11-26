@@ -119,7 +119,7 @@ export default function GraduationPlans() {
           <p>{plans.length} plan{plans.length === 1 ? '' : 's'}</p>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+              <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                 <th>Submitted</th>
                 <th>Student</th>
                 {isCoordinator && <th>Advisor</th>}
@@ -136,7 +136,7 @@ export default function GraduationPlans() {
                   onClick={() => open(p._id)}
                   onKeyDown={(e) => e.key === 'Enter' && open(p._id)}
                   tabIndex={0}
-                  style={{ borderBottom: '1px solid #eee', cursor: 'pointer' }}
+                  style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                 >
                   <td>{p.submittedAt ? formatDate(p.submittedAt) : <em>not submitted</em>}</td>
                   <td>{p.student?.fullName}<br /><small>{p.student?.studentId}</small></td>

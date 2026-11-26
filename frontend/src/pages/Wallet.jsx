@@ -50,13 +50,13 @@ export default function Wallet() {
 
       <div
         style={{
-          background: '#f4f6fb',
+          background: 'var(--surface-2)',
           borderRadius: 12,
           padding: 20,
           marginBottom: 24,
         }}
       >
-        <div style={{ fontSize: 14, color: '#555' }}>Current balance</div>
+        <div style={{ fontSize: 14, color: 'var(--ink-2)' }}>Current balance</div>
         <div style={{ fontSize: 36, fontWeight: 700 }}>{balance} EGP</div>
       </div>
 
@@ -67,7 +67,7 @@ export default function Wallet() {
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+            <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
               <th style={{ padding: 8 }}>Date</th>
               <th style={{ padding: 8 }}>Type</th>
               <th style={{ padding: 8 }}>Related request / payment</th>
@@ -79,7 +79,7 @@ export default function Wallet() {
             {transactions.map((t) => {
               const isRefund = t.type === 'refund';
               return (
-                <tr key={t._id} style={{ borderBottom: '1px solid #eee' }}>
+                <tr key={t._id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: 8 }}>{formatDate(t.date)}</td>
                   <td style={{ padding: 8 }}>{isRefund ? 'Refund credit' : 'Payment debit'}</td>
                   <td style={{ padding: 8 }}>{t.relatedTo}</td>

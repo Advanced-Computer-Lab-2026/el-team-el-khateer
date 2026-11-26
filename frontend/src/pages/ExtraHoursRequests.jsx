@@ -134,7 +134,7 @@ export default function ExtraHoursRequests() {
           <p>{requests.length} request{requests.length === 1 ? '' : 's'}</p>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+              <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                 <th>Submitted</th>
                 <th>Student</th>
                 <th>Advisor</th>
@@ -156,7 +156,7 @@ export default function ExtraHoursRequests() {
                     onClick={() => open(r._id)}
                     onKeyDown={(e) => e.key === 'Enter' && open(r._id)}
                     tabIndex={0}
-                    style={{ borderBottom: '1px solid #eee', cursor: 'pointer' }}
+                    style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                   >
                     <td>{formatDate(r.createdAt)}</td>
                     <td>{r.student?.fullName}<br /><small>{r.student?.studentId}</small></td>

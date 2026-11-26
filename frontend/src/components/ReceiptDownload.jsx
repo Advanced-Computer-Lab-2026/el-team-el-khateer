@@ -80,7 +80,7 @@ function ReceiptView({ receipt }) {
   return (
     <section
       aria-label={receipt.title}
-      style={{ display: 'block', marginTop: 12, padding: 12, border: '1px solid #ddd', borderRadius: 8, maxWidth: 560, textAlign: 'left' }}
+      style={{ display: 'block', marginTop: 12, padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, maxWidth: 560, textAlign: 'left' }}
     >
       <h3 style={{ marginTop: 0 }}>{receipt.title}</h3>
       <p style={{ fontWeight: 700, color: receipt.notPaid ? '#b42318' : '#067647' }}>{receipt.statusLabel}</p>

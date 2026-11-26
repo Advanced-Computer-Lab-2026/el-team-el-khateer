@@ -6,7 +6,7 @@ import { BORDER, MUTED, typeName } from './styles';
 //   timeSlots: [{ slot, startTime, endTime }]   days: [{ day, isDayOff, sessions }]
 
 const td = { border: `1px solid ${BORDER}`, padding: 8, verticalAlign: 'top' };
-const th = { ...td, background: '#f5f7fa', fontSize: 13, textAlign: 'center' };
+const th = { ...td, background: 'var(--surface-2)', fontSize: 13, textAlign: 'center' };
 
 function SessionCell({ session }) {
   return (
@@ -43,7 +43,7 @@ export default function WeeklyCalendar({ timeSlots = [], days = [] }) {
               {d.isDayOff ? (
                 <td
                   colSpan={timeSlots.length}
-                  style={{ ...td, background: '#f5f7fa', color: MUTED, fontStyle: 'italic', textAlign: 'center', verticalAlign: 'middle' }}
+                  style={{ ...td, background: 'var(--surface-2)', color: MUTED, fontStyle: 'italic', textAlign: 'center', verticalAlign: 'middle' }}
                 >
                   Day off
                 </td>

@@ -9,7 +9,7 @@ const EMPTY = { search: '', dateFrom: '', dateTo: '', option: '', status: '' };
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
 const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
-const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid #cbd2d9', background: '#fff', color: '#1f2933', height: 34 };
+const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
 
 // Dropdowns draw their own chevron so the arrow always sits inside the box (same in every browser).
 const CHEVRON =
@@ -23,10 +23,10 @@ const selectControl = {
   background: `#fff ${CHEVRON} no-repeat right 10px center`,
   cursor: 'pointer',
 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
-const head = { ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59', whiteSpace: 'nowrap' };
-const muted = { color: '#7b8794', fontSize: 13 };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
+const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
+const muted = { color: 'var(--muted)', fontSize: 13 };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const STATUS_COLORS = {
   paid: { background: '#d1fadf', color: '#067647' },
   pending: { background: '#fef0c7', color: '#b54708' },
@@ -65,14 +65,14 @@ function Badge({ colors = GREY, children }) {
 function Field({ label, grow, children }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: grow ? '1 1 100%' : '0 0 auto' }}>
-      <span style={{ fontSize: 12, fontWeight: 600, color: '#3e4c59' }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>{label}</span>
       {children}
     </label>
   );
 }
 
 function Button({ variant, disabled, type = 'button', children, ...props }) {
-  const look = variant === 'primary' ? { background: '#1f2933', borderColor: '#1f2933', color: '#fff' } : {};
+  const look = variant === 'primary' ? { background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff' } : {};
   return (
     <button
       type={type}
@@ -82,7 +82,7 @@ function Button({ variant, disabled, type = 'button', children, ...props }) {
         minWidth: 84,
         fontWeight: 500,
         cursor: disabled ? 'not-allowed' : 'pointer',
-        ...(disabled ? { color: '#9aa5b1', background: '#f5f7fa' } : look),
+        ...(disabled ? { color: 'var(--muted)', background: 'var(--surface-2)' } : look),
       }}
       {...props}
     >
@@ -272,7 +272,7 @@ export default function FinancialRecords() {
                     onMouseEnter={() => setHovered(r.id)}
                     onMouseLeave={() => setHovered(null)}
                     tabIndex={0}
-                    style={{ cursor: 'pointer', background: hovered === r.id ? '#f5f7fa' : undefined }}
+                    style={{ cursor: 'pointer', background: hovered === r.id ? 'var(--surface-2)' : undefined }}
                   >
                     <td style={cell}>
                       <div style={{ whiteSpace: 'nowrap' }}>{r.student ? r.student.fullName : '-'}</div>

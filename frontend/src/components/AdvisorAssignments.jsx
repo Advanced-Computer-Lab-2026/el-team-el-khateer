@@ -101,7 +101,7 @@ export default function AdvisorAssignments({ refreshKey }) {
             const needsAdvisor = !s.advisor || !s.advisor.isInAdvisingSystem;
             const chosen = choice[s.studentId] || '';
             return (
-              <tr key={s.studentId} style={{ borderTop: '1px solid #e4e7eb' }}>
+              <tr key={s.studentId} style={{ borderTop: '1px solid var(--chip)' }}>
                 <td style={cell}>{s.studentId}</td>
                 <td style={cell}>{s.fullName}</td>
                 <td style={{ ...cell, color: needsAdvisor ? ORANGE : undefined }}>
@@ -143,7 +143,7 @@ export default function AdvisorAssignments({ refreshKey }) {
       </table>
 
       {historyFor && (
-        <div style={{ marginTop: 16, padding: 12, border: '1px solid #cbd2d9', borderRadius: 4, background: '#fff' }}>
+        <div style={{ marginTop: 16, padding: 12, border: '1px solid var(--border-strong)', borderRadius: 4, background: '#fff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <strong>Advisor history: {historyFor.fullName} ({historyFor.studentId})</strong>
             <button onClick={() => setHistoryFor(null)}>Close</button>
@@ -162,7 +162,7 @@ export default function AdvisorAssignments({ refreshKey }) {
               </thead>
               <tbody>
                 {history.map((h, i) => (
-                  <tr key={i} style={{ borderTop: '1px solid #e4e7eb' }}>
+                  <tr key={i} style={{ borderTop: '1px solid var(--chip)' }}>
                     <td style={cell}>{h.advisor ? h.advisor.fullName : 'Unknown'}</td>
                     <td style={cell}>{formatDate(h.assignedAt)}</td>
                     <td style={cell}>{h.current ? 'Current' : formatDate(h.endedAt)}</td>

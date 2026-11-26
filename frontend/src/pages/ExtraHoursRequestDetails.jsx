@@ -36,7 +36,7 @@ function DecisionForm({ requestId, onDecided }) {
   }
 
   return (
-    <div style={{ marginTop: 12, padding: 12, background: '#fff', border: '1px solid #ddd', borderRadius: 6 }}>
+    <div style={{ marginTop: 12, padding: 12, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
       <label>
         Response note
         <br />
@@ -142,7 +142,7 @@ export default function ExtraHoursRequestDetails() {
         <h2>Requested courses and itemized cost</h2>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+            <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
               <th>Course</th>
               <th>Name</th>
               <th>Credit hours</th>
@@ -154,7 +154,7 @@ export default function ExtraHoursRequestDetails() {
           </thead>
           <tbody>
             {r.courses.map((c) => (
-              <tr key={String(c.course)} style={{ borderBottom: '1px solid #eee' }}>
+              <tr key={String(c.course)} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td>{c.code}</td>
                 <td>{c.name}</td>
                 <td>{c.creditHours}</td>

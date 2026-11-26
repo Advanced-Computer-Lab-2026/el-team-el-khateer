@@ -148,13 +148,13 @@ export default function Preferences() {
   return (
     <div style={{ maxWidth: 800, margin: '0 auto', padding: 24 }}>
       <h1>Scheduling Preferences</h1>
-      <p style={{ color: '#555' }}>
+      <p style={{ color: 'var(--ink-2)' }}>
         Tell your advisor how you would like your schedule to look. Preferences are not
         guaranteed and cannot override course requirements, prerequisites, capacity, clashes
         or credit-hour limits.
       </p>
       {updatedAt && (
-        <p style={{ color: '#555' }}>Last updated: {new Date(updatedAt).toLocaleString('en-GB')}</p>
+        <p style={{ color: 'var(--ink-2)' }}>Last updated: {new Date(updatedAt).toLocaleString('en-GB')}</p>
       )}
 
       <DayPicker label="Desired days off" value={form.desiredDaysOff} onChange={(v) => set('desiredDaysOff', v)} />

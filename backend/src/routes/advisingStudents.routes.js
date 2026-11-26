@@ -4,7 +4,7 @@ const router = express.Router();
 const { protect } = require('../middleware/auth');
 const { authorize } = require('../middleware/roles');
 
-const { listAdvisingStudents } = require('../controllers/advisingStudent.controller');
+const { listAdvisingStudents, getFilterOptions } = require('../controllers/advisingStudent.controller');
 const { getStudentDetails } = require('../controllers/studentDetails.controller');
 
 // Owner: M5 | Requirements: 50, 51, 52, 53
@@ -17,6 +17,9 @@ router.get(
   authorize('advisor'),
   listAdvisingStudents
 );
+
+// GET /api/advising-students/filter-options (must stay above /:studentId)
+router.get('/filter-options', protect, authorize('advisor'), getFilterOptions);
 
 // GET /api/advising-students/:studentId
 // Req 53: Any advisor can open an advising student's details.

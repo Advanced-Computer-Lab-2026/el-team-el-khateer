@@ -16,7 +16,7 @@ export const navGroups = {
   schedule: { label: 'Schedule', icon: 'calendar' },
   swaps: { label: 'Swaps', icon: 'swap', tabs: true },
   advising: { label: 'My advising', icon: 'userCheck' },
-  record: { label: 'Academic record', icon: 'clock', tabs: true },
+  record: { label: 'Academic record', icon: 'clock' },
   slotchanges: { label: 'Slot changes', icon: 'repeat', tabs: true },
   money: { label: 'Extra hours and wallet', icon: 'wallet' },
   studentGraduation: { label: 'Graduation', icon: 'flag' },
@@ -52,6 +52,7 @@ export const navItems = [
     group: { student: 'record', advisor: 'people', coordinator: 'people' },
   },
   { label: 'Transcript', path: '/transcript', roles: ['student'], studentTypes: ['advising'], page: 'Transcript', group: 'record' },
+  { label: 'Student transcript', path: '/student-transcript', roles: ['advisor', 'coordinator'], page: 'Transcript', hidden: true },
 
   { label: 'Users', path: '/users', roles: ['administrator'], page: 'Users', group: 'people' },
   { label: 'Students', path: '/students', roles: ['coordinator', 'administrator'], page: 'Students', group: 'people' },

@@ -1,5 +1,5 @@
 // Owner: M10 - Requirements 55, 56 - Transcript of one attended academic year + PDF download.
-// Used on the Transcript page (students) and the Academic History page (advisors, coordinators).
+// Used on the Transcript page (students, and advisors/coordinators via /student-transcript).
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 

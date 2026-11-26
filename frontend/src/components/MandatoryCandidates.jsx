@@ -19,8 +19,8 @@ export default function MandatoryCandidates({ studentId }) {
 
   if (error) {
     return (
-      <section>
-        <h2>Mandatory-Course Candidates</h2>
+      <section className="panel">
+        <h3>Mandatory-course candidates</h3>
         <p>{error}</p>
       </section>
     );
@@ -28,8 +28,8 @@ export default function MandatoryCandidates({ studentId }) {
 
   if (!data) {
     return (
-      <section>
-        <h2>Mandatory-Course Candidates</h2>
+      <section className="panel">
+        <h3>Mandatory-course candidates</h3>
         <p>Loading mandatory-course candidates...</p>
       </section>
     );
@@ -38,8 +38,8 @@ export default function MandatoryCandidates({ studentId }) {
   const candidates = [...data.failed, ...data.unattended];
 
   return (
-    <section>
-      <h2>Mandatory-Course Candidates</h2>
+    <section className="panel">
+      <h3>Mandatory-course candidates</h3>
       <p>
         Failed and unattended courses are mandatory unless an approved removal applies.
       </p>

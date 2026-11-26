@@ -246,6 +246,34 @@ a.btn-primary:hover { background: var(--guc-gold); border-color: var(--ink); col
 .contact-role { color: var(--muted); font-size: 13px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); background: var(--surface-2); }
 .empty-note { margin: 0; padding: 16px 14px; color: var(--ink-2); }
+.page-lead { margin: -2px 0 10px; color: var(--muted); }
+.panel > h3 .count {
+  display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px;
+  background: var(--chip); color: var(--ink-2); font-size: 12px; font-weight: 600; vertical-align: 1px;
+}
+.panel > table, .term-card table { width: 100%; }
+.panel > table { border: 0; border-radius: 0; }
+details.term-card { padding: 0; }
+details.term-card > summary.term-head { cursor: pointer; list-style: none; }
+details.term-card > summary.term-head::-webkit-details-marker { display: none; }
+details.term-card > summary.term-head h3::before { content: '▸'; display: inline-block; width: 16px; color: var(--muted); }
+details.term-card[open] > summary.term-head h3::before { content: '▾'; }
+details.term-card[open] > summary.term-head { border-bottom: 1px solid var(--border); }
+details.term-card:not([open]) > summary.term-head { border-bottom: 0; }
+details.term-card > summary.term-head h3 { display: inline; }
+.panel > p { margin: 0; padding: 10px 14px; }
+.panel-body { padding: 10px 12px 2px; }
+.panel-body .term-card { box-shadow: none; }
+
+/* summary tiles (academic history) */
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  border-top: 3px solid var(--guc-gold);
+}
+.stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.stat-value { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; }
 
 /* ---------- app shell ---------- */
 .app-shell { display: flex; min-height: 100vh; }

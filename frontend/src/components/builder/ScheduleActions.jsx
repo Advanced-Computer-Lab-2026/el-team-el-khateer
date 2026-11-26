@@ -5,7 +5,7 @@ import ScheduleStatus from '../schedule/ScheduleStatus';
 // Owner: M1 | Req 80 - mark a completed and valid draft as Ready for Student Review.
 //             Req 81 - process (finalize) a review-ready schedule.
 //             Req 82 - reopen a processed schedule with a required reason (back to Draft).
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 
 export default function ScheduleActions({ session, onChange }) {
   const scheduleId = session?.schedule?._id;

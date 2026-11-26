@@ -111,7 +111,7 @@ export default function MySlotChanges() {
       )}
 
       {data && data.requests.length > 0 && (
-        <div style={{ overflowX: 'auto', maxWidth: 1100 }}>
+        <div style={{ overflowX: 'auto', maxWidth: 1240 }}>
           <table style={table}>
             <thead>
               <tr>

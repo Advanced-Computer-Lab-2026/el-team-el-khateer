@@ -6,7 +6,7 @@ export const STATUS_LABELS = {
   submitted: 'Awaiting Coordinator decision',
   accepted: 'Accepted',
 };
-export const STATUS_COLORS = { draft: '#555', rejected: 'crimson', submitted: '#b26a00', accepted: 'green' };
+export const STATUS_COLORS = { draft: 'var(--ink-2)', rejected: 'crimson', submitted: '#b26a00', accepted: 'green' };
 
 export const formatDate = (value) => (value ? new Date(value).toLocaleString() : '-');
 
@@ -18,18 +18,18 @@ export function StatusBadge({ status }) {
   );
 }
 
-const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid #eee', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' };
 
 // The plan's terms: one block per term with its courses and hour total. `limits` (optional) is the
 // validation.termHours list from the server, shown as "hours / limit".
 export function PlanTerms({ terms, limits }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
       {terms.map((t) => {
         const limit = limits && limits.find((l) => l.label === t.label);
         const over = limit && t.totalHours > limit.limit;
         return (
-          <div key={t.label} style={{ flex: '1 1 280px', border: '1px solid #ddd', borderRadius: 6, padding: 12 }}>
+          <div key={t.label} style={{ flex: '1 1 280px', border: '1px solid var(--border-strong)', borderRadius: 6, padding: 8 }}>
             <h3 style={{ marginTop: 0 }}>{t.label}</h3>
             {t.courses.length === 0 ? (
               <p><small>No courses.</small></p>

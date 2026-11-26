@@ -12,8 +12,8 @@ const EMPTY_GROUP = { major: "CS", semester: 1 };
 const EMPTY_SLOT = { type: "lecture", groupNumber: 1, day: "Saturday", startTime: "08:30", endTime: "10:00", room: "", maxCapacity: "" };
 
 const fieldStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: 14 };
-const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid #e4e7eb" };
-const box = { background: "#fff", padding: 20, borderRadius: 6 };
+const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid var(--chip)" };
+const box = { background: "#fff", padding: 12, borderRadius: 6 };
 
 const termName = (t) => `${t.season} ${t.academicYear}`;
 const groupsText = (groups) => groups.map((g) => `${g.major} sem ${g.semester}`).join(", ");
@@ -24,7 +24,7 @@ function StatusBadge({ status }) {
   return (
     <span style={{
       padding: "2px 8px", borderRadius: 10, fontSize: 12,
-      background: published ? "#d1fadf" : "#e4e7eb", color: published ? "#067647" : "#3e4c59",
+      background: published ? "#d1fadf" : "var(--chip)", color: published ? "#067647" : "var(--ink-2)",
     }}>
       {published ? "Published" : "Draft"}
     </span>
@@ -66,8 +66,8 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
   return (
     <div>
       <h1>{title}</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 900 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
           <Field label="Type">
             <select value={s.type} onChange={(e) => set("type", e.target.value)}>
               {SLOT_TYPES.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
@@ -95,14 +95,14 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
           </Field>
         </div>
         {initial.assignedCount > 0 && (
-          <p style={{ color: "#52606d", fontSize: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
             {initial.assignedCount} student(s) are assigned to this slot, so the capacity cannot go below that.
           </p>
         )}
 
         {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : submitLabel}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -147,7 +147,7 @@ function OfferingEditForm({ offering, onSubmit, onCancel }) {
 
         <h3>Eligible major / semester groups</h3>
         {groups.map((g, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-end", marginBottom: 8 }}>
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-end", marginBottom: 8 }}>
             <Field label="Major">
               <select value={g.major} onChange={(e) => setGroup(i, "major", e.target.value)}>
                 {MAJORS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -166,7 +166,7 @@ function OfferingEditForm({ offering, onSubmit, onCancel }) {
 
         {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -264,7 +264,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
       {notice && <p role="status" style={{ color: "#067647" }}>{notice}</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-      <div style={{ ...box, marginBottom: 16 }}>
+      <div style={{ ...box, marginBottom: 8 }}>
         <p><strong>Term:</strong> {offering.term ? termName(offering.term) : "-"}</p>
         <p><strong>Status:</strong> <StatusBadge status={offering.status} /></p>
         <p><strong>Instructors:</strong> {offering.instructors.length ? offering.instructors.join(", ") : "None assigned"}</p>
@@ -276,7 +276,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
             title={offering.deleteBlockedReason || ""}>Delete offering</button>
         </div>
         {offering.deleteBlockedReason && (
-          <p style={{ color: "#52606d", fontSize: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
             This offering cannot be deleted. {offering.deleteBlockedReason}
           </p>
         )}
@@ -311,7 +311,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
                   <button onClick={() => removeSlot(s)} disabled={busy || Boolean(s.deleteBlockedReason)}
                     title={s.deleteBlockedReason || ""}>Delete</button>
                   {s.deleteBlockedReason && (
-                    <div style={{ color: "#52606d", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
+                    <div style={{ color: "var(--muted)", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
                   )}
                 </td>
               </tr>
@@ -371,10 +371,10 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
   return (
     <div>
       <h1>Create course offering</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 900 }}>
+      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
         {loadError && <p role="alert" style={{ color: "#b42318" }}>{loadError}</p>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <Field label="Course">
             <select required value={form.course} onChange={(e) => setField("course", e.target.value)}>
               <option value="">Select a course</option>
@@ -395,7 +395,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         <h3>Eligible major / semester groups</h3>
         {form.eligibleGroups.map((g, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-end", marginBottom: 8 }}>
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-end", marginBottom: 8 }}>
             <Field label="Major">
               <select value={g.major} onChange={(e) => setRow("eligibleGroups", i, "major", e.target.value)}>
                 {MAJORS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -414,8 +414,8 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         <h3>Lecture, tutorial and lab slots</h3>
         {form.slots.map((s, i) => (
-          <div key={i} style={{ border: "1px solid #e4e7eb", borderRadius: 6, padding: 12, marginBottom: 12 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          <div key={i} style={{ border: "1px solid var(--chip)", borderRadius: 6, padding: 8, marginBottom: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
               <Field label="Type">
                 <select value={s.type} onChange={(e) => setRow("slots", i, "type", e.target.value)}>
                   {SLOT_TYPES.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
@@ -455,7 +455,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         {formError && <p role="alert" style={{ color: "#b42318" }}>{formError}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : "Create offering"}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -597,7 +597,7 @@ export default function Offerings() {
       )}
 
       {terms.length > 0 && (
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 8 }}>
           <label style={{ ...fieldStyle, minWidth: 220 }}>
             <span>Academic term</span>
             <select value={termId} onChange={(e) => setTermId(e.target.value)}>

@@ -19,7 +19,7 @@ const STATUS_MEANING = {
 };
 
 const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—');
-const cell = { textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 
 export default function MyExitExam() {
   const { user } = useAuth();
@@ -46,7 +46,7 @@ export default function MyExitExam() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '1rem' }}
+      style={{ marginBottom: '0.5rem' }}
     >
       ← Back
     </button>
@@ -77,7 +77,7 @@ export default function MyExitExam() {
   const latest = requests[0]; // newest first
 
   return (
-    <div style={{ maxWidth: 900 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>My exit exam</h1>
 
@@ -89,10 +89,10 @@ export default function MyExitExam() {
           <section
             aria-labelledby="latest-exit-exam"
             style={{
-              border: `2px solid ${STATUS_COLORS[latest.status] || '#e4e7eb'}`,
+              border: `2px solid ${STATUS_COLORS[latest.status] || 'var(--chip)'}`,
               borderRadius: 8,
-              padding: '1rem',
-              marginBottom: '2rem',
+              padding: '0.6rem',
+              marginBottom: '0.9rem',
               background: '#fff',
             }}
           >

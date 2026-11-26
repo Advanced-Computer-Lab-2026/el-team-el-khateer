@@ -49,14 +49,14 @@ function toPayload(form) {
 }
 
 const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' };
 
 function Field({ label, hint, ...input }) {
   return (
     <label style={fieldStyle}>
       <span>{label}</span>
       <input required {...input} />
-      {hint && <small style={{ color: '#52606d' }}>{hint}</small>}
+      {hint && <small style={{ color: 'var(--muted)' }}>{hint}</small>}
     </label>
   );
 }
@@ -139,8 +139,8 @@ export default function Terms() {
     return (
       <div>
         <h1>{isNew ? 'Create academic term' : `Update ${editing.season} ${editing.academicYear}`}</h1>
-        <form onSubmit={submit} style={{ maxWidth: 640, background: '#fff', padding: 20, borderRadius: 6 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <form onSubmit={submit} style={{ maxWidth: 640, background: '#fff', padding: 12, borderRadius: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <Field label="Academic year" name="academicYear" value={form.academicYear} onChange={handle}
               placeholder="2026-2027" pattern="\d{4}-\d{4}" title="Use the form 2026-2027" />
             <label style={fieldStyle}>
@@ -167,7 +167,7 @@ export default function Terms() {
 
           {formError && <p role="alert" style={{ color: '#b42318' }}>{formError}</p>}
 
-          <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button type="submit" disabled={saving}>
               {saving ? 'Saving...' : isNew ? 'Create term' : 'Save changes'}
             </button>

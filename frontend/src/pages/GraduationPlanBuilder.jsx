@@ -7,7 +7,7 @@ import { StatusBadge } from '../components/graduationPlan/planParts';
 // advising students: every remaining course goes in one of the three Term Slots (the next Winter, Spring and
 // Summer). The page shows each rule as a live warning, but the server checks every rule again on save and submit.
 // Save draft keeps an unfinished plan private to the advisor; Submit needs a complete, valid plan.
-const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid #eee', verticalAlign: 'top' };
+const cell = { textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' };
 
 // The same rules as services/graduationPlanValidator.js, for the live warnings only.
 function checkLocal(ctx, assignment, exitCourseId) {
@@ -88,7 +88,7 @@ export default function GraduationPlanBuilder() {
   const local = useMemo(() => (ctx ? checkLocal(ctx, assignment, exitCourseId) : null), [ctx, assignment, exitCourseId]);
 
   const back = (
-    <button type="button" onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)} style={{ marginBottom: '1rem' }}>
+    <button type="button" onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)} style={{ marginBottom: '0.5rem' }}>
       &larr; Back to student details
     </button>
   );
@@ -163,7 +163,7 @@ export default function GraduationPlanBuilder() {
     });
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Graduation plan</h1>
       <p>
@@ -206,7 +206,7 @@ export default function GraduationPlanBuilder() {
       <p><small>Assign every remaining course to a term. {ctx.electivesNeeded > 0 ? `Choose ${ctx.electivesNeeded} elective(s) - only the electives still needed are required.` : ''}</small></p>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+          <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
             <th>Course</th>
             <th>Name</th>
             <th>Credit hours</th>
@@ -269,7 +269,7 @@ export default function GraduationPlanBuilder() {
       {message && <p role="status" style={{ color: 'green' }}>{message}</p>}
 
       {!readOnly && !locked && (
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: 8 }}>
           <button type="button" onClick={saveDraft} disabled={busy}>Save draft</button>
           <button type="button" onClick={submit} disabled={busy || local.rules.length > 0 || local.missing.length > 0} style={{ marginLeft: 8 }}>
             Submit to Coordinator

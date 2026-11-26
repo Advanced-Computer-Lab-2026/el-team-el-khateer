@@ -135,7 +135,7 @@ export default function AdvisingStudents() {
           display: 'flex',
           flexWrap: 'wrap',
           gap: '0.75rem',
-          margin: '1rem 0',
+          margin: '0.5rem 0',
         }}
       >
         <input

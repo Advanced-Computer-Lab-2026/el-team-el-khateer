@@ -16,7 +16,7 @@ const SAMPLE_CSV = [
   'HUMA 101,Academic Writing,3,huma,MET,1,Winter|Spring|Summer,none',
 ].join('\r\n') + '\r\n';
 
-const box = { padding: 20, border: '1px solid #ddd', borderRadius: 8, backgroundColor: '#f9f9f9', marginBottom: 20 };
+const box = { padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, backgroundColor: 'var(--surface-2)', marginBottom: 10 };
 const cell = { textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid #ffcdd2', fontSize: 13 };
 
 function downloadSample() {
@@ -69,7 +69,7 @@ export default function CourseImport({ onComplete }) {
   return (
     <div style={box}>
       <h3 style={{ marginTop: 0 }}>Import courses from CSV</h3>
-      <p style={{ fontSize: '0.9rem', color: '#666' }}>
+      <p style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
         The first row must be a header with these columns: <strong>{COLUMNS.join(', ')}</strong>.
         Course type is core, elective or huma. Faculty/major is CS, DMET, MET or BOTH. Use "CS:2|DMET:3" in
         recommended semester when the semester differs per major. Separate several seasons or prerequisites with "|".
@@ -100,7 +100,7 @@ export default function CourseImport({ onComplete }) {
           )}
           {failure.errors.length > 0 && (
             <div style={{ overflowX: 'auto', marginTop: 8 }}>
-              <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff', color: '#222' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff', color: 'var(--ink)' }}>
                 <thead>
                   <tr>
                     {['Row', 'Course', 'Field', 'Problem'].map((h) => <th key={h} style={cell}>{h}</th>)}

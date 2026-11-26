@@ -77,7 +77,7 @@ export default function ExtraHoursRequest() {
   }
 
   const back = (
-    <button type="button" onClick={() => navigate(-1)} style={{ marginBottom: '1rem' }}>
+    <button type="button" onClick={() => navigate(-1)} style={{ marginBottom: '0.5rem' }}>
       ← Back
     </button>
   );
@@ -119,7 +119,7 @@ export default function ExtraHoursRequest() {
   const over = hours > hoursLeft;
 
   return (
-    <div style={{ maxWidth: 960 }}>
+    <div style={{ maxWidth: 1240 }}>
       {back}
       <h1>Request extra hours</h1>
 
@@ -129,7 +129,7 @@ export default function ExtraHoursRequest() {
       </p>
       <p>Term: {term.season} {term.academicYear}</p>
 
-      <table style={{ marginBottom: '1rem' }}>
+      <table style={{ marginBottom: '0.5rem' }}>
         <tbody>
           <tr><td>Allowed hours</td><td><strong>{limit.allowed}</strong>{limit.isProbation && ` (${limit.standard} reduced for probation)`}</td></tr>
           <tr>
@@ -163,7 +163,7 @@ export default function ExtraHoursRequest() {
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+                <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                   <th></th>
                   <th>Course</th>
                   <th>Name</th>
@@ -178,7 +178,7 @@ export default function ExtraHoursRequest() {
                 {courses.map((c) => {
                   const isChosen = c._id in selected;
                   return (
-                    <tr key={c._id} style={{ borderBottom: '1px solid #eee' }}>
+                    <tr key={c._id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td>
                         <input
                           type="checkbox"

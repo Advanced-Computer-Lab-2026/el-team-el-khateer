@@ -44,7 +44,7 @@ export default function MyGraduationPlan() {
   if (plan === undefined) return <p>Loading...</p>;
 
   return (
-    <div style={{ maxWidth: 1000 }}>
+    <div style={{ maxWidth: 1240 }}>
       <h1>My graduation plan</h1>
       {plan === null ? (
         <p>You do not have an accepted graduation plan yet. It appears here once the Coordinator accepts it.</p>

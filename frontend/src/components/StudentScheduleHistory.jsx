@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 
 // Same look as the other list pages (white panel, cell style, pill badges).
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
-const head = { ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59', whiteSpace: 'nowrap' };
-const muted = { color: '#7b8794', fontSize: 13 };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
+const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
+const muted = { color: 'var(--muted)', fontSize: 13 };
 const ACTION_COLORS = {
   Processed: { background: '#d1fadf', color: '#067647' },
   Reopened: { background: '#fef0c7', color: '#b54708' },
 };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 
 export function Badge({ colors = GREY, children }) {
   return <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 12, whiteSpace: 'nowrap', ...colors }}>{children}</span>;
@@ -89,7 +89,7 @@ export default function StudentScheduleHistory({ studentId }) {
   }, [studentId]);
 
   return (
-    <section style={{ background: '#fff', padding: 16, borderRadius: 6, marginTop: 24 }}>
+    <section style={{ background: '#fff', padding: 10, borderRadius: 6, marginTop: 12 }}>
       <h2 style={{ marginTop: 0 }}>Schedule history</h2>
       {loading && <p style={muted}>Loading schedule history...</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}

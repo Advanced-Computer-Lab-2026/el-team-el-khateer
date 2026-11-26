@@ -66,7 +66,7 @@ export default function AdvisorExtraHours() {
             </tbody>
           </table>
           {opened && (
-            <div style={{ marginTop: '0.75rem' }}>
+            <div style={{ marginTop: '0.4rem' }}>
               <p>
                 <strong>Status:</strong> {opened.statusLabel}
               </p>

@@ -15,7 +15,7 @@ export default function ReviewSearch({ value, onApply }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginBottom: 12 }}>
+    <form onSubmit={handleSubmit} style={{ marginBottom: 6 }}>
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}

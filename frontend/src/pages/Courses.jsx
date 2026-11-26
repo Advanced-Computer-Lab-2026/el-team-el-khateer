@@ -11,7 +11,7 @@
   const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 
-  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign:
+  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign:
   'top' };
 
   const majorsText = (c) => c.majors.map((m) => `${m.major} (semester ${m.recommendedSemester})`).join(', ');
@@ -157,7 +157,7 @@
               ))}
             </tbody>
           </table>
-          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button onClick={() => openForm(c)}>Edit</button>
             <button onClick={() => remove(c)}>Delete</button>
           </div>
@@ -175,7 +175,7 @@
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '1rem 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '0.5rem 0' }}>
           <input
             name="search" type="search" placeholder="Search by course code or name"
             value={filters.search} onChange={handleFilter} style={{ minWidth: '260px' }}

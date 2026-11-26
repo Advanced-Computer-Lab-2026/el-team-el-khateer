@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings.
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'top' };
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 
 // The 7 checks of req 79, in the order the server sorts them.
 const CHECKS = [
@@ -67,7 +67,7 @@ export default function ValidationPanel({ session }) {
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
       <div style={panel}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {loading && !result && <span>Checking the draft...</span>}
             {result && (result.valid ? (
@@ -88,7 +88,7 @@ export default function ValidationPanel({ session }) {
         </div>
 
         {result && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
             {CHECKS.map(([key, label]) => {
               const count = countByCheck[key] || 0;
               return (
@@ -112,7 +112,7 @@ export default function ValidationPanel({ session }) {
         )}
 
         {issues.length > 0 && (
-          <div style={{ overflowX: 'auto', marginTop: 12 }}>
+          <div style={{ overflowX: 'auto', marginTop: 6 }}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead>
                 <tr>

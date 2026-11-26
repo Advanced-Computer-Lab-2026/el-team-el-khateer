@@ -58,7 +58,7 @@ export default function AdvisorSelect({ student, onChanged }) {
   }
 
   return (
-    <div style={{ marginTop: '1rem' }}>
+    <div style={{ marginTop: '0.5rem' }}>
       <p>
         <strong>{student.advisor ? 'Reassign advisor:' : 'Assign an advisor:'}</strong>
       </p>

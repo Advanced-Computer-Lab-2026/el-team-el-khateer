@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign: 'middle' };
-const panel = { background: '#fff', padding: 16, borderRadius: 6, marginBottom: 16 };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
+const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 // Same colours as the ScheduleStatus / Offerings badges.
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
-const GREY = { background: '#e4e7eb', color: '#3e4c59' };
+const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const TYPES = ['lecture', 'tutorial', 'lab'];
 
 function typeName(type) {
@@ -29,12 +29,12 @@ function AssignButton({ slot, disabled, onClick, label }) {
     padding: '4px 12px',
     borderRadius: 6,
     fontSize: 13,
-    border: '1px solid #cbd2d9',
+    border: '1px solid var(--border-strong)',
     background: '#fff',
-    color: '#1f2933',
+    color: 'var(--ink)',
     cursor: disabled || full ? 'not-allowed' : 'pointer',
     ...(slot.selected && { background: '#067647', borderColor: '#067647', color: '#fff' }),
-    ...(full && { background: '#f5f7fa', color: '#9aa5b1' }),
+    ...(full && { background: 'var(--surface-2)', color: 'var(--muted)' }),
     opacity: disabled ? 0.6 : 1,
   };
   return (
@@ -152,10 +152,10 @@ export default function SlotList({ session, onChange }) {
         const types = TYPES.filter((t) => course.slots.some((s) => s.type === t));
         return (
           <div key={course.courseId} style={panel}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0 }}>
                 {course.courseCode}{course.courseName ? ` - ${course.courseName}` : ''}
-                {course.creditHours != null && <small style={{ fontWeight: 'normal', color: '#52606d' }}> ({course.creditHours} CH)</small>}
+                {course.creditHours != null && <small style={{ fontWeight: 'normal', color: 'var(--muted)' }}> ({course.creditHours} CH)</small>}
               </h3>
               {course.offeringAvailable && types.length > 0 && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -172,7 +172,7 @@ export default function SlotList({ session, onChange }) {
             </div>
 
             {course.offeringAvailable && course.slots.length > 0 ? (
-              <div style={{ overflowX: 'auto', marginTop: 12 }}>
+              <div style={{ overflowX: 'auto', marginTop: 6 }}>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                   <thead>
                     <tr>
@@ -184,7 +184,7 @@ export default function SlotList({ session, onChange }) {
                   {types.map((type) => (
                     <tbody key={type}>
                       <tr>
-                        <td colSpan={6} style={{ ...cell, background: '#f5f7fa', fontWeight: 600, fontSize: 13, color: '#3e4c59' }}>
+                        <td colSpan={6} style={{ ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)' }}>
                           {typeName(type)}
                         </td>
                       </tr>

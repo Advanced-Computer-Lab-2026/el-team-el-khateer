@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 
-const STATUS_COLOR = { Pending: '#b54708', Approved: '#067647', Rejected: '#b42318', Withdrawn: '#667085' };
+const STATUS_COLOR = { Pending: '#b54708', Approved: '#067647', Rejected: '#b42318', Withdrawn: 'var(--muted)' };
 const CLASH_COLOR = '#b42318';
 const formatDate = (date) => (date ? new Date(date).toLocaleString() : '-');
 const slotText = (slot) => {
@@ -93,7 +93,7 @@ export default function SlotChangeDetails() {
   };
 
   return (
-    <div style={{ maxWidth: 850 }}>
+    <div style={{ maxWidth: 1240 }}>
       <p><Link to="/slot-change-requests">← Back to slot-change requests</Link></p>
       <h1>Slot-change request</h1>
 
@@ -164,7 +164,7 @@ export default function SlotChangeDetails() {
                         <thead>
                           <tr>
                             {['Replace with', 'Alternative slot', 'Seats left', 'Timetable conflicts', 'Availability'].map((heading) => (
-                              <th key={heading} style={{ textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <th key={heading} style={{ textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 {heading}
                               </th>
                             ))}
@@ -173,7 +173,7 @@ export default function SlotChangeDetails() {
                         <tbody>
                           {request.comparison.alternatives.map((alternative) => (
                             <tr key={alternative.id}>
-                              <td style={{ padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 <input
                                   type="radio"
                                   name="replacement-slot"
@@ -183,13 +183,13 @@ export default function SlotChangeDetails() {
                                   onChange={() => setReplacementId(alternative.id)}
                                 />
                               </td>
-                              <td style={{ padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 {slotText(alternative)}
                               </td>
-                              <td style={{ padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 {alternative.seatsLeft}
                               </td>
-                              <td style={{ padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 {alternative.clashes.length === 0 ? (
                                   'None'
                                 ) : (
@@ -203,7 +203,7 @@ export default function SlotChangeDetails() {
                                   </ul>
                                 )}
                               </td>
-                              <td style={{ padding: '8px 12px', borderBottom: '1px solid #e4e7eb' }}>
+                              <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--chip)' }}>
                                 {alternative.available ? 'Available' : [
                                   !alternative.hasSeat && 'Full',
                                   alternative.clashes.length > 0 && 'Timetable clash',
@@ -230,7 +230,7 @@ export default function SlotChangeDetails() {
                 placeholder="Visible to the student"
                 onChange={(e) => setNote(e.target.value)}
               />
-              <p style={{ color: '#616e7c', margin: '4px 0 12px' }}>{note.length}/{NOTE_MAX}</p>
+              <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>{note.length}/{NOTE_MAX}</p>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <button onClick={() => decide('approved')} disabled={busy || !replacementId}>
                   {busy ? 'Saving...' : 'Approve with selected slot'}
@@ -239,7 +239,7 @@ export default function SlotChangeDetails() {
                   Reject
                 </button>
                 {!replacementId && request.comparison?.available && (
-                  <span style={{ color: '#616e7c' }}>Select an available slot to approve.</span>
+                  <span style={{ color: 'var(--muted)' }}>Select an available slot to approve.</span>
                 )}
               </div>
             </section>

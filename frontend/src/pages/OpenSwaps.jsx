@@ -82,7 +82,7 @@ export default function OpenSwaps() {
           {data.requests.length === 0 ? (
             <p>There are no open swap requests you can complete.</p>
           ) : (
-            <div style={{ overflowX: 'auto', maxWidth: 900 }}>
+            <div style={{ overflowX: 'auto', maxWidth: 1240 }}>
               <table style={table}>
                 <thead>
                   <tr>

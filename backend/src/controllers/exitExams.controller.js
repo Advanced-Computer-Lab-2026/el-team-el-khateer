@@ -4,10 +4,14 @@
 // "Failed" and "remaining" come from M10's services/remainingCourses.js - never re-implemented here.
 const mongoose = require('mongoose');
 const ExitExamRequest = require('../models/ExitExamRequest');
-const AcademicRecord = require('../models/AcademicRecord');
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
-const { getRemainingCourses, isFailingGrade, getFinalGrade } = require('../services/remainingCourses');
+const {
+  loadStudentCourses,
+  getTermSlots,
+  getSlotLimits,
+  findEarliestPlacement,
+} = require('../services/graduationPlanValidator');
 const eventBus = require('../services/eventBus');
 
 // Requests that still block a new one for the same course (a rejected one does not).
@@ -36,39 +40,9 @@ async function findMyAdvisingStudent(studentId, advisor) {
 
 // The student's remaining failed courses: still remaining (not passed, not currently taken) AND the
 // student finished an attempt whose final grade is failing. Each one carries the grade of the last attempt.
+// The logic lives in services/graduationPlanValidator.js so the graduation plan uses the same definition.
 async function getFailedRemainingCourses(student) {
-  const records = (
-    await AcademicRecord.find({ student: student._id })
-      .populate('course', '_id code name')
-      .populate('term', 'termStart')
-      .lean()
-  ).filter((r) => r.course);
-
-  const remaining = await getRemainingCourses(student, records);
-
-  // Last completed attempt per course: the one in the latest term.
-  const termStart = (r) => (r.term && r.term.termStart ? new Date(r.term.termStart).getTime() : 0);
-  const lastAttempt = new Map();
-  for (const r of records) {
-    if (r.status !== 'completed') continue;
-    const id = String(r.course._id);
-    const previous = lastAttempt.get(id);
-    if (!previous || termStart(r) >= termStart(previous)) lastAttempt.set(id, r);
-  }
-
-  return remaining
-    .filter((c) => {
-      const attempt = lastAttempt.get(String(c._id));
-      return attempt && isFailingGrade(getFinalGrade(attempt));
-    })
-    .map((c) => ({
-      _id: c._id,
-      code: c.code,
-      name: c.name,
-      creditHours: c.creditHours,
-      offeringSeasons: c.offeringSeasons,
-      failedGrade: getFinalGrade(lastAttempt.get(String(c._id))),
-    }));
+  return (await loadStudentCourses(student)).failed;
 }
 
 // Why this student cannot get an exit exam right now ({ status, message }), or null if they can.
@@ -91,6 +65,19 @@ function eligibilityProblem(failedCourses, requests) {
     return { status: 409, message: `An exit-exam request for ${course.code} is already ${open.status}` };
   }
   return null;
+}
+
+// Req 108: an exit exam is only for a course that cannot be placed in the next Winter, Spring or Summer term.
+// Uses the same placement rules as the graduation plan (offering season, prerequisite order, hour limit).
+// Returns a message when the course CAN still be placed (so no exit exam), or null when it cannot.
+async function placementProblem(student, course) {
+  const data = await loadStudentCourses(student);
+  const slots = await getTermSlots();
+  const limits = await getSlotLimits(student, slots);
+  const remainingCourse = data.remaining.find((c) => String(c._id) === String(course._id));
+  const placement = findEarliestPlacement(remainingCourse, data, slots, limits);
+  if (!placement.placeable) return null;
+  return `${course.code} can still be placed in ${slots[placement.slot].label} (it is offered then and fits the term's hour limit), so an exit exam is not allowed. Place it in the graduation plan instead.`;
 }
 
 // What the page shows for each earlier request.
@@ -127,6 +114,8 @@ exports.getRequestOptions = async (req, res, next) => {
       loadRequests(student._id),
     ]);
     const problem = eligibilityProblem(failedCourses, requests);
+    let placement = null;
+    if (!problem && failedCourses.length === 1) placement = await placementProblem(student, failedCourses[0]);
 
     res.json({
       student: {
@@ -137,8 +126,8 @@ exports.getRequestOptions = async (req, res, next) => {
         currentSemester: student.currentSemester,
       },
       failedCourses,
-      canRequest: problem === null,
-      problem: problem ? problem.message : null,
+      canRequest: problem === null && placement === null,
+      problem: problem ? problem.message : placement,
       requests: requests.map(toView),
     });
   } catch (err) {
@@ -171,6 +160,10 @@ exports.createRequest = async (req, res, next) => {
     if (String(course._id) !== String(body.courseId)) {
       throw new HttpError(400, `The exit exam can only be requested for the student's failed course ${course.code}`);
     }
+
+    // Req 108: the course must truly be unplaceable in the next Winter, Spring and Summer terms.
+    const unplaceable = await placementProblem(student, course);
+    if (unplaceable) throw new HttpError(400, unplaceable);
 
     let request;
     try {

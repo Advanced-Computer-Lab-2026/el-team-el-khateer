@@ -215,6 +215,18 @@ export default function StudentDetails() {
         ['advisor', 'coordinator', 'administrator'].includes(user?.role) && (
           <AdvisingInfoPanel studentId={student.studentId} />
         )}
+      {/* M10 | Reqs 103-106 - only the student's own advisor can create a graduation plan (checked by the server too) */}
+      {user?.role === 'advisor' &&
+        student.studentType === 'advising' &&
+        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
+          <button
+            type="button"
+            onClick={() => navigate(`/graduation-plan-builder/${student._id}`)}
+            style={{ marginTop: '1rem', marginLeft: '0.5rem' }}
+          >
+            Create graduation plan
+          </button>
+        )}
       <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
       <PreferencesPanel studentId={student._id} />
       <MandatoryCandidates studentId={student.studentId} />

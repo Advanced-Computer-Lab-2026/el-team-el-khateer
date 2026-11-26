@@ -3,6 +3,7 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const WalletTransaction = require('../models/WalletTransaction');
+const Wallet = require('../models/Wallet');
 
 // Sample history per advising student: [type, amount, relatedTo, date]
 const samples = {
@@ -21,6 +22,7 @@ const samples = {
 async function seedWallet() {
   await mongoose.connect(process.env.MONGO_URI);
   await WalletTransaction.deleteMany({});
+  await Wallet.deleteMany({}); // the balance document is rebuilt from the ledger on first use
 
   for (const [email, items] of Object.entries(samples)) {
     const student = await User.findOne({ email });

@@ -9,6 +9,7 @@ const receipts = require('../controllers/extraHoursReceipts.controller');
 // Do NOT edit app.js - this file is already mounted at /api/extra-hours-payments.
 
 router.post('/transactions/:id/gateway/complete', protect, authorizeStudentType('advising'), c.completeGatewayPayment);
+router.get('/:requestId/receipt/view', protect, authorizeStudentType('advising'), receipts.viewReceipt);
 router.get('/:requestId/receipt', protect, authorizeStudentType('advising'), receipts.downloadReceipt);
 router.get('/:requestId', protect, authorizeStudentType('advising'), c.getPaymentInfo);
 router.post('/:requestId/wallet', protect, authorizeStudentType('advising'), c.payWithWallet);

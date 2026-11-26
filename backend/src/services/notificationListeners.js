@@ -200,8 +200,8 @@ async function onExtraHoursCancelled({ requestId, studentId, cancelledBy }) {
   const request = await ExtraHoursRequest.findById(sid(requestId)).select('amount settlementStatus').lean();
   if (!request || !['paid', 'deferred'].includes(request.settlementStatus)) return; // nothing to reverse
   const { label } = await studentLabel(studentId);
-  const coordinators = await User.find({ role: ROLES.COORDINATOR, isActive: { $ne: false }, _id: { $ne: sid(cancelledBy) || undefined } }).select('_id');
-  for (const c of coordinators) {
+  const coordinators = await User.find({ role: ROLES.COORDINATOR, isActive: { $ne: false } }).select('_id');
+  for (const c of coordinators.filter((u) => String(u._id) !== sid(cancelledBy))) {
     await notify(
       c._id,
       'FINANCIAL_REVERSAL_REQUESTED',

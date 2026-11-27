@@ -11,18 +11,6 @@ const EMPTY = { search: '', dateFrom: '', dateTo: '', option: '', status: '' };
 const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
 const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
 
-// Dropdowns draw their own chevron so the arrow always sits inside the box (same in every browser).
-const CHEVRON =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%233e4c59' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
-const selectControl = {
-  ...control,
-  appearance: 'none',
-  WebkitAppearance: 'none',
-  MozAppearance: 'none',
-  paddingRight: 32,
-  background: `#fff ${CHEVRON} no-repeat right 10px center`,
-  cursor: 'pointer',
-};
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
 const muted = { color: 'var(--muted)', fontSize: 13 };
@@ -193,14 +181,14 @@ export default function FinancialRecords() {
             <input type="date" value={form.dateTo} onChange={change('dateTo')} style={control} />
           </Field>
           <Field label="Settlement option">
-            <select value={form.option} onChange={change('option')} style={{ ...selectControl, minWidth: 190 }}>
+            <select value={form.option} onChange={change('option')} style={{ ...control, minWidth: 190 }}>
               <option value="">All options</option>
               <option value="pay_now">Pay now</option>
               <option value="defer">Add to next installment</option>
             </select>
           </Field>
           <Field label="Status">
-            <select value={form.status} onChange={change('status')} style={{ ...selectControl, minWidth: 140 }}>
+            <select value={form.status} onChange={change('status')} style={{ ...control, minWidth: 140 }}>
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>

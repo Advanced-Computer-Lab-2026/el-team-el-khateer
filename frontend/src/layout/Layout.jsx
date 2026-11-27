@@ -215,6 +215,7 @@ export default function Layout() {
           </div>
           <button
             type="button"
+            className="logout-button"
             onClick={async () => { await logout(); navigate('/login'); }}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
           >

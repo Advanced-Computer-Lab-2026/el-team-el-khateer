@@ -1,4 +1,5 @@
 import { useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { box } from './styles';
 
 // Owner: M9. A popup over the page. Closes on Escape, a click outside it, or the × button.
@@ -11,7 +12,7 @@ export default function Modal({ title, onClose, width = 420, children, footer })
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       style={{
@@ -34,6 +35,7 @@ export default function Modal({ title, onClose, width = 420, children, footer })
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

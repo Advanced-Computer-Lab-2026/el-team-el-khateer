@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api/client';
+import { confirmDialog } from '../confirmDialog';
 
 // Req 96: the advisor who made an extra-hours request withdraws it while it is still pending.
 // The server decides (only the requesting advisor, only a pending request); this just asks and reports.
@@ -8,7 +9,7 @@ export default function WithdrawButton({ requestId, onWithdrawn }) {
   const [error, setError] = useState('');
 
   const withdraw = async () => {
-    if (!window.confirm('Withdraw this extra-hours request? The Coordinator will no longer see it as pending.')) return;
+    if (!(await confirmDialog('Withdraw this extra-hours request? The Coordinator will no longer see it as pending.', { title: 'Withdraw request', confirmLabel: 'Withdraw' }))) return;
     setBusy(true);
     setError('');
     try {

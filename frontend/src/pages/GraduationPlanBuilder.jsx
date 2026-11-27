@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { StatusBadge } from '../components/graduationPlan/planParts';
+import { confirmDialog } from '../components/confirmDialog';
 
 // Owner: M10 - requirements 103-106 (and 107 submit). An advisor builds a graduation plan for one of their
 // advising students: every remaining course goes in one of the three Term Slots (the next Winter, Spring and
@@ -157,7 +158,7 @@ export default function GraduationPlanBuilder() {
 
   const remove = () =>
     run(async () => {
-      if (!window.confirm('Delete this draft graduation plan?')) return;
+      if (!(await confirmDialog('Delete this draft graduation plan?', { title: 'Delete plan', confirmLabel: 'Delete' }))) return;
       await api.delete(`/graduation-plans/${plan._id}`);
       navigate('/graduation-plans');
     });

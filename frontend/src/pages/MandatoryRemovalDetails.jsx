@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { confirmDialog } from '../components/confirmDialog';
 
 // Owner: M10 - requirement 68: the details of one mandatory-course removal request.
 // Requirement 69: the coordinator approves or rejects it with a response note.
@@ -34,7 +35,9 @@ function DecisionForm({ request, onDecided }) {
     const question = decision === 'approved'
       ? `Approve? ${request.courseCode} will no longer be mandatory and will be removed from any unprocessed draft.`
       : `Reject? ${request.courseCode} will stay mandatory.`;
-    if (!window.confirm(question)) return;
+    if (!(await confirmDialog(question, decision === 'approved'
+      ? { title: 'Approve removal', confirmLabel: 'Approve' }
+      : { title: 'Reject removal', confirmLabel: 'Reject' }))) return;
     setError('');
     setBusy(true);
     try {

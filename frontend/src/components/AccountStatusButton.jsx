@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { confirmDialog } from './confirmDialog';
 
 export default function AccountStatusButton({ user: targetUser, onChanged }) {
   const { user: currentUser } = useAuth();
@@ -25,9 +26,10 @@ export default function AccountStatusButton({ user: targetUser, onChanged }) {
     const verb = makeActive ? 'activate' : 'deactivate';
 
     if (
-      !window.confirm(
-        `Are you sure you want to ${verb} ${targetUser.fullName}'s account?`
-      )
+      !(await confirmDialog(
+        `Are you sure you want to ${verb} ${targetUser.fullName}'s account?`,
+        { title: makeActive ? 'Activate account' : 'Deactivate account', confirmLabel: makeActive ? 'Activate' : 'Deactivate' }
+      ))
     ) {
       return;
     }

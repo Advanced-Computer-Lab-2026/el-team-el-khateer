@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import DuplicateOfferings from "../components/DuplicateOfferings";
+import { confirmDialog } from "../components/confirmDialog";
 
 // Owner: M7 - requirements 22 (create), 23 (view), 25 (update), 26 (delete), 27 (publish / unpublish) for course offerings.
 
@@ -208,16 +209,16 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
       await refresh();
     }, published ? "Offering unpublished." : "Offering published.");
 
-  const removeSlot = (slot) => {
-    if (!window.confirm(`Delete ${typeName(slot.type)} group ${slot.groupNumber}?`)) return;
+  const removeSlot = async (slot) => {
+    if (!(await confirmDialog(`Delete ${typeName(slot.type)} group ${slot.groupNumber}?`, { title: "Delete slot", confirmLabel: "Delete" }))) return;
     act(async () => {
       await api.delete(`/offerings/${offering._id}/slots/${slot._id}`);
       await refresh();
     }, "Slot deleted.");
   };
 
-  function removeOffering() {
-    if (!window.confirm(`Delete the whole ${title} offering and all of its slots?`)) return;
+  async function removeOffering() {
+    if (!(await confirmDialog(`Delete the whole ${title} offering and all of its slots?`, { title: "Delete offering", confirmLabel: "Delete" }))) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -551,7 +552,7 @@ export default function Offerings() {
   async function changeTermStatus(status) {
     const term = terms.find((t) => t._id === termId);
     const verb = status === "published" ? "Publish all draft" : "Unpublish all published";
-    if (!window.confirm(`${verb} offerings for ${term ? termName(term) : "this term"}?`)) return;
+    if (!(await confirmDialog(`${verb} offerings for ${term ? termName(term) : "this term"}?`, { title: status === "published" ? "Publish offerings" : "Unpublish offerings", confirmLabel: status === "published" ? "Publish" : "Unpublish" }))) return;
     setActionError("");
     setNotice("");
     try {

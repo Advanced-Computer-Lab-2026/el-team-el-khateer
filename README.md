@@ -1,6 +1,6 @@
 # University Schedule Management System — El Team El Khateer
 
-A web system for university scheduling and academic advising, built with the MERN stack by Team El Khateer for CSEN 703 — Advanced Computer Lab. It manages students, advisors, academic terms, the course catalogue, course offerings, standard schedule templates, student schedules, scheduling preferences, wallets, notifications, academic history and transcripts.
+A web system for university scheduling and academic advising, built with the MERN stack by Team El Khateer for CSEN 703 — Advanced Computer Lab. It manages students, advisors, academic terms, the course catalogue, course offerings, standard schedule templates, student schedules, scheduling preferences, wallets, notifications, academic history and transcripts (Sprint 1), and, since Sprint 2, the full advising workflow: advisor-built schedules, slot changes, whole-schedule swaps, extra credit hours with payment, mandatory-course removals, graduation plans and exit exams, calendar sync, reminders, a pending-work dashboard and a schedule history.
 
 **Repository:** https://github.com/Advanced-Computer-Lab-2026/el-team-el-khateer
 
@@ -8,18 +8,19 @@ A web system for university scheduling and academic advising, built with the MER
 
 1. [Motivation](#motivation)
 2. [Build Status](#build-status)
-3. [Code Style](#code-style)
-4. [Screenshots](#screenshots)
-5. [Tech and Frameworks Used](#tech-and-frameworks-used)
-6. [Features](#features)
-7. [Code Examples](#code-examples)
-8. [Installation](#installation)
-9. [API Reference](#api-reference)
-10. [Tests](#tests)
-11. [How to Use](#how-to-use)
-12. [Contribute](#contribute)
-13. [Credits](#credits)
-14. [License](#license)
+3. [What's New in Sprint 2](#whats-new-in-sprint-2)
+4. [Code Style](#code-style)
+5. [Screenshots](#screenshots)
+6. [Tech and Frameworks Used](#tech-and-frameworks-used)
+7. [Features](#features)
+8. [Code Examples](#code-examples)
+9. [Installation](#installation)
+10. [API Reference](#api-reference)
+11. [Tests](#tests)
+12. [How to Use](#how-to-use)
+13. [Contribute](#contribute)
+14. [Credits](#credits)
+15. [License](#license)
 
 ---
 
@@ -33,24 +34,62 @@ This project was built as a team coursework project for CSEN 703 — Advanced Co
 
 ## Build Status
 
-The Sprint 1 requirements listed under [Features](#features) are implemented and merged into the `main` branch, which always holds the final version of the latest finished sprint. Sprint 2 and Sprint 3 requirements are not part of this build.
+The Sprint 1 and Sprint 2 requirements (Reqs 1 to 128) are implemented and merged into the `main` branch, which always holds the final version of the latest finished sprint. Sprint 3 requirements are not part of this build.
 
 The issues below are known. If you run into one of them, it is not a mistake in your setup.
 
-- Emails are sent through a console stub, so OTP codes and advisor emails only appear in the server terminal until real SMTP is configured.
-- Assigning an advisor performs several database writes without a transaction.
-- The workflow statuses for swap, change request, extra hours and Reopened exist in the status helper but cannot appear yet, because the models that would supply their data are not built.
-- "Ready to Process" and the wording of the blocking steps are the team's interpretation, because the requirements sheet does not define them. The last update time comes from the schedule's `updatedAt`, and when a student has schedules in several terms the most recently updated one is used.
-- The deadline middleware must be added to each route by the feature that needs it.
-- Deleting a course does not check whether a course offering uses it.
-- Course codes are stored in uppercase, so `CHEMp 102` from the curriculum sheet is stored as `CHEMP 102`.
-- The 10 elective codes and the Seminar code (`CSEN 1004`) were assigned by the team, because the curriculum sheet lists them only as placeholders.
-- Semester 8 (bachelor project) has no courses in the catalogue, matching the curriculum sheet.
-- The Student Details page has no link to Academic history yet. Advisors type the student ID.
-- The GPA shown in Academic history is the seeded value, not calculated from grades.
-- Normal students still see the Academic history menu links and get an error message when they open them.
-- Approved removals from the mandatory-course list (Reqs 64–69) belong to Sprint 2 and are not applied yet.
-- The requirements sheet lists Req 13's dependency as a date (`2026-11-12`). It should read "11, 12" (add and remove advisor).
+- **Email:** emails are sent through a console stub (`[EMAIL STUB]` lines in the server terminal) until real SMTP settings are put in `backend/.env`.
+- **Calendar sync (Req 116):** it needs Google OAuth credentials in `backend/.env` and a student whose schedule is processed. The Google Cloud client must list `http://localhost:5000/api/calendar/google/callback` as a redirect URI, and while the Google app is in "Testing" mode your Google account must be added as a test user.
+- **Payments (Reqs 90 to 94):** the third-party gateway is a sandbox. No card numbers, CVVs or gateway passwords are stored.
+- **No database transactions:** the project runs against a standalone MongoDB, so multi-step actions (assigning an advisor, approving a slot change, completing a swap, paying or refunding extra hours) use conditional updates instead of transactions. A crash half-way through can leave a partial change.
+- **Offering edits and existing schedules:** changing a slot of a published offering does not move students whose schedules already use it.
+- **Interpretations:** the sheet leaves some rules open, so the team chose: the probation allowance is 75% of the standard allowance, rounded up; Summer terms are capped at 10 hours; "Ready to Process" and the wording of the blocking steps are the team's reading of the workflow. The last update time comes from the schedule's `updatedAt`, and when a student has schedules in several terms the most recently updated one is used.
+- **Deadlines:** the deadline middleware must be added to each route by the feature that needs it.
+- **Deleting a course** does not check whether a course offering uses it.
+- **Course codes** are stored in uppercase, so `CHEMp 102` from the curriculum sheet is stored as `CHEMP 102`.
+- **Catalogue gaps:** the 10 elective codes and the Seminar code (`CSEN 1004`) were assigned by the team, because the curriculum sheet lists them only as placeholders. Semester 8 (bachelor project) has no courses in the catalogue, matching the curriculum sheet.
+- **Academic history:** the Student Details page has no link to Academic history yet (staff use the student ID box), and the GPA shown is the seeded value, not calculated from grades.
+- **Automated tests:** there is no automated test suite. Behaviour was checked with HTTP scripts, the manual steps in [Tests](#tests) and screenshots.
+- **The requirements sheet** lists Req 13's dependency as a date (`2026-11-12`). It should read "11, 12" (add and remove advisor).
+
+---
+
+## What's New in Sprint 2
+
+Sprint 2 turns the Sprint 1 foundation into the complete advising workflow. It covers the 82 requirements the sheet marks as Sprint 2: Reqs 24, 35 to 48, 59, 60 and 62 to 127 (except 89).
+
+**Advising schedules (Reqs 59 to 63, 70 to 82)**
+- Advisors and coordinators create an open draft schedule for an advising student and see the student's advising reason, credit-hour allowance and bachelor-project status.
+- They pick the mandatory courses first, then add or remove eligible courses, assign lecture, tutorial and lab slots with live seat counts, and change or remove assigned slots.
+- A validation panel lists every blocking issue. A schedule moves **Draft → Ready for Student Review → Processed**, and a processed schedule can be **reopened with a reason**.
+- The bachelor project (Req 60) can be added to an eligible student for Winter or Spring.
+
+**Slot changes (Reqs 40 to 48)**
+- Advising students request a change to one assigned slot, track it and withdraw it. Advisors and coordinators search, filter, compare alternatives (seats and clashes) and approve or reject it.
+
+**Whole-schedule swaps (Reqs 35 to 39)**
+- Normal students post a swap request for the groups they want, see open requests they can complete, complete one, track their own and withdraw them.
+
+**Extra hours and payments (Reqs 83 to 102, 127)**
+- Advisors request extra hours; probation students cannot receive them. Coordinators review the eligibility checks and itemized cost and approve or reject.
+- Students choose to pay now (wallet or sandbox gateway, with retry) or add the amount to the next installment, and download a receipt or deferred-payment confirmation.
+- Coordinators and administrators search, filter, open and export financial records, and refund or cancel a cancelled request's charge.
+
+**Mandatory removals, graduation plans and exit exams (Reqs 64 to 69, 103 to 115)**
+- Advisors request removing a mandatory course; coordinators decide. An approved removal leaves the course out of the candidate list until that term ends.
+- Advisors build graduation plans with up to three terms of courses, save drafts, submit, and request exit exams. Coordinators search, filter, accept or reject. Students see their accepted plan and exit-exam status.
+
+**Notifications, calendar and monitoring (Reqs 116 to 126)**
+- Event-driven notifications for swaps, schedule review, slot changes, assignments, graduation plans and requests; a probation warning email after two consecutive probation semesters; advising-deadline reminders.
+- Google Calendar sync of a processed schedule.
+- A coordinator **pending-work dashboard** grouped by student type, request type and advisor.
+- A **schedule history** of every processing and reopening, with filters, search and CSV export.
+
+**Interface**
+- A light theme built on the GUC logo colours (black, gold and red), the GUC logo and favicon, a grouped sidebar per role (for example Schedule, Extra hours and wallet, Academic record) and every page inside a centred, bordered card with tighter spacing.
+- Redesigned Login, Profile, My advisor and Academic history pages.
+
+Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md), the notification events in [`docs/EVENTS.md`](docs/EVENTS.md) and the extra-hours rules in [`docs/EXTRA_HOURS_NOTES.md`](docs/EXTRA_HOURS_NOTES.md).
 
 ---
 
@@ -75,23 +114,43 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 ## Screenshots
 
+**Login** — the two-panel sign-in page with the GUC logo.
+
+![Login](screenshots/login.png)
+
 **Users (administrator)** — every account with its role and status, and a button to activate or deactivate it.
 
 ![Users page](screenshots/users.png)
 
-**Students list (administrator)** — workflow status, blocking step and last update for each student, with search, eight filters and a View schedule button on every row.
+**Students list (coordinator)** — workflow status, blocking step and last update for each student, with search, filters and a View schedule button on every row.
 
 ![Students list](screenshots/students.png)
 
-**Student schedule** — the weekly schedule pop-up opened from View schedule, showing the status, lectures, tutorials, labs, rooms and days off.
+**Pending work (coordinator)** — every student's workflow status and the requests waiting for a decision, grouped by student type, request type or advisor.
 
-![Student schedule](screenshots/schedule.png)
+![Pending work](screenshots/pending-work.png)
 
-**Profile (advising student)** — personal and academic information, assigned advisor and schedule status.
+**Schedule builder (advisor)** — eligible courses, live seat counts and slot assignment for an advising student's draft schedule.
+
+![Schedule builder](screenshots/schedule-builder.png)
+
+**Extra-hours requests (coordinator)** — requests with eligibility, decision, settlement option and status, with filters.
+
+![Extra-hours requests](screenshots/extra-hours-requests.png)
+
+**My schedule (advising student)** — the processed weekly schedule with rooms, a day off, and download and print buttons.
+
+![My schedule](screenshots/schedule.png)
+
+**Profile (advising student)** — account, student record and advising information in stacked sections.
 
 ![Profile](screenshots/profile.png)
 
-**Academic history (advising student)** — student information, completed hours and completed courses with grades.
+**My advisor (advising student)** — the assigned advisor with email and copy buttons.
+
+![My advisor](screenshots/my-advisor.png)
+
+**Academic history (advising student)** — GPA and hours, completed courses folded by term, current and remaining courses.
 
 ![Academic history](screenshots/academic-history.png)
 
@@ -103,9 +162,12 @@ No linter configuration is enforced, so follow the style of the surrounding file
 |---|---|
 | Database | MongoDB with Mongoose (MongoDB Compass for inspecting data) |
 | Backend | Node.js, Express.js |
-| Frontend | React |
+| Frontend | React, React Router, Vite |
+| Email | `nodemailer` |
+| Calendar sync | `googleapis` (Google OAuth) |
 | CSV parsing | `csv-parse` |
 | PDF generation | `pdfkit` |
+| File upload | `multer` |
 | Scheduled jobs | `node-cron` |
 | Authentication | Token-based (`Authorization: Bearer <token>`) |
 
@@ -117,11 +179,11 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 | Role | Description |
 |---|---|
-| Normal student | Follows a standard schedule that is assigned to them. Can view it, download or print it, and swap the whole schedule. |
-| Advising student | Builds a schedule with an advisor. Has a wallet, scheduling preferences and an assigned advisor. |
-| Advisor | Advises students. Can be added to or removed from the advising system. |
-| Coordinator | Manages advisors and assignments, views the students list, and assigns students to templates. |
-| Administrator | Manages academic terms, the course catalogue and course offerings. Has read-only access to schedules. |
+| Normal student | Follows a standard schedule that is assigned to them. Can view it, download or print it, sync it to a calendar, and swap the whole schedule with another group. |
+| Advising student | Gets a schedule built by an advisor. Has a wallet, scheduling preferences, an assigned advisor, academic history and transcript, slot-change requests, extra hours and payments, a graduation plan and an exit exam. |
+| Advisor | Advises students: builds their schedules, requests extra hours, mandatory removals, graduation plans and exit exams, and handles slot changes. |
+| Coordinator | Manages advisors and assignments, decides on requests (extra hours, removals, graduation plans, exit exams, slot changes), processes schedules, and monitors the pending-work dashboard and schedule history. |
+| Administrator | Manages academic terms, the course catalogue and offerings, user accounts, financial records and the schedule history. Has read-only access to schedules. |
 
 ### Feature overview
 
@@ -140,6 +202,37 @@ No linter configuration is enforced, so follow the style of the surrounding file
 | Preferences and wallet | Reqs 57, 58, 89 | Scheduling preferences, advisor view, wallet history |
 | Schedules | M9 | Weekly schedule view, swap, download and print |
 | History and transcript | Reqs 54, 55, 56, 61 | Academic history, transcript, PDF, mandatory candidates |
+| Advising info and bachelor project | Reqs 59, 60 | Advising reason, credit-hour allowance, bachelor project |
+| Schedule builder | Reqs 62, 63, 70 to 79 | Draft schedules, mandatory and eligible courses, slot assignment, validation |
+| Schedule lifecycle | Reqs 80, 81, 82 | Ready for Student Review, Process, Reopen with a reason |
+| Schedule history | Reqs 123 to 126 | Processing and reopening history with filters, search and CSV export |
+| Swaps | Reqs 35 to 39 | Whole-schedule swap requests for normal students |
+| Slot changes | Reqs 40 to 48 | Request, review, compare alternatives and decide |
+| Mandatory removals | Reqs 64 to 69 | Request and decide on removing a mandatory course |
+| Extra hours | Reqs 83 to 87, 95, 96 | Request, eligibility checks, itemized cost, decision, withdraw |
+| Payments and records | Reqs 88 to 94, 97 to 102, 127 | Pay by wallet or sandbox gateway or defer, receipts, financial records, refunds |
+| Graduation plans and exit exams | Reqs 103 to 115 | Plans with three terms, drafts, submit, review, exit-exam requests and decisions |
+| Notifications and reminders | Reqs 117 to 121 | Event notifications, probation warning, advising-deadline reminders |
+| Calendar sync | Req 116 | Google Calendar sync of a processed schedule |
+| Pending-work dashboard | Req 122 | Workflow status and requests awaiting action |
+| Offerings duplication | Req 24 | Copy offerings from a previous term |
+
+### Sprint 2 ownership
+
+Each stream below is owned by the member named in the owner comments of `backend/src/app.js` and the route files.
+
+| Member | Sprint 2 streams |
+|---|---|
+| M1 | Schedule lifecycle (Reqs 80 to 82), schedule history (Reqs 123 to 125), final integration, the light GUC theme and sidebar redesign |
+| M2 | Extra-hours request and Coordinator review (Reqs 83 to 87), probation warning (Req 118) |
+| M3 | Student extra-hours view and payment choice (Reqs 88, 90, 92, 95, 97), graduation-plan submission, exit exams |
+| M4 | Advising info and bachelor project (Reqs 59, 60), financial records list (Req 98), graduation-plan review, pending-work dashboard (Req 122) |
+| M5 | Draft courses (Reqs 62, 71, 72, 74), slot-change review list |
+| M6 | Eligible courses, schedule validation (Req 79), slot edit, reminders (Req 121), CSV exports (Reqs 126, 127) |
+| M7 | Schedule slots (Reqs 75, 76), slot-change decisions, financial record details |
+| M8 | Advising schedules, extra-hours payments (Reqs 91, 93, 94), financial reversals (Req 102), record search and filters |
+| M9 | Whole-schedule swaps (Reqs 35 to 39), slot-change requests (Reqs 40 to 42), calendar sync (Req 116) |
+| M10 | Mandatory courses (Req 63), mandatory removals (Reqs 64 to 69), graduation plans (Reqs 103 to 106) |
 
 ### Contributions by member
 
@@ -477,10 +570,21 @@ Always use the `main` branch to run the project. It holds the final version afte
 ```bash
 cd backend
 npm install
-npm install node-cron
 ```
 
-Create a `.env` file directly inside `backend/` (copy `.env.example`) and set at least `MONGO_URI`. Without this file the backend crashes on start.
+Create a `.env` file directly inside `backend/` (copy `.env.example`). Without this file the backend crashes on start. The settings are:
+
+| Variable | Purpose |
+|---|---|
+| `PORT`, `CLIENT_URL` | Backend port (default `5000`) and the frontend address (`http://localhost:5173`) |
+| `MONGO_URI` | MongoDB connection string, for example `mongodb://127.0.0.1:27017/guc_advising` |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Secret used to sign login tokens, and how long they last. Use a long random value, for example `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`. Changing it logs everyone out. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Real email sending. Leave them out to use the console stub. |
+| `MAIL_REDIRECT_STUDENT_TO`, `MAIL_REDIRECT_STAFF_TO` | Optional: send all student or staff email to one test address |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google Calendar sync (Req 116). The redirect URI is `http://localhost:5000/api/calendar/google/callback` |
+| `UNIVERSITY_TIMEZONE` | Timezone for deadlines and reminders (`Africa/Cairo`) |
+
+`.env` is ignored by git. Never put real secrets in `.env.example`.
 
 **Frontend**
 
@@ -491,7 +595,7 @@ npm install
 
 Once started, the frontend is available at http://localhost:5173.
 
-**Windows note:** if PowerShell blocks `npm`, use `npm.cmd` instead, for example `npm.cmd install`.
+**Windows note:** if PowerShell says running scripts is disabled when you use `npm`, either use `npm.cmd` instead (for example `npm.cmd install`) or allow scripts for your user once with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
 
 If the backend reports that its port is already in use (default `5000`), an old backend process is still running. Stop it and start again.
 
@@ -505,7 +609,7 @@ From the `backend` folder, with MongoDB running:
 npm run seed:all
 ```
 
-`seed:all` runs these seed scripts in order, each in its own Node.js process: users, courses, terms, offerings, schedules, academic history, wallets, notifications.
+`seed:all` runs these seed scripts in order, each in its own Node.js process: users, courses, terms, offerings, schedules (normal and advising), academic history, wallets, notifications and graduation plans. It resets the seeded users and data in the database named in `MONGO_URI`, so do not run it against data you want to keep.
 
 Individual scripts:
 
@@ -513,23 +617,29 @@ Individual scripts:
 npm run seed                          # users
 npm run seed:courses                  # 76 courses: all CS and DMET courses plus 10 electives
 node src/seed/seedTerms.js            # 5 terms: three finished, the current one and the next
+npm run seed:schedules                # normal and advising schedules
+npm run seed:preferences              # scheduling preferences
 npm run seed:wallet                   # wallets and transactions
 node src/seed/seedNotifications.js    # sample notifications (run after seedUsers.js; wipes only notifications)
 node src/seed/seedAdvisorEmails.js    # demo of the advisor emails, changes no data
 ```
 
-The course and term seeds are safe to re-run: they update existing records by course code, or by academic year and season, and never delete. The academic history seed creates 399 records for the ten advising students (`64-10001` to `64-10010`), including failed courses, unattended courses, first and second makeups and a Summer retake, and only creates older finished terms if they are missing.
+The academic history seed creates 399 records for the ten advising students (`64-10001` to `64-10010`), including failed courses, unattended courses, first and second makeups and a Summer retake. The schedule seed gives the advising students every state: four are **Processed**, three **Ready for Student Review** and three **Draft**.
 
 **Test accounts** (password for all: `Password123!`)
 
 | Account | Role |
 |---|---|
+| `admin@guc.edu.eg` | Administrator |
 | `coordinator@guc.edu.eg` | Coordinator |
 | `meriam.khalifa@guc.edu.eg`, `hadwa.hassan@guc.edu.eg`, `karim.abdel-aziz@guc.edu.eg`, `nada.abdelfattah@guc.edu.eg`, `noha.hamid@guc.edu.eg` | Advisors |
-| `omar.hassan@student.guc.edu.eg` (64-10001) | Advising student. Failed CSEN 202 and DE 202, has an unattended SM 101, a first makeup and a Summer retake in 2025-2026. |
+| `omar.hassan@student.guc.edu.eg` (64-10001) | Advising student, Processed schedule, probation (GPA 3.9). Failed CSEN 202 and DE 202, has an unattended SM 101. |
+| `sara.mostafa@student.guc.edu.eg` (64-10002), `nour.khaled@student.guc.edu.eg` (64-10004), `karim.fathy@student.guc.edu.eg` (64-10008) | Advising students with a schedule Ready for Student Review |
+| `youssef.adel@student.guc.edu.eg` (64-10003), `ahmed.tarek@student.guc.edu.eg` (64-10006), `ziad.nabil@student.guc.edu.eg` (64-10010, inactive account) | Advising students with a Draft schedule |
+| `mariam.samir@student.guc.edu.eg` (64-10005), `hana.ibrahim@student.guc.edu.eg` (64-10007), `laila.magdy@student.guc.edu.eg` (64-10009) | Advising students with a Processed schedule (Hana is on probation) |
 | `dina.ashraf@student.guc.edu.eg` | Normal student (blocked from advising-only pages) |
 
-For a second-makeup example, open student `64-10004`, year 2024-2025.
+Probation means a GPA of 3.70 or above, so Omar Hassan (3.9), Youssef Adel (3.75) and Hana Ibrahim (3.8) cannot receive extra hours. For a second-makeup example, open student `64-10004`, year 2024-2025.
 
 Until real SMTP is configured, emails (OTP codes and advisor emails) appear as `[EMAIL STUB]` lines in the server terminal.
 
@@ -577,9 +687,58 @@ All routes except the password reset routes require `Authorization: Bearer <toke
 
 The offering, template, group assignment and schedule routes are defined in `backend/src/routes/`.
 
+### Sprint 2 routes
+
+Every route needs a token, and each route file applies its own role guard, so a role that is not listed gets 403. `:scheduleId` is the schedule's id, `:id` a request or record id, and `:studentId` a user id unless the route says it takes a GUC ID.
+
+| Prefix | Main routes | Used by | Reqs |
+|---|---|---|---|
+| `/api/advising-info` | `GET /:studentId`, `GET` and `PUT /:studentId/bachelor-project`, `GET /schedule/:scheduleId/credit-hours` | Advisor, coordinator, administrator | 59, 60, 73 |
+| `/api/advising-schedules` | `POST /`, `GET /student/:studentId` | Advisor, coordinator | 62 |
+| `/api/mandatory-courses` | `GET` and `PUT /:scheduleId` | Advisor, coordinator | 63 |
+| `/api/mandatory-removals` | `POST /`, `GET /`, `GET /:id`, `PATCH /:id/decision`, `GET /schedule/:scheduleId` | Advisor (request), coordinator (decide) | 64 to 69 |
+| `/api/eligible-courses` | `GET /:scheduleId` | Advisor, coordinator | 70 |
+| `/api/draft-courses` | `GET /:scheduleId`, `POST /:scheduleId/courses`, `DELETE /:scheduleId/courses/:courseId`, `PUT /:scheduleId/save` | Advisor, coordinator | 71, 72, 74 |
+| `/api/schedule-slots` | `GET /:scheduleId`, `PUT /:scheduleId/courses/:courseId` | Advisor, coordinator | 75, 76 |
+| `/api/slot-edit` | `PATCH /:scheduleId/courses/:courseId`, `DELETE /:scheduleId/courses/:courseId/slots/:slotId` | Advisor, coordinator | 77, 78 |
+| `/api/schedule-validation` | `GET /:scheduleId` | Advisor, coordinator | 79 |
+| `/api/schedule-lifecycle` | `GET /:scheduleId`, `POST /:scheduleId/ready`, `/process`, `/reopen` (body `{ "reason": "..." }`) | Advisor, coordinator | 80, 81, 82 |
+| `/api/extra-hours` | `GET /student/:studentId/options`, `POST /`, `PATCH /:id/withdraw` | Advisor | 83, 96 |
+| `/api/extra-hours-review` | `GET /`, `GET /:id`, `PATCH /:id/decision` | Coordinator | 84 to 87 |
+| `/api/extra-hours-student` | `GET /mine`, `GET /mine/settlements`, `GET /:id`, `PATCH /:id/settlement-option`, `POST /:id/defer` | Advising student (staff read-only views) | 88, 90, 92, 95, 97 |
+| `/api/extra-hours-payments` | `POST /:requestId/wallet`, `POST /:requestId/gateway`, `POST /:requestId/gateway/retry`, `GET /:requestId/receipt` | Advising student | 91, 93, 94 |
+| `/api/financial-records` | `GET /`, `GET /export` | Coordinator, administrator | 98 to 100, 127 |
+| `/api/financial-record-details` | `GET /:id` | Coordinator, administrator | 101 |
+| `/api/financial-reversals` | `POST /:requestId/cancel-request`, `/refund`, `/cancel`, `GET /:requestId/history` | Coordinator, administrator | 102 |
+| `/api/graduation-plans` | `GET /mine`, `POST /`, `PUT /:id`, `DELETE /:id`, `GET /student/:studentId/context` | Advisor, advising student | 103 to 106, 114 |
+| `/api/graduation-plan-submit` | `POST /:id` | Advisor | 107 |
+| `/api/graduation-plan-review` | `GET /`, `GET /:id`, `PATCH /:id/decision` | Advisor, coordinator | 110 to 113 |
+| `/api/exit-exams` | `POST /`, `GET /mine`, `GET /student/:studentId/options` | Advisor, advising student | 108, 115 |
+| `/api/exit-exam-decisions` | `GET /`, `PATCH /:id/decision` | Coordinator | 109 |
+| `/api/swaps` | `POST /`, `GET /open`, `GET /me`, `PATCH /:id/withdraw`, `PATCH /:id/complete` | Normal student | 35 to 39 |
+| `/api/slot-change-requests` | `GET /eligible`, `POST /`, `GET /me`, `PATCH /:id/withdraw` | Advising student | 40 to 42 |
+| `/api/slot-change-review` | `GET /` | Advisor, coordinator | 43 to 46 |
+| `/api/slot-change-decisions` | `GET /:id`, `PATCH /:id/decision` | Advisor, coordinator | 47, 48 |
+| `/api/calendar` | `GET /status`, `GET /google/connect`, `GET /google/callback`, `POST /google/sync`, `/remove`, `/disconnect` | Students | 116 |
+| `/api/reminders` | `GET /preview`, `POST /run` | Coordinator | 121 |
+| `/api/dashboard` | `GET /pending-work` | Coordinator | 122 |
+| `/api/schedule-history` | `GET /`, `GET /export`, `GET /student/:studentId` (`?search`, `action`, `dateFrom`, `dateTo`) | Coordinator, administrator | 123 to 126 |
+
 ---
 
 ## Tests
+
+There is no automated test suite. The team checked Sprint 2 with HTTP scripts and the manual steps below. The extra-hours script and its notes are in [`docs/extra-hours-tests`](docs/extra-hours-tests).
+
+### Sprint 2 manual checks
+
+Seed the data first (`npm run seed:all`) and log in with the [test accounts](#seed-data-and-test-accounts).
+
+- **Schedule lifecycle (Reqs 80 to 82):** as the coordinator open Students, then a student, then **Open schedule builder**. Use the Schedule actions panel: Mark Ready is disabled while the validation panel lists issues; Process is disabled while any slot-change, extra-hours, removal or payment choice is unresolved; Reopen needs a reason. After each step check the student's view (a draft is hidden) and **Schedule history**.
+- **Schedule history (Req 123):** the global page and the per-student panel on Student Details show student ID, action, version, staff name, email and role, date and time, and the reopening reason.
+- **Probation (Req 83):** as an advisor request extra hours for Omar Hassan, Youssef Adel or Hana Ibrahim. It must be refused.
+- **Mandatory courses (Req 63):** the checkboxes are disabled when the schedule is not a draft, when the course is not offered this season, or when no hours are left. The Note column names the reason.
+- **Calendar sync (Req 116):** needs the Google settings, and a student whose schedule is processed.
 
 Tests are run against a local MongoDB database, through the browser and through API requests.
 
@@ -637,7 +796,7 @@ Upload the sample from [Importing courses from CSV](#importing-courses-from-csv)
 
 ## How to Use
 
-1. Install and start the project as described in [Installation](#installation), then run `npm run seed:all` so the database has users, courses, terms, offerings, schedules, history, wallets and notifications.
+1. Install and start the project as described in [Installation](#installation), then run `npm run seed:all` so the database has users, courses, terms, offerings, schedules, history, wallets, notifications and graduation plans.
 2. Open the frontend in your browser and log in with one of the test accounts (password `Password123!`).
 3. Follow the steps for your role.
 
@@ -663,6 +822,16 @@ Upload the sample from [Importing courses from CSV](#importing-courses-from-csv)
 
 **Normal student** (`dina.ashraf@student.guc.edu.eg`)
 - Open **My schedule** for your weekly schedule, **Registered courses** for your courses, credit hours and course details, and **Swap groups** to look for eligible groups. Download or print the processed schedule from the schedule page.
+
+**Sprint 2 workflows**
+
+- **Build and process a schedule (advisor or coordinator):** open a student's details and click **Open schedule builder**. Select mandatory courses, add eligible courses, assign lecture, tutorial and lab slots, and fix anything the validation panel lists. Then **Mark Ready for Student Review**, and once nothing is pending, **Process schedule**. A processed schedule can be **reopened with a reason**.
+- **Extra hours (advisor, coordinator, student):** the advisor requests extra hours from the student's page; the coordinator opens **Extra hours → Extra-hours requests**, checks the eligibility and itemized cost, and approves or rejects; the student opens **Extra hours and wallet → My extra hours** and pays by wallet or the sandbox gateway, or adds the amount to the next installment. Coordinators and administrators find every charge under **Financial records**.
+- **Slot change (advising student):** while the schedule is Ready for Student Review, open **Slot changes → Request slot change**. An advisor or coordinator compares alternatives under **Requests → Slot-change requests** and decides.
+- **Swap (normal student):** open **Swaps** (Swap groups, Open swaps, My swaps) to post a request, complete an eligible one or withdraw yours.
+- **Graduation plan and exit exam (advisor, coordinator, student):** the advisor builds and submits a plan from a student's details, the coordinator accepts or rejects it, and the student sees it under **Graduation**.
+- **Monitor (coordinator):** **Pending work** shows every student's workflow status and open requests, and **Scheduling → Schedule history** shows every processing and reopening.
+- **Calendar sync (student):** under **Schedule → Calendar sync**, connect your Google account once your schedule is processed.
 
 **Forgot your password?** Use the forgot-password page. The 6-digit code appears in the server terminal as an `[EMAIL STUB]` line and is valid for 10 minutes.
 

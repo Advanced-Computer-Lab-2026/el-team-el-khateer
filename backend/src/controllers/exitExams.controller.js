@@ -10,7 +10,6 @@ const {
   loadStudentCourses,
   getTermSlots,
   getSlotLimits,
-  findEarliestPlacement,
 } = require('../services/graduationPlanValidator');
 const eventBus = require('../services/eventBus');
 
@@ -67,17 +66,99 @@ function eligibilityProblem(failedCourses, requests) {
   return null;
 }
 
-// Req 108: an exit exam is only for a course that cannot be placed in the next Winter, Spring or Summer term.
-// Uses the same placement rules as the graduation plan (offering season, prerequisite order, hour limit).
-// Returns a message when the course CAN still be placed (so no exit exam), or null when it cannot.
+// Req 108: an exit exam is only for a course that cannot be placed in the next Winter, Spring or Summer term,
+// "such as the course not being offered or no valid placement remaining". So the check uses the WHOLE plan,
+// not the course alone: the student's other remaining courses also need room in the same three terms.
+// The rules are the graduation plan's (graduationPlanValidator.checkPlan): a course goes only in a season it
+// is offered in, a remaining prerequisite must be in an earlier term, each term stays within its hour limit,
+// every required remaining course is placed and the electives still needed are placed.
+//
+// canFitAll tries every placement (backtracking) and answers: can ALL the remaining courses fit in the three
+// terms? excludeId leaves one course out (the course the exit exam would cover).
+// Returns true, false, or null when the search is too big to finish (then nothing is blocked).
+const MAX_SEARCH_STEPS = 200000;
+
+function canFitAll({ remaining, electivesNeeded }, slots, limits, excludeId = null) {
+  const exclude = excludeId ? String(excludeId) : null;
+  const courses = remaining.filter((c) => String(c._id) !== exclude);
+  const byId = new Map(courses.map((c) => [String(c._id), c]));
+  const remainingPre = (c) =>
+    (c.prerequisites || []).map((p) => String(p && p._id ? p._id : p)).filter((id) => byId.has(id));
+
+  // Prerequisites first (topological order). Courses left over depend on each other and can never be placed.
+  const order = [];
+  const done = new Set();
+  let left = [...courses];
+  while (left.length) {
+    const ready = left.filter((c) => remainingPre(c).every((id) => done.has(id)));
+    if (ready.length === 0) break;
+    for (const c of ready) {
+      order.push(c);
+      done.add(String(c._id));
+    }
+    left = left.filter((c) => !done.has(String(c._id)));
+  }
+  if (left.some((c) => c.type !== 'elective')) return false; // a required course in a prerequisite cycle
+
+  const hours = limits.map(() => 0);
+  const slotOf = new Map(); // courseId -> slot index
+  const electivesTotal = order.filter((c) => c.type === 'elective').length;
+  let steps = 0;
+
+  function place(i, electivesChosen, electivesSeen) {
+    steps += 1;
+    if (steps > MAX_SEARCH_STEPS) throw new Error('search limit');
+    if (electivesChosen + (electivesTotal - electivesSeen) < electivesNeeded) return false; // not enough electives left
+    if (i === order.length) return electivesChosen >= electivesNeeded;
+
+    const c = order[i];
+    const id = String(c._id);
+    const isElective = c.type === 'elective';
+    const pres = remainingPre(c);
+
+    // A course can go in a slot after all its remaining prerequisites (which must be placed).
+    if (pres.every((p) => slotOf.has(p))) {
+      const from = pres.reduce((m, p) => Math.max(m, slotOf.get(p) + 1), 0);
+      for (const slot of slots) {
+        if (slot.index < from || !c.offeringSeasons.includes(slot.season)) continue;
+        if (hours[slot.index] + (c.creditHours || 0) > limits[slot.index].limit) continue;
+        hours[slot.index] += c.creditHours || 0;
+        slotOf.set(id, slot.index);
+        const ok = place(i + 1, electivesChosen + (isElective ? 1 : 0), electivesSeen + (isElective ? 1 : 0));
+        hours[slot.index] -= c.creditHours || 0;
+        slotOf.delete(id);
+        if (ok) return true;
+      }
+    }
+    // Only an elective may be left out (another elective can count instead).
+    if (isElective) return place(i + 1, electivesChosen, electivesSeen + 1);
+    return false;
+  }
+
+  try {
+    return place(0, 0, 0);
+  } catch {
+    return null; // too many combinations to decide
+  }
+}
+
+// Returns a message when an exit exam is NOT allowed for this course, or null when it is.
 async function placementProblem(student, course) {
   const data = await loadStudentCourses(student);
   const slots = await getTermSlots();
   const limits = await getSlotLimits(student, slots);
-  const remainingCourse = data.remaining.find((c) => String(c._id) === String(course._id));
-  const placement = findEarliestPlacement(remainingCourse, data, slots, limits);
-  if (!placement.placeable) return null;
-  return `${course.code} can still be placed in ${slots[placement.slot].label} (it is offered then and fits the term's hour limit), so an exit exam is not allowed. Place it in the graduation plan instead.`;
+  const terms = slots.map((s) => s.label).join(', ');
+
+  // The course can still be placed together with everything else: repeat it, no exit exam.
+  if (canFitAll(data, slots, limits) === true) {
+    return `${course.code} can still be placed: all of the student's remaining courses, including ${course.code}, fit in ${terms} (offered seasons, prerequisite order and hour limits). Place it in the graduation plan instead.`;
+  }
+  // Even without the course the student cannot finish in these terms, so this is not a graduation case:
+  // the course can be repeated in a later term.
+  if (canFitAll(data, slots, limits, course._id) === false) {
+    return `An exit exam is not needed: even without ${course.code}, the student's other remaining courses do not fit in ${terms}, so ${course.code} can still be repeated in a later term before graduation.`;
+  }
+  return null; // the other courses fit, but not together with this one: no valid placement remaining
 }
 
 // What the page shows for each earlier request.

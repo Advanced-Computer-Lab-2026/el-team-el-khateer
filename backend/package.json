@@ -11,7 +11,8 @@
     "seed:courses": "node src/seed/seedCourses.js",
     "seed:schedules": "node src/seed/seedSchedules.js",
     "seed:preferences": "node src/seed/seedPreferences.js",
-    "seed:all": "node src/seed/seedAll.js"
+    "seed:all": "node src/seed/seedAll.js",
+    "seed:exit-exam-demo": "node src/seed/seedExitExamDemo.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

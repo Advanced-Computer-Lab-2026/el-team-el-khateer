@@ -2,6 +2,7 @@
   import { api } from '../api/client';
   import CourseForm, { COURSE_TYPES, MAJORS, SEASONS } from '../components/CourseForm';
   import CourseImport from '../components/CourseImport';
+  import { confirmDialog } from '../components/confirmDialog';
 
   // Owner: M6 (18-21) + M7 (128) - requirements 18, 19, 20, 21, 128.
   // M6: view the catalogue and each course's details (19), create (18), update (20), delete (21).
@@ -91,7 +92,7 @@
     }
 
     async function remove(course) {
-      if (!window.confirm(`Delete ${course.code} – ${course.name} from the catalogue? This cannot be undone.`))
+      if (!(await confirmDialog(`Delete ${course.code} – ${course.name} from the catalogue? This cannot be undone.`, { title: 'Delete course', confirmLabel: 'Delete' })))
   return;
       setNotice('');
       try {

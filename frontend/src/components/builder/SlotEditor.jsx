@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { confirmDialog } from '../confirmDialog';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings,
 // same button shape as the Assign buttons in SlotList.
@@ -117,9 +118,9 @@ export default function SlotEditor({ session, onChange }) {
   }
 
   // Req 78 - remove the slot and free its seat.
-  function handleRemove(row) {
+  async function handleRemove(row) {
     const label = `${row.course.courseCode} ${typeName(row.slot.type)} group ${row.slot.groupNumber}`;
-    if (!window.confirm(`Remove ${label} from this draft? Its seat will be freed for other students.`)) return;
+    if (!(await confirmDialog(`Remove ${label} from this draft? Its seat will be freed for other students.`, { title: 'Remove slot', confirmLabel: 'Remove' }))) return;
     run(
       () =>
         api.delete(

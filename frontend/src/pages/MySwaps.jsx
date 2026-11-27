@@ -69,7 +69,7 @@ export default function MySwaps() {
       {data && data.requests.length === 0 && <p>You have not made any swap requests.</p>}
 
       {data && data.requests.length > 0 && (
-        <div style={{ overflowX: 'auto', maxWidth: 900 }}>
+        <div style={{ overflowX: 'auto', maxWidth: 1240 }}>
           <table style={table}>
             <thead>
               <tr>

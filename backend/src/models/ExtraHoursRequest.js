@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 // active only after the student pays (M8, req 91) or defers to the next installment (M3, req 92).
 // PaymentTransaction.request and DeferredCharge.request point to this model.
 
-// Request lifecycle. 'pending' -> 'approved' | 'rejected' (87). 'withdrawn' (96) and 'cancelled' come later.
+// Request lifecycle. 'pending' -> 'approved' | 'rejected' (87). 'withdrawn' (96, by the requesting advisor while pending) and 'cancelled' (102, by a coordinator or administrator).
 const STATUSES = ['pending', 'approved', 'rejected', 'withdrawn', 'cancelled'];
 
 // How the student settles an approved request (chosen by the student, reqs 88, 90, 92).
@@ -79,13 +79,19 @@ const extraHoursRequestSchema = new mongoose.Schema(
     settledAt: { type: Date },
 
     withdrawnAt: { type: Date }, // req 96
+
+    // Req 102: a Coordinator or Administrator cancels an approved request so its charge can be reversed.
+    cancelledAt: { type: Date },
+    cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    cancellationReason: { type: String, trim: true, maxlength: 1000 },
   },
   { timestamps: true }
 );
 
-// True when the hours count toward the student's allowance (paid or deferred).
+// True when the hours count toward the student's allowance: approved and paid or deferred.
+// A cancelled request (req 102) never counts, even while its refund is still waiting.
 extraHoursRequestSchema.virtual('hoursActive').get(function () {
-  return ACTIVE_SETTLEMENT_STATUSES.includes(this.settlementStatus);
+  return this.status === 'approved' && ACTIVE_SETTLEMENT_STATUSES.includes(this.settlementStatus);
 });
 extraHoursRequestSchema.set('toJSON', {
   virtuals: true,

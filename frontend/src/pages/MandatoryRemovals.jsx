@@ -76,7 +76,7 @@ export default function MandatoryRemovals() {
     <div>
       <h1>Mandatory-course removal requests</h1>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 8 }}>
         <label>
           Search
           <br />
@@ -131,7 +131,7 @@ export default function MandatoryRemovals() {
           <p>{requests.length} request{requests.length === 1 ? '' : 's'}. Click a request to open its details.</p>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+              <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                 <th>Submitted</th>
                 <th>Student</th>
                 <th>Course</th>
@@ -148,7 +148,7 @@ export default function MandatoryRemovals() {
                   onClick={() => open(r._id)}
                   onKeyDown={(e) => e.key === 'Enter' && open(r._id)}
                   tabIndex={0}
-                  style={{ borderBottom: '1px solid #eee', cursor: 'pointer' }}
+                  style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                 >
                   <td>{formatDate(r.createdAt)}</td>
                   <td>{r.student?.fullName}<br /><small>{r.student?.studentId}</small></td>

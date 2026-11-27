@@ -2,7 +2,7 @@
 const COLORS = {
   processed: { background: '#d1fadf', color: '#067647' },
   ready_for_review: { background: '#dbeafe', color: '#1e40af' },
-  draft: { background: '#e4e7eb', color: '#3e4c59' },
+  draft: { background: 'var(--chip)', color: 'var(--ink-2)' },
 };
 
 const LABELS = {

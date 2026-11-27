@@ -1,16 +1,16 @@
 //M5:Req 70 draft courses (mmayadarwish)
 const mongoose = require('mongoose');
 const AdvisingSchedule = require('../models/AdvisingSchedule');
-const Offering = require('../models/Offering');
 const Course = require('../models/Course');
 const Term = require('../models/Term');
 const User = require('../models/User');
-const AcademicRecord = require('../models/AcademicRecord');
 const { HttpError } = require('../middleware/errorHandler');
-const { getFinalGrade, isFailingGrade } = require('../services/remainingCourses');
-const { getMandatoryCandidates, checkNonMandatoryAdd } = require('../services/mandatoryCourses');
+const { checkNonMandatoryAdd } = require('../services/mandatoryCourses');
+const { explainIneligibility } = require('../services/eligibleCourses');
 const { releaseSeat } = require('../services/slotCapacity');
 const { getHoursSummary } = require('../services/creditHours');
+const BachelorProject = require('../models/BachelorProject');
+const { checkProjectCourses, needsExtraHours } = require('../services/bachelorProject');
 
 const COURSE_FIELDS = 'code name creditHours type';
 
@@ -47,46 +47,10 @@ async function assertEligibleNonMandatory(student, course, schedule) {
   const term = await Term.findById(schedule.term).lean();
   if (!term) throw new HttpError(404, 'Academic term not found');
 
-  if (!course.offeringSeasons.includes(term.season)) {
-    throw new HttpError(400, `${course.code} is not offered in ${term.season}`);
-  }
-
-  const offering = await Offering.findOne({ course: course._id, term: schedule.term, status: 'published' });
-  if (!offering) {
-    throw new HttpError(400, `${course.code} has no published offering in this term`);
-  }
-  if (!offering.eligibleGroups.some((g) => g.major === student.major)) {
-    throw new HttpError(400, `${course.code} is not offered to ${student.major} students`);
-  }
-
-  const records = await AcademicRecord.find({ student: student._id })
-    .populate('course', 'code name creditHours type')
-    .populate('term', 'season academicYear')
-    .lean();
-
-  const passed = new Set();
-  for (const r of records) {
-    if (r.status === 'completed' && r.course && !isFailingGrade(getFinalGrade(r))) {
-      passed.add(idOf(r.course));
-    }
-  }
-  if (passed.has(String(course._id))) {
-    throw new HttpError(400, `${course.code} is already completed`);
-  }
-
-  const missing = (course.prerequisites || []).filter((p) => !passed.has(String(p)));
-  if (missing.length) {
-    const codes = (await Course.find({ _id: { $in: missing } }).select('code').lean()).map((c) => c.code);
-    throw new HttpError(400, `Prerequisites not met: ${codes.join(', ')}`);
-  }
-
-  const { failed = [], unattended = [] } = await getMandatoryCandidates(student, records);
-  const mandatoryIds = new Set(
-    [...failed, ...unattended].map((x) => idOf(x.course || x))
-  );
-  if (mandatoryIds.has(String(course._id))) {
-    throw new HttpError(400, `${course.code} is mandatory for this student, so it cannot be added as an optional course`);
-  }
+  // One shared rule set with the eligible-courses list (req 70), including "already being taken now".
+  await course.populate('prerequisites', 'code');
+  const { reason, offering } = await explainIneligibility(student, term, course);
+  if (reason) throw new HttpError(400, reason);
 
   return offering;
 }
@@ -141,6 +105,16 @@ exports.addCourse = async (req, res, next) => {
     // Req 63 (M10): mandatory courses first, and the course must fit in the allowed + extra hours.
     const blocked = await checkNonMandatoryAdd(student, await Term.findById(schedule.term).lean(), schedule, course);
     if (blocked) throw new HttpError(400, blocked);
+    
+    // Req 60 (M4): with a bachelor project the draft may hold at most 4 courses (2 core, 2 humanities).
+    const project = await BachelorProject.findOne({ schedule: schedule._id }).lean();
+    if (project) {
+      const present = await Course.find({ _id: { $in: schedule.courses.map((c) => c.course) } })
+        .select('code name type')
+        .lean();
+      const check = checkProjectCourses([...present, course]);
+      if (!check.valid) throw new HttpError(400, check.errors.join('. '));
+    }
 
     const filter = {
       _id: schedule._id,
@@ -154,7 +128,7 @@ exports.addCourse = async (req, res, next) => {
         filter,
         {
           $push: {
-            courses: { course: course._id, offering: offering._id, mandatory: false, extraHours: false, slots: [] },
+                   courses: { course: course._id, offering: offering._id, mandatory: false, extraHours: Boolean(project) && needsExtraHours(course), slots: [] },
           },
           $inc: { version: 1 },
         },

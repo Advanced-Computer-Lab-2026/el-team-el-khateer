@@ -1,120 +1,159 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useEffect, useState } from 'react';
+import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import Modal from '../components/schedule/Modal';
+import WeeklyCalendar from '../components/schedule/WeeklyCalendar';
+import { MUTED, RED, cell, table } from '../components/schedule/styles';
 
+// Owner: M9 - requirements 36, 37: open swap requests I am eligible to complete (the requester's
+// identity is never shown), their timetable, and completing one.
 export default function OpenSwaps() {
-  const [swaps, setSwaps] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [successMsg, setSuccessMsg] = useState('');
-  
-  // State for the popup modal
-  const [selectedSwap, setSelectedSwap] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { user } = useAuth();
+  const isNormal = user && user.studentType === 'normal';
 
-  const fetchOpenSwaps = async () => {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem('token'); 
-      const response = await axios.get('http://localhost:5000/api/swaps/open', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setSwaps(response.data.requests);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load open swaps');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [viewing, setViewing] = useState(null); // request whose timetable is shown
+  const [confirming, setConfirming] = useState(null); // request waiting for confirmation
+  const [busy, setBusy] = useState(false);
+  const [modalError, setModalError] = useState('');
+
+  const load = () =>
+    api
+      .get('/swaps/open')
+      .then((d) => {
+        setData(d);
+        setError('');
+      })
+      .catch((err) => setError(err.message));
 
   useEffect(() => {
-    fetchOpenSwaps();
-  }, []);
+    if (isNormal) load();
+  }, [isNormal]);
 
-  const handleOpenModal = (swap) => {
-    setSelectedSwap(swap);
-    setIsModalOpen(true);
-    setSuccessMsg('');
+  if (!isNormal) {
+    return (
+      <div>
+        <h1>Open swaps</h1>
+        <p>Group swapping is only available to normal students.</p>
+      </div>
+    );
+  }
+
+  const closeConfirm = () => {
+    if (busy) return;
+    setConfirming(null);
+    setModalError('');
   };
 
-  const handleConfirmSwap = async () => {
+  const complete = async () => {
+    setBusy(true);
+    setModalError('');
     try {
-      const token = localStorage.getItem('token');
-      
-      await axios.patch(`http://localhost:5000/api/swaps/${selectedSwap.swapId}/complete`, {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      setIsModalOpen(false);
-      setSelectedSwap(null);
-      setSuccessMsg('Swap completed successfully! Your schedule has been updated.');
-      fetchOpenSwaps(); 
-      
+      await api.patch(`/swaps/${confirming.swapId}/complete`);
+      setConfirming(null);
+      setSuccessMsg('Swap completed. Your schedule has been updated.');
+      await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to complete swap');
+      setModalError(err.message);
+      await load();
+    } finally {
+      setBusy(false);
     }
   };
-
-  if (loading) return <div>Loading open swaps...</div>;
-  if (error) return <div style={{ color: 'red' }}>Error: {error}</div>;
 
   return (
     <div>
-      <h2>Open Swap Requests</h2>
-      
+      <h1>Open swaps</h1>
+      {error && <p style={{ color: RED }}>{error}</p>}
+      {!data && !error && <p>Loading open swaps...</p>}
+
       {successMsg && (
-        <div style={{ backgroundColor: '#d4edda', color: '#155724', padding: '10px', marginBottom: '15px', borderRadius: '4px' }}>
-          {successMsg}
-        </div>
+        <p style={{ background: '#d4edda', color: '#155724', padding: 10, borderRadius: 4 }}>{successMsg}</p>
       )}
 
-      {swaps.length === 0 ? (
-        <p>No eligible swaps found.</p>
-      ) : (
-        <ul>
-          {swaps.map((swap) => (
-            <li key={swap.swapId} style={{ border: '1px solid #ccc', margin: '10px', padding: '10px' }}>
-              <p><strong>Requester's Current Group:</strong> {swap.currentGroup}</p>
-              <p><strong>Desired Groups:</strong> {swap.desiredGroups.join(', ')}</p>
-              
-              <button onClick={() => handleOpenModal(swap)} style={{ padding: '8px 12px', cursor: 'pointer' }}>
-                Complete Swap
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {data && (
+        <>
+          <p style={{ color: MUTED }}>
+            {data.term} · Students in other groups who want to move into your group and take the same courses as you.
+          </p>
 
-      {/* --- THE POPUP MODAL --- */}
-      {isModalOpen && selectedSwap && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex',
-          justifyContent: 'center', alignItems: 'center', zIndex: 1000
-        }}>
-          <div style={{
-            backgroundColor: 'white', padding: '20px', borderRadius: '8px',
-            maxWidth: '400px', width: '100%', boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-          }}>
-            <h3 style={{ marginTop: 0 }}>Confirm Swap</h3>
-            <p>Are you sure you want to swap your group with this student?</p>
-            <p>You will move to <strong>{selectedSwap.currentGroup}</strong>.</p>
-            
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                style={{ padding: '8px 12px', cursor: 'pointer' }}
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={handleConfirmSwap} 
-                style={{ backgroundColor: '#28a745', color: 'white', padding: '8px 12px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-              >
-                Confirm Swap
-              </button>
+          {data.requests.length === 0 ? (
+            <p>There are no open swap requests you can complete.</p>
+          ) : (
+            <div style={{ overflowX: 'auto', maxWidth: 1240 }}>
+              <table style={table}>
+                <thead>
+                  <tr>
+                    <th style={cell}>Requester's group</th>
+                    <th style={cell}>Wanted groups</th>
+                    <th style={cell} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.requests.map((r) => (
+                    <tr key={r.swapId}>
+                      <td style={cell}><strong>Group {r.currentGroup}</strong></td>
+                      <td style={cell}>{r.desiredGroups.map((g) => `Group ${g}`).join(', ')}</td>
+                      <td style={{ ...cell, textAlign: 'right' }}>
+                        <button onClick={() => setViewing(r)}>View timetable</button>{' '}
+                        <button onClick={() => setConfirming(r)}>Complete swap</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-        </div>
+          )}
+        </>
+      )}
+
+      {viewing && (
+        <Modal
+          title={`Group ${viewing.currentGroup} timetable`}
+          onClose={() => setViewing(null)}
+          width={1100}
+          footer={
+            <>
+              <button onClick={() => setViewing(null)}>Close</button>
+              <button
+                onClick={() => {
+                  setConfirming(viewing);
+                  setViewing(null);
+                }}
+              >
+                Complete swap
+              </button>
+            </>
+          }
+        >
+          <p style={{ margin: '0 0 12px', color: MUTED }}>{data.term}</p>
+          <WeeklyCalendar timeSlots={data.timeSlots} days={viewing.days} />
+        </Modal>
+      )}
+
+      {confirming && (
+        <Modal
+          title="Complete swap"
+          onClose={closeConfirm}
+          width={440}
+          footer={
+            <>
+              <button onClick={closeConfirm} disabled={busy}>Cancel</button>
+              <button onClick={complete} disabled={busy}>{busy ? 'Completing...' : 'Yes, swap'}</button>
+            </>
+          }
+        >
+          <p style={{ marginTop: 0 }}>
+            You will move into <strong>Group {confirming.currentGroup}</strong>, and the requester will move into your
+            current group.
+          </p>
+          <p style={{ color: MUTED }}>
+            Your whole schedule is exchanged, and any swap request you have open will be withdrawn.
+          </p>
+          {modalError && <p style={{ color: RED }}>{modalError}</p>}
+        </Modal>
       )}
     </div>
   );

@@ -216,3 +216,37 @@ exports.createRequest = async (req, res, next) => {
     next(err);
   }
 };
+
+// PATCH /api/extra-hours/:id/withdraw   (req 96)
+// The advisor who made the request withdraws it before the Coordinator decides. The status check is part of
+// the update, so a request approved, rejected, paid, deferred, cancelled or already withdrawn in the meantime
+// can never be withdrawn (approved requests use the cancellation / refund flow, req 102).
+exports.withdrawRequest = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new HttpError(400, 'Invalid request id');
+
+    const request = await ExtraHoursRequest.findOneAndUpdate(
+      { _id: req.params.id, advisor: req.user._id, status: 'pending' },
+      { $set: { status: 'withdrawn', withdrawnAt: new Date() } },
+      { new: true }
+    );
+    if (!request) {
+      const existing = await ExtraHoursRequest.findById(req.params.id).select('advisor status').lean();
+      if (!existing) throw new HttpError(404, 'Extra-hours request not found');
+      if (String(existing.advisor) !== String(req.user._id)) {
+        throw new HttpError(403, 'Only the advisor who made this request can withdraw it');
+      }
+      const hint = existing.status === 'approved' ? ' Use the cancellation flow instead.' : '';
+      throw new HttpError(409, `Only a pending request can be withdrawn. This request is ${existing.status}.${hint}`);
+    }
+
+    eventBus.emit('extrahours.withdrawn', {
+      requestId: String(request._id),
+      studentId: String(request.student),
+      advisorId: String(req.user._id),
+    });
+    res.json({ message: 'The extra-hours request was withdrawn', request });
+  } catch (err) {
+    next(err);
+  }
+};

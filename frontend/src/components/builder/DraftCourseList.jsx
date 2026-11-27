@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { confirmDialog } from '../confirmDialog';
 
 // Owner: M5 | Reqs 71, 72, 74 - the courses on the open draft.
 export default function DraftCourseList({ session, onChange }) {
@@ -61,8 +62,8 @@ export default function DraftCourseList({ session, onChange }) {
     });
   }
 
-  function handleRemove(entry) {
-    if (!window.confirm(`Remove ${entry.course.code} from this draft?`)) return;
+  async function handleRemove(entry) {
+    if (!(await confirmDialog(`Remove ${entry.course.code} from this draft?`, { title: 'Remove course', confirmLabel: 'Remove' }))) return;
     run(() => api.delete(`${base}/courses/${encodeURIComponent(entry.course._id)}`));
   }
 

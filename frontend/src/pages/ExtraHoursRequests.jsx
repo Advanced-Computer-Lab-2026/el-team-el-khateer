@@ -10,9 +10,10 @@ import {
   formatDate,
   optionLabel,
 } from '../components/extraHours/extraHoursLabels';
+import AdvisorExtraHours from '../components/extraHours/AdvisorExtraHours';
 
 // Owner: M2 - requirements 84 (view all), 85 (search by student ID), 86 (filters).
-// Requirements 95 and 96 (advisor side) are added later.
+// Requirements 95 and 96: an advisor sees the requests THEY made here (AdvisorExtraHours), with Withdraw.
 const EMPTY_FILTERS = { studentId: '', advisor: '', decision: '', settlementOption: '', settlementStatus: '' };
 
 export default function ExtraHoursRequests() {
@@ -49,6 +50,7 @@ export default function ExtraHoursRequests() {
     };
   }, [filters, isCoordinator]);
 
+  if (user?.role === 'advisor') return <AdvisorExtraHours />; // reqs 95, 96: the requests this advisor made
   if (!isCoordinator) {
     return (
       <div>
@@ -73,7 +75,7 @@ export default function ExtraHoursRequests() {
     <div>
       <h1>Extra-hours requests</h1>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 8 }}>
         <label>
           Student ID
           <br />
@@ -132,7 +134,7 @@ export default function ExtraHoursRequests() {
           <p>{requests.length} request{requests.length === 1 ? '' : 's'}</p>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '2px solid #ddd' }}>
+              <tr style={{ textAlign: 'left', borderBottom: '2px solid var(--border-strong)' }}>
                 <th>Submitted</th>
                 <th>Student</th>
                 <th>Advisor</th>
@@ -154,7 +156,7 @@ export default function ExtraHoursRequests() {
                     onClick={() => open(r._id)}
                     onKeyDown={(e) => e.key === 'Enter' && open(r._id)}
                     tabIndex={0}
-                    style={{ borderBottom: '1px solid #eee', cursor: 'pointer' }}
+                    style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                   >
                     <td>{formatDate(r.createdAt)}</td>
                     <td>{r.student?.fullName}<br /><small>{r.student?.studentId}</small></td>

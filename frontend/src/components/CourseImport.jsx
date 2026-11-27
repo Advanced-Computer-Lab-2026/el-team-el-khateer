@@ -1,111 +1,126 @@
-import React, { useState } from 'react';
-  import axios from 'axios'; // Use axios directly for file uploads
+import { useState } from 'react';
+import { api } from '../api/client';
 
-  const CourseImport = ({ onComplete }) => {
-    const [file, setFile] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);
-    const [errors, setErrors] = useState([]);
+// Owner: M7 - requirement 128: import courses from a CSV file. All or nothing: if any row is invalid,
+// nothing is imported and the row-level errors are listed so the file can be corrected.
 
-    const handleFileChange = (e) => {
-      const selectedFile = e.target.files[0];
-      if (selectedFile) {
-        setFile(selectedFile);
-      }
-      setResult(null);
-      setErrors([]);
-    };
+const COLUMNS = [
+  'course code', 'name', 'credit hours', 'course type', 'faculty/major',
+  'recommended semester', 'offering season', 'prerequisites',
+];
 
-    const handleUpload = async () => {
-      if (!file) {
-        alert('Please select a CSV file first!');
-        return;
-      }
+const SAMPLE_CSV = [
+  COLUMNS.join(','),
+  'CSEN 101,Introduction to Computer Science,6,core,CS|DMET,1,Winter,none',
+  'CSEN 202,Data Structures,6,core,CS|DMET,CS:2|DMET:3,Winter|Spring,CSEN 101',
+  'HUMA 101,Academic Writing,3,huma,MET,1,Winter|Spring|Summer,none',
+].join('\r\n') + '\r\n';
 
-      const formData = new FormData();
-      formData.append('file', file);
+const box = { padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, backgroundColor: 'var(--surface-2)', marginBottom: 10 };
+const cell = { textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid #ffcdd2', fontSize: 13 };
 
-      setLoading(true);
-      setErrors([]);
+function downloadSample() {
+  const url = URL.createObjectURL(new Blob([SAMPLE_CSV], { type: 'text/csv' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'course-import-template.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
-      try {
-        // 1. Get the token from localStorage manually
-        const token = localStorage.getItem('token');
+export default function CourseImport({ onComplete }) {
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null); // { imported, updated }
+  const [failure, setFailure] = useState(null); // { message, missingColumns, errors }
 
-        // 2. Use axios directly to ensure FormData is sent as multipart/form-data
-        // We use the full URL to the backend
-        const response = await axios.post('http://localhost:5000/api/courses/import', formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-            'Authorization': `Bearer ${token}`
-          },
-        });
+  function handleFileChange(e) {
+    setFile(e.target.files[0] || null);
+    setResult(null);
+    setFailure(null);
+  }
 
-        const data = response.data;
-        const summary = data.summary || data;
+  async function handleUpload() {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
 
-        setResult(summary);
-        if (summary.errors && summary.errors.length > 0) {
-          setErrors(summary.errors);
-        }
+    setLoading(true);
+    setResult(null);
+    setFailure(null);
+    try {
+      const data = await api.post('/courses/import', formData);
+      setResult(data);
+      if (onComplete) onComplete();
+    } catch (err) {
+      const data = err.data || {};
+      setFailure({
+        message: err.message,
+        missingColumns: data.missingColumns || [],
+        errors: data.errors || [],
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
 
-        if (onComplete) onComplete();
+  return (
+    <div style={box}>
+      <h3 style={{ marginTop: 0 }}>Import courses from CSV</h3>
+      <p style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
+        The first row must be a header with these columns: <strong>{COLUMNS.join(', ')}</strong>.
+        Course type is core, elective or huma. Faculty/major is CS, DMET, MET or BOTH. Use "CS:2|DMET:3" in
+        recommended semester when the semester differs per major. Separate several seasons or prerequisites with "|".
+        New course codes are created and existing ones are updated. If any row is invalid, nothing is imported.
+      </p>
+      <p>
+        <button type="button" onClick={downloadSample}>Download sample CSV</button>
+      </p>
 
-      } catch (err) {
-        console.error('Upload error:', err);
-        const serverMessage = err.response?.data?.message || err.message || 'Unknown server error';
-        alert(`Server Error: ${serverMessage}`);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    return (
-      <div style={{ padding: '20px', border: '1px solid #ddd', borderRadius: '8px', backgroundColor: '#f9f9f9',
-  marginBottom: '20px' }}>
-        <h3 style={{ marginTop: 0 }}>Import Courses from CSV</h3>
-        <p style={{ fontSize: '0.9rem', color: '#666' }}>
-          Upload a CSV file with columns: <strong>code, name, creditHours, type</strong>
-        </p>
-
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '15px' }}>
-          <input type="file" accept=".csv" onChange={handleFileChange} />
-          <button 
-            onClick={handleUpload} 
-            disabled={loading || !file}
-            style={{ 
-              padding: '8px 16px',
-              cursor: (loading || !file) ? 'not-allowed' : 'pointer',
-              backgroundColor: (loading || !file) ? '#ccc' : '#007bff',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px'
-            }}
-          >
-            {loading ? 'Importing...' : 'Upload & Import'}
-          </button>
-        </div>
-
-        {result && (
-          <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#e8f5e9', borderRadius: '4px',
-  border: '1px solid #c8e6c9' }}>
-            <strong style={{ color: '#2e7d32' }}>Import Complete!</strong><br />
-            ✅ Imported: {result.imported || 0} <br />
-            🔄 Updated: {result.updated || 0}
-          </div>
-        )}
-
-        {errors.length > 0 && (
-          <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#ffebee', borderRadius: '4px',
-  border: '1px solid #ffcdd2', color: '#c62828' }}>
-            <strong style={{ color: '#c62828' }}>Validation Errors:</strong>
-            <ul style={{ fontSize: '0.85rem', margin: '5px 0', paddingLeft: '20px' }}>
-              {errors.map((err, idx) => <li key={idx}>{err}</li>)}
-            </ul>
-          </div>
-        )}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 15 }}>
+        <input type="file" accept=".csv,text/csv" onChange={handleFileChange} />
+        <button type="button" onClick={handleUpload} disabled={loading || !file}>
+          {loading ? 'Importing...' : 'Upload and import'}
+        </button>
       </div>
-    );
-  };
 
-  export default CourseImport;
+      {result && (
+        <div role="status" style={{ padding: 10, backgroundColor: '#e8f5e9', borderRadius: 4, border: '1px solid #c8e6c9' }}>
+          <strong style={{ color: '#2e7d32' }}>{result.message}</strong>
+        </div>
+      )}
+
+      {failure && (
+        <div role="alert" style={{ padding: 10, backgroundColor: '#ffebee', borderRadius: 4, border: '1px solid #ffcdd2', color: '#c62828' }}>
+          <strong>{failure.message}</strong>
+          {failure.missingColumns.length > 0 && (
+            <p style={{ margin: '6px 0 0' }}>Missing columns: {failure.missingColumns.join(', ')}</p>
+          )}
+          {failure.errors.length > 0 && (
+            <div style={{ overflowX: 'auto', marginTop: 8 }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff', color: 'var(--ink)' }}>
+                <thead>
+                  <tr>
+                    {['Row', 'Course', 'Field', 'Problem'].map((h) => <th key={h} style={cell}>{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {failure.errors.map((e, i) => (
+                    <tr key={i}>
+                      <td style={cell}>{e.row}</td>
+                      <td style={cell}>{e.code || '-'}</td>
+                      <td style={cell}>{e.field || '-'}</td>
+                      <td style={cell}>{e.message}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

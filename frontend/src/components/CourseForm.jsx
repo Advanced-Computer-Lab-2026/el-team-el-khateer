@@ -12,7 +12,7 @@ export const MAJORS = ['CS', 'DMET'];
 export const SEASONS = ['Winter', 'Spring', 'Summer'];
 
 const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const groupStyle = { border: '1px solid #cbd2d9', borderRadius: 6, padding: 12, margin: 0 };
+const groupStyle = { border: '1px solid var(--border-strong)', borderRadius: 6, padding: 8, margin: 0 };
 
 function toForm(course) {
   const semesters = { CS: '', DMET: '' };
@@ -84,8 +84,8 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 720, background: '#fff', padding: 20, borderRadius: 6 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16 }}>
+    <form onSubmit={submit} style={{ maxWidth: 720, background: '#fff', padding: 12, borderRadius: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
         <label style={fieldStyle}>
           <span>Course code</span>
           <input name="code" value={form.code} onChange={handle} placeholder="CSEN 301" required />
@@ -96,7 +96,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
         </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginTop: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginTop: 8 }}>
         <label style={fieldStyle}>
           <span>Credit hours</span>
           <input type="number" name="creditHours" min="1" value={form.creditHours} onChange={handle} required />
@@ -115,7 +115,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
         </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 8 }}>
         <label style={fieldStyle}>
           <span>Course type</span>
           <select name="type" value={form.type} onChange={handle}>
@@ -128,7 +128,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
         </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 8 }}>
         <fieldset style={groupStyle}>
           <legend>Majors and recommended semester</legend>
           {MAJORS.map((major) => {
@@ -169,7 +169,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
         </fieldset>
       </div>
 
-      <fieldset style={{ ...groupStyle, marginTop: 16 }}>
+      <fieldset style={{ ...groupStyle, marginTop: 8 }}>
         <legend>Prerequisites</legend>
         <p style={{ margin: '0 0 8px', fontSize: 14 }}>
           Selected: {selected.length ? selected.map((c) => c.code).join(', ') : 'none'}
@@ -178,7 +178,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
           type="search" placeholder="Search courses by code or name" value={prereqSearch}
           onChange={(e) => setPrereqSearch(e.target.value)} style={{ width: '100%', marginBottom: 8 }}
         />
-        <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #e4e7eb', padding: 8 }}>
+        <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid var(--chip)', padding: 8 }}>
           {visible.length === 0 && <span style={{ fontSize: 14 }}>No matching courses.</span>}
           {visible.map((c) => (
             <label key={c._id} style={{ display: 'block', fontSize: 14, marginBottom: 4 }}>
@@ -195,7 +195,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
 
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
 
-      <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <button type="submit" disabled={saving}>
           {saving ? 'Saving...' : course ? 'Save changes' : 'Create course'}
         </button>

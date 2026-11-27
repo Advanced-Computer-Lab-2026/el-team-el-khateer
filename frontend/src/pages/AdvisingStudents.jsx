@@ -9,38 +9,50 @@ const EMPTY_FILTERS = {
   search: '',
   advisor: '',
   major: '',
+  advisingReason: '',
   workflowStatus: '',
+  blockingStep: '',
+  pendingRequest: '',
 };
 
-const WORKFLOW_STATUSES = [
-  'Schedule Assigned',
-  'Swap Request Open',
-  'Swap Completed',
-  'Swap Withdrawn',
-  'Swap Expired',
-  'Not Started',
-  'Draft',
-  'Ready for Student Review',
-  'Change Request Pending',
-  'Pending Approval',
-  'Awaiting Payment Choice',
-  'Deferred to Next Installment',
-  'Ready to Process',
-  'Processed',
-  'Reopened',
-];
+const NO_OPTIONS = {
+  advisingReasons: [],
+  pendingRequestTypes: [],
+  workflowStatuses: [],
+  blockingSteps: [],
+};
 
+// Req 50-53 (Advisor): every advising student, with search and combinable filters.
 export default function AdvisingStudents() {
   const { user } = useAuth();
   const [students, setStudents] = useState([]);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [advisors, setAdvisors] = useState([]);
+  const [options, setOptions] = useState(NO_OPTIONS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [scheduleStudent, setScheduleStudent] = useState(null);
 
-  // A "View schedule" button next to each name opens that student's schedule popup
-  const columns = withViewScheduleButton(DEFAULT_COLUMNS, setScheduleStudent);
+  // The pending-request column shows which requests are waiting for a decision (req 52 filter)
+  const typeLabel = Object.fromEntries(options.pendingRequestTypes.map((t) => [t.value, t.label]));
+  const columns = [
+    ...withViewScheduleButton(DEFAULT_COLUMNS, setScheduleStudent).filter((c) => c.key !== 'studentType'),
+    {
+      key: 'pendingRequestTypes',
+      label: 'Pending Requests',
+      render: (s) =>
+        s.pendingRequestTypes && s.pendingRequestTypes.length
+          ? s.pendingRequestTypes.map((t) => typeLabel[t] || t).join(', ')
+          : '—',
+    },
+  ];
+
+  useEffect(() => {
+    api
+      .get('/advising-students/filter-options')
+      .then(setOptions)
+      .catch(() => setOptions(NO_OPTIONS));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,8 +121,10 @@ export default function AdvisingStudents() {
   };
 
   const handleSelect = (student) => {
-  window.location.href = `/students/${encodeURIComponent(student.studentId)}`;
-};
+    window.location.href = `/students/${encodeURIComponent(student.studentId)}`;
+  };
+
+  const filtering = Object.values(filters).some(Boolean);
 
   return (
     <div>
@@ -121,7 +135,7 @@ export default function AdvisingStudents() {
           display: 'flex',
           flexWrap: 'wrap',
           gap: '0.75rem',
-          margin: '1rem 0',
+          margin: '0.5rem 0',
         }}
       >
         <input
@@ -133,28 +147,30 @@ export default function AdvisingStudents() {
           style={{ minWidth: '280px' }}
         />
 
-       <label>
-  Advisor{' '}
-  <select
-    name="advisor"
-    value={filters.advisor}
-    onChange={handleChange}
-  >
-    <option value="">All</option>
+        <label>
+          Advisor{' '}
+          <select
+            name="advisor"
+            value={filters.advisor}
+            onChange={handleChange}
+          >
+            <option value="">All</option>
 
-    {user && (
-      <option value={user._id}>
-        My assigned students
-      </option>
-    )}
+            {user && (
+              <option value={user._id}>
+                My assigned students
+              </option>
+            )}
 
-    {advisors.map((advisor) => (
-      <option key={advisor._id} value={advisor._id}>
-        {advisor.fullName}
-      </option>
-    ))}
-  </select>
-</label>
+            {advisors
+              .filter((advisor) => !user || advisor._id !== user._id)
+              .map((advisor) => (
+                <option key={advisor._id} value={advisor._id}>
+                  {advisor.fullName}
+                </option>
+              ))}
+          </select>
+        </label>
 
         <label>
           Major{' '}
@@ -170,14 +186,30 @@ export default function AdvisingStudents() {
         </label>
 
         <label>
-          Workflow Status{' '}
+          Advising reason{' '}
+          <select
+            name="advisingReason"
+            value={filters.advisingReason}
+            onChange={handleChange}
+          >
+            <option value="">All</option>
+            {options.advisingReasons.map((reason) => (
+              <option key={reason.value} value={reason.value}>
+                {reason.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Workflow status{' '}
           <select
             name="workflowStatus"
             value={filters.workflowStatus}
             onChange={handleChange}
           >
             <option value="">All</option>
-            {WORKFLOW_STATUSES.map((status) => (
+            {options.workflowStatuses.map((status) => (
               <option key={status} value={status}>
                 {status}
               </option>
@@ -185,7 +217,39 @@ export default function AdvisingStudents() {
           </select>
         </label>
 
-        <button type="button" onClick={clearFilters}>
+        <label>
+          Blocking step{' '}
+          <select
+            name="blockingStep"
+            value={filters.blockingStep}
+            onChange={handleChange}
+          >
+            <option value="">All</option>
+            {options.blockingSteps.map((step) => (
+              <option key={step} value={step}>
+                {step}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Pending request{' '}
+          <select
+            name="pendingRequest"
+            value={filters.pendingRequest}
+            onChange={handleChange}
+          >
+            <option value="">All</option>
+            {options.pendingRequestTypes.map((type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button type="button" onClick={clearFilters} disabled={!filtering}>
           Clear filters
         </button>
       </div>

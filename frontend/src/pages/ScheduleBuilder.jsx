@@ -9,6 +9,8 @@ import EligibleCourses from '../components/builder/EligibleCourses';
 import ValidationPanel from '../components/builder/ValidationPanel';
 import ScheduleActions from '../components/builder/ScheduleActions';
 import SlotEditor from '../components/builder/SlotEditor';
+import CreditHoursSummary from '../components/builder/CreditHoursSummary';
+import BachelorProject from '../components/builder/BachelorProject';
 
 // Owner: M8 | Shell of the schedule builder, opened at /schedule-builder/:studentId.
 // Everyone else writes components/builder/<Name>.jsx and adds ONE line in their slot below.
@@ -40,6 +42,9 @@ export default function ScheduleBuilder() {
           {/* SLOT: M6 validation panel       (feature/schedule-validation) */}
           <ValidationPanel session={session} />
           {/* SLOT: M4 credit hours summary   (feature/credit-hours-summary) */}
+          <CreditHoursSummary session={session} />
+          {/* SLOT: M4 bachelor project       (feature/bachelor-project) */}
+          <BachelorProject session={session} onChange={setSession} />
           {/* SLOT: M1 schedule actions       (feature/schedule-ready) */}
           <ScheduleActions session={session} onChange={setSession} />
         </div>

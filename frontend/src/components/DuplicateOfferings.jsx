@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 
-const panel = { background: '#fff', padding: 20, borderRadius: 6, maxWidth: 900 };
+const panel = { background: '#fff', padding: 12, borderRadius: 6, maxWidth: 1240 };
 const field = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
-const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb' };
+const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' };
 
 function termName(term) {
   return `${term.season} ${term.academicYear}`;
@@ -97,7 +97,7 @@ export default function DuplicateOfferings({ onDuplicated, onCancel }) {
       )}
 
       <form onSubmit={submit} style={panel}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
           <label style={field}>
             <span>Copy from</span>
             <select value={sourceTermId} onChange={(event) => changeSource(event.target.value)} required>
@@ -112,7 +112,7 @@ export default function DuplicateOfferings({ onDuplicated, onCancel }) {
           </label>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={busy || Boolean(result) || !sourceTermId || !targetTermId || targetTerms.length === 0}>
             {busy ? 'Copying offerings...' : result ? 'Copy completed' : 'Duplicate offerings'}
           </button>
@@ -131,7 +131,7 @@ export default function DuplicateOfferings({ onDuplicated, onCancel }) {
       </form>
 
       {result && (
-        <div style={{ ...panel, marginTop: 16 }}>
+        <div style={{ ...panel, marginTop: 8 }}>
           <p role="status" style={{ color: '#067647' }}>
             Copied {result.copied.length} offering(s) from {termName(result.sourceTerm)} to {termName(result.targetTerm)}.
             {' '}{result.skipped.length} already existed and were skipped.

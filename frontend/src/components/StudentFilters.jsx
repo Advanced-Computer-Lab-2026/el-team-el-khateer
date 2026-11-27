@@ -32,7 +32,7 @@ export default function StudentFilters({ filters, onChange, onClear, advisors = 
   const handle = (e) => onChange({ ...filters, [e.target.name]: e.target.value });
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '1rem 0' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '0.5rem 0' }}>
       <input
         name="search"
         type="search"

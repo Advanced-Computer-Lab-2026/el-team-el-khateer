@@ -2,8 +2,7 @@
 // Deactivation only flips isActive. Nothing is deleted, so academic,
 // scheduling and audit history stay intact.
 //
-// Login (auth.controller) and the protect middleware reject inactive
-// accounts, so existing tokens stop working too.
+// Login (auth.controller) and the protect middleware reject 
 
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');

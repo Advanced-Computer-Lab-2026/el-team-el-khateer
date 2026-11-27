@@ -2,6 +2,7 @@
   import { api } from '../api/client';
   import CourseForm, { COURSE_TYPES, MAJORS, SEASONS } from '../components/CourseForm';
   import CourseImport from '../components/CourseImport';
+  import { confirmDialog } from '../components/confirmDialog';
 
   // Owner: M6 (18-21) + M7 (128) - requirements 18, 19, 20, 21, 128.
   // M6: view the catalogue and each course's details (19), create (18), update (20), delete (21).
@@ -11,7 +12,7 @@
   const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 
-  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #e4e7eb', verticalAlign:
+  const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign:
   'top' };
 
   const majorsText = (c) => c.majors.map((m) => `${m.major} (semester ${m.recommendedSemester})`).join(', ');
@@ -91,7 +92,7 @@
     }
 
     async function remove(course) {
-      if (!window.confirm(`Delete ${course.code} – ${course.name} from the catalogue? This cannot be undone.`))
+      if (!(await confirmDialog(`Delete ${course.code} – ${course.name} from the catalogue? This cannot be undone.`, { title: 'Delete course', confirmLabel: 'Delete' })))
   return;
       setNotice('');
       try {
@@ -157,7 +158,7 @@
               ))}
             </tbody>
           </table>
-          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button onClick={() => openForm(c)}>Edit</button>
             <button onClick={() => remove(c)}>Delete</button>
           </div>
@@ -175,7 +176,7 @@
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '1rem 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '0.5rem 0' }}>
           <input
             name="search" type="search" placeholder="Search by course code or name"
             value={filters.search} onChange={handleFilter} style={{ minWidth: '260px' }}

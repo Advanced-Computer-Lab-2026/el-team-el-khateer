@@ -10,7 +10,7 @@ Owner: M2 ([alighanim20](https://github.com/alighanim20)). Last updated 2026-11-
 | `feature/extra-hours-review-list` | 84-86 | merged (PR #74) |
 | `feature/extra-hours-decision` | 87 | merged (PR #75) |
 | `fix/req-83-to-87` | answered open questions (section 3) | this branch |
-| `feature/event-bus` | foundation (notification listeners) | not started |
+| `feature/event-bus` | foundation (notification listeners) | done: `services/notificationListeners.js` |
 
 **Backend**
 - `models/ExtraHoursRequest.js` - the request (referenced by M3's `DeferredCharge` and M8's `PaymentTransaction`)
@@ -36,10 +36,10 @@ Owner: M2 ([alighanim20](https://github.com/alighanim20)). Last updated 2026-11-
 | PATCH | `/api/extra-hours-review/:id/decision` `{ decision: 'approved' \| 'rejected', note }` | Coordinator (any time) | 87 |
 
 **Request lifecycle**
-- `status`: `pending` -> `approved` | `rejected` (87); `withdrawn` (96) and `cancelled` later.
+- `status`: `pending` -> `approved` | `rejected` (87) | `withdrawn` (96, by the requesting advisor while pending, `PATCH /api/extra-hours/:id/withdraw`); an approved request -> `cancelled` (102).
 - `settlementOption`: `null` | `pay_now` | `defer` (chosen by the student, reqs 88-92).
 - `settlementStatus`: `not_due` -> `unpaid` (on approval) -> `paid` | `deferred`; later `refunded` | `cancelled`.
-- `hoursActive` (virtual): true only when `settlementStatus` is `paid` or `deferred`. Approval alone never activates
+- `hoursActive` (virtual): true only when `status` is `approved` and `settlementStatus` is `paid` or `deferred`. Approval alone never activates
   hours and never adds courses to the schedule.
 
 **Events emitted** (see `docs/EVENTS.md`)
@@ -104,15 +104,15 @@ Effect on seeded data: 64-10006 (semester 7) was 70 missing hours (all 10 electi
 7. **M10**: Academic history's "remaining hours" still counts all 10 electives; answer 2 says only 4 are needed.
 8. **Who adds the courses to the usable schedule after settlement?** Not covered by reqs 83-87.
 9. **M1**: `navItems.js` shows "Extra-hours requests" to advisors, but 84-86 are coordinator-only (advisors see a
-   message). Remove advisor there, or wait for reqs 95/96.
+   message). DONE: advisors now get their own list at the same path (reqs 95, 96).
 10. **M5**: a "Request extra hours" button was added to `StudentDetails.jsx`.
 
 ### C. Remaining M2 work
-11. `feature/event-bus`: `services/notificationListeners.js` is missing, so `extrahours.requested` and
-    `extrahours.decided` notify nobody yet. The listener must load names and hours from the database; the templates
-    `EXTRA_HOURS_REQUESTED` and `EXTRA_HOURS_DECISION` expect `advisorName`, `studentName`, `hours`, `amount`.
-12. Reqs 95 and 96 (withdraw) not built; the model already has `withdrawn` and `withdrawnAt`.
-13. The `cancelled` status and `extrahours.cancelled` event are not used yet.
+11. DONE: `services/notificationListeners.js` builds the notification text from the database (see EVENTS.md).
+12. DONE: req 96. `PATCH /api/extra-hours/:id/withdraw` (only the requesting advisor, atomic on `status: pending`, otherwise 409). Advisors list their own requests (status, history, Withdraw button) at `/extra-hours-requests` (`GET /api/extra-hours-student/advisor/mine`) and on Student Details.
+13. DONE: req 102 cancellation. `POST /api/financial-reversals/:requestId/cancel-request { reason }` (Coordinator / Administrator, reason required) moves an approved request (unpaid, paid or deferred) to `status: cancelled` with `cancelledAt / cancelledBy / cancellationReason`, atomically. Its hours stop counting at once (every allowance check only counts `status: approved`). An unpaid request becomes `settlementStatus: cancelled`; a paid one is then refunded (`/refund`) and a deferred one has its charge cancelled (`/cancel`). Each step emits an event (`extrahours.cancelled`, `extrahours.refunded`). The financial record page has Cancel request, then Refund / Cancel deferred charge, and the reversal history.
+13b. Wallet: the balance is a `Wallet` document (`services/walletService.js`) debited with one atomic `{ balance: { $gte: amount } }` + `$inc`; `WalletTransaction` stays the ledger. Never write ledger rows directly.
+13c. Course gating: a course that takes a draft above the standard allowance must belong to an approved request that is paid or deferred (`getRequestedCourseIds`; checked when a course is added and in the schedule validation).
 
 ### D. Housekeeping
 14. `backend/.env.example` contains a real SMTP account; revoke that app password and use placeholders.

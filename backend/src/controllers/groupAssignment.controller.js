@@ -4,6 +4,7 @@ const StudentSchedule = require('../models/StudentSchedule');
 const Offering = require('../models/Offering');
 const Term = require('../models/Term'); // CHECK: file name in backend/src/models
 const User = require('../models/User');
+const SwapRequest = require('../models/SwapRequest');
 const { HttpError } = require('../middleware/errorHandler');
 
 const MAJORS = ['CS', 'DMET'];
@@ -139,6 +140,19 @@ async function assignOne(student, group, label) {
       } catch (err) {
         // The old template is out of date, so its seats cannot be worked out. The new assignment stays.
       }
+    }
+  }
+
+  // Reassignment: the student's group changed outside their swap request, so an Open request
+  // (which still names their old group) is closed as Withdrawn.
+  if (existing) {
+    try {
+      await SwapRequest.updateMany(
+        { requester: student._id, status: 'Open', term: label },
+        { $set: { status: 'Withdrawn', withdrawnAt: new Date() } }
+      );
+    } catch (err) {
+      // The reassignment itself succeeded; a stale request is also caught when someone tries to complete it.
     }
   }
 

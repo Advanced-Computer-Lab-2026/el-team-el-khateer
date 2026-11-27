@@ -67,6 +67,9 @@ export default function AdvisingInfoPanel({ studentId }) {
         {schedule.workflowStatus}
         {schedule.term ? ` (${schedule.term})` : ''}
       </p>
+      {schedule.blockingStep && schedule.blockingStep !== 'None' && (
+        <p>Next step: {schedule.blockingStep}</p>
+      )}
 
       <h3>Bachelor project</h3>
       <p>{bachelorProject.eligible ? 'Eligible' : 'Not eligible'}</p>

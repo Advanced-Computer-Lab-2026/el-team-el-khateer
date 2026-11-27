@@ -525,7 +525,7 @@ The course and term seeds are safe to re-run: they update existing records by co
 | Account | Role |
 |---|---|
 | `coordinator@guc.edu.eg` | Coordinator |
-| `advisor1@guc.edu.eg`, `advisor2@guc.edu.eg` | Advisors |
+| `meriam.khalifa@guc.edu.eg`, `hadwa.hassan@guc.edu.eg`, `karim.abdel-aziz@guc.edu.eg`, `nada.abdelfattah@guc.edu.eg`, `noha.hamid@guc.edu.eg` | Advisors |
 | `omar.hassan@student.guc.edu.eg` (64-10001) | Advising student. Failed CSEN 202 and DE 202, has an unattended SM 101, a first makeup and a Summer retake in 2025-2026. |
 | `dina.ashraf@student.guc.edu.eg` | Normal student (blocked from advising-only pages) |
 
@@ -623,7 +623,7 @@ Browser checks that passed: all seeded students appear with the statuses and blo
 
 | Test | Expected result |
 |---|---|
-| Open `/academic-history?studentId=64-10001` as `advisor2@guc.edu.eg` | History for Omar Hassan with failed CSEN 202 and DE 202 |
+| Open `/academic-history?studentId=64-10001` as `hadwa.hassan@guc.edu.eg` | History for Omar Hassan with failed CSEN 202 and DE 202 |
 | Open the same page as `dina.ashraf@student.guc.edu.eg` (normal student) | 403 |
 | Open an unknown student ID | 404 |
 | Open the 2024-2025 transcript of `64-10004` | Second-makeup example, final grade taken from the second makeup |
@@ -647,7 +647,7 @@ Upload the sample from [Importing courses from CSV](#importing-courses-from-csv)
 - Open **Templates** to build a standard schedule for a term, major and semester, then use the **Assign students** tab to assign normal students to it.
 - Open **Academic history** and type a student ID to see their history, transcript and mandatory-course candidates.
 
-**Advisor** (`advisor1@guc.edu.eg`, `advisor2@guc.edu.eg`)
+**Advisor** (`meriam.khalifa@guc.edu.eg`, `hadwa.hassan@guc.edu.eg`)
 - View your advising students, open a student's details, and read their scheduling preferences and mandatory-course candidates.
 - Open **Notifications** for assignment messages.
 

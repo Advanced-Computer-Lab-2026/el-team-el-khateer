@@ -92,7 +92,7 @@ export default function MyExtraHours() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '1rem' }}
+      style={{ marginBottom: '0.5rem' }}
     >
       ← Back
     </button>
@@ -164,9 +164,13 @@ export default function MyExtraHours() {
                   <td style={cell}>{egp(r.total)}</td>
                   <td style={cell}>{r.statusLabel}</td>
                   <td style={cell}>
-                    <button type="button" onClick={() => setSelectedId(r._id)} disabled={r._id === selectedId}>
-                      View
-                    </button>
+                    {r._id === selectedId ? (
+                      <span className="pill pill-muted" aria-current="true">Viewing</span>
+                    ) : (
+                      <button type="button" onClick={() => setSelectedId(r._id)}>
+                        View
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

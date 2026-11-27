@@ -6,7 +6,7 @@ const Term = require('../models/Term');
 const Course = require('../models/Course');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const PaymentTransaction = require('../models/PaymentTransaction');
-const WalletTransaction = require('../models/WalletTransaction');
+const walletService = require('../services/walletService');
 
 // LOCAL TEST ONLY (M8) - do not commit. Creates approved, unpaid extra-hours requests for
 // omar.hassan@student.guc.edu.eg and tops his wallet up to 5000 EGP, so req 91 can be tested.
@@ -18,7 +18,7 @@ const MARK = '[TEST M8]';
   const student = await User.findOne({ email: 'omar.hassan@student.guc.edu.eg' });
   const coordinator = await User.findOne({ email: 'coordinator@guc.edu.eg' });
   const advisor = (student && student.advisor && (await User.findById(student.advisor))) ||
-    (await User.findOne({ email: 'advisor1@guc.edu.eg' }));
+    (await User.findOne({ email: 'meriam.khalifa@guc.edu.eg' }));
   const term = await Term.findOne().sort({ termStart: -1 });
   const course = await Course.findOne();
   if (!student || !coordinator || !advisor || !term || !course) {
@@ -60,17 +60,8 @@ const MARK = '[TEST M8]';
   await ExtraHoursRequest.create(make(6, 'large request (9000 EGP, more than the wallet)'));
 
   // Top the wallet up to 5000 (a 'refund' row is the only credit type the wallet has).
-  const last = await WalletTransaction.findOne({ student: student._id }).sort({ date: -1, _id: -1 });
-  const balance = last ? last.balanceAfter : 0;
-  if (balance < 5000) {
-    await WalletTransaction.create({
-      student: student._id,
-      type: 'refund',
-      amount: 5000 - balance,
-      relatedTo: 'TEST top-up',
-      balanceAfter: 5000,
-    });
-  }
+  const balance = await walletService.getBalance(student._id);
+  if (balance < 5000) await walletService.credit(student._id, 5000 - balance, 'TEST top-up');
 
   console.log('Done. Log in as omar.hassan@student.guc.edu.eg and open My extra hours.');
   await mongoose.disconnect();

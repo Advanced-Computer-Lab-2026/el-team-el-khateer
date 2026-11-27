@@ -5,7 +5,7 @@ const Offering = require('../models/Offering');
 const AcademicRecord = require('../models/AcademicRecord');
 const ExtraHoursRequest = require('../models/ExtraHoursRequest');
 const { getPassedRecords } = require('./remainingCourses');
-const { getMandatoryCandidates } = require('./mandatoryCourses');
+const { getMandatoryCandidates, getRequestedCourseIds } = require('./mandatoryCourses');
 const { getHoursSummary } = require('./creditHours');
 
 // The checks, in the order they are shown.
@@ -153,6 +153,17 @@ async function checkCreditHours({ student, term, entries }, issues) {
       course: null,
       message: `${selectedHours} credit hours selected, but only ${summary.allowed}${extraText} are allowed (${summary.overBy} over).${waiting}`,
     });
+  } else if (selectedHours > summary.allowed) {
+    // Req 91/92: hours above the standard allowance must come with a course of an approved request that is
+    // paid or deferred, not just with extra hours that happen to be active.
+    const { active } = await getRequestedCourseIds(student._id, term._id);
+    if (!entries.some(({ course }) => active.has(idOf(course)))) {
+      issues.push({
+        check: CHECKS.CREDIT_HOURS,
+        course: null,
+        message: `${selectedHours} credit hours selected, more than the standard ${summary.allowed}, but no course of an approved, paid or deferred extra-hours request is on the schedule.`,
+      });
+    }
   }
   return summary;
 }

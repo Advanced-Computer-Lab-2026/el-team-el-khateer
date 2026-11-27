@@ -13,7 +13,7 @@ export default function CourseDetailsPopup({ course, onClose }) {
       {course.sections.length === 0 && <p>No class times have been scheduled for this course.</p>}
 
       {course.sections.map((section) => (
-        <div key={section.type} style={{ marginBottom: 16 }}>
+        <div key={section.type} style={{ marginBottom: 8 }}>
           <div style={{ fontWeight: 600, marginBottom: 6 }}>{section.label}</div>
           <table style={table}>
             <thead>

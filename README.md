@@ -38,7 +38,7 @@ The Sprint 1 and Sprint 2 requirements (Reqs 1 to 128) are implemented and merge
 
 The issues below are known. If you run into one of them, it is not a mistake in your setup.
 
-- **Email:** emails are sent through a console stub (`[EMAIL STUB]` lines in the server terminal) until real SMTP settings are put in `backend/.env`.
+- **Email:** OTP codes, advisor emails and notification emails are sent through real SMTP (`nodemailer`). They need the `SMTP_*` settings in `backend/.env`; without them the backend only prints each email as an `[EMAIL STUB]` line in the server terminal. While `MAIL_REDIRECT_STUDENT_TO` or `MAIL_REDIRECT_STAFF_TO` is set, every student or staff email goes to that test address instead of the real recipient, so remove them before sending to real users.
 - **Calendar sync (Req 116):** it needs Google OAuth credentials in `backend/.env` and a student whose schedule is processed. The Google Cloud client must list `http://localhost:5000/api/calendar/google/callback` as a redirect URI, and while the Google app is in "Testing" mode your Google account must be added as a test user.
 - **Payments (Reqs 90 to 94):** the third-party gateway is a sandbox. No card numbers, CVVs or gateway passwords are stored.
 - **No database transactions:** the project runs against a standalone MongoDB, so multi-step actions (assigning an advisor, approving a slot change, completing a swap, paying or refunding extra hours) use conditional updates instead of transactions. A crash half-way through can leave a partial change.
@@ -579,8 +579,8 @@ Create a `.env` file directly inside `backend/` (copy `.env.example`). Without t
 | `PORT`, `CLIENT_URL` | Backend port (default `5000`) and the frontend address (`http://localhost:5173`) |
 | `MONGO_URI` | MongoDB connection string, for example `mongodb://127.0.0.1:27017/guc_advising` |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | Secret used to sign login tokens, and how long they last. Use a long random value, for example `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`. Changing it logs everyone out. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Real email sending. Leave them out to use the console stub. |
-| `MAIL_REDIRECT_STUDENT_TO`, `MAIL_REDIRECT_STAFF_TO` | Optional: send all student or staff email to one test address |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Sends real emails (OTP codes, advisor emails, notification emails). `SMTP_PORT` 465 uses SSL and 587 uses STARTTLS (override with `SMTP_SECURE`). If `SMTP_HOST`, `SMTP_USER` or `SMTP_PASS` is missing, emails are only printed in the server terminal as `[EMAIL STUB]` lines. |
+| `MAIL_REDIRECT_STUDENT_TO`, `MAIL_REDIRECT_STAFF_TO` | Optional, for development: send every email meant for a `@student.guc.edu.eg` address, or for any other address, to one test inbox. `MAIL_REDIRECT_TO` is an optional catch-all. Remove them to email the real recipients. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google Calendar sync (Req 116). The redirect URI is `http://localhost:5000/api/calendar/google/callback` |
 | `UNIVERSITY_TIMEZONE` | Timezone for deadlines and reminders (`Africa/Cairo`) |
 
@@ -641,7 +641,7 @@ The academic history seed creates 399 records for the ten advising students (`64
 
 Probation means a GPA of 3.70 or above, so Omar Hassan (3.9), Youssef Adel (3.75) and Hana Ibrahim (3.8) cannot receive extra hours. For a second-makeup example, open student `64-10004`, year 2024-2025.
 
-Until real SMTP is configured, emails (OTP codes and advisor emails) appear as `[EMAIL STUB]` lines in the server terminal.
+Emails are sent for real when the `SMTP_*` settings are in `backend/.env`. If they are missing, or the seed scripts run without them, the emails appear as `[EMAIL STUB]` lines in the terminal instead. With a `MAIL_REDIRECT_*` setting, they arrive in that test inbox, not at the seeded addresses.
 
 ---
 
@@ -833,7 +833,7 @@ Upload the sample from [Importing courses from CSV](#importing-courses-from-csv)
 - **Monitor (coordinator):** **Pending work** shows every student's workflow status and open requests, and **Scheduling → Schedule history** shows every processing and reopening.
 - **Calendar sync (student):** under **Schedule → Calendar sync**, connect your Google account once your schedule is processed.
 
-**Forgot your password?** Use the forgot-password page. The 6-digit code appears in the server terminal as an `[EMAIL STUB]` line and is valid for 10 minutes.
+**Forgot your password?** Use the forgot-password page. The 6-digit code is emailed to your GUC address (or to the test inbox while a `MAIL_REDIRECT_*` setting is on) and is valid for 10 minutes. Without SMTP settings it appears in the server terminal as an `[EMAIL STUB]` line.
 
 ### Importing courses from CSV
 

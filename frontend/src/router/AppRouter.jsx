@@ -6,6 +6,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import Layout from '../layout/Layout';
 import { navItems } from '../nav/navItems';
 import { useAuth } from '../context/AuthContext';
+import SlotChangeRequests from '../pages/SlotChangeRequests';
 
 import Login from '../pages/Login';
 import ForgotPassword from '../pages/ForgotPassword';
@@ -50,6 +51,13 @@ const pages = {
   Offerings,
   Users,
 };
+
+// --- Sprint 2: auto-register every page file in /pages (use page: 'FileName' in navItems.js) ---
+const pageModules = import.meta.glob('../pages/*.jsx', { eager: true });
+for (const [file, mod] of Object.entries(pageModules)) {
+  const name = file.split('/').pop().replace('.jsx', '');
+  if (!pages[name]) pages[name] = mod.default;
+}
 
 export default function AppRouter() {
   const { user } = useAuth();

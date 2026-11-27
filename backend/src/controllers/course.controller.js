@@ -2,6 +2,7 @@
 const Course = require('../models/Course');
 const { HttpError } = require('../middleware/errorHandler');
 const { validateCourse } = require('../services/courseValidator');
+const { findCourseUsage } = require('../services/offeringService');
 
 const FIELDS = [
   'code', 'name', 'creditHours', 'lectureHours', 'tutorialHours', 'labHours',
@@ -114,6 +115,15 @@ exports.deleteCourse = async (req, res, next) => {
       throw new HttpError(
         409,
         `${course.code} is a prerequisite of ${dependants.map((c) => c.code).join(', ')}. Remove it from those courses first.`
+      );
+    }
+
+    // Offerings, schedules and Standard Group templates would be left pointing at a course that no longer exists.
+    const usedBy = await findCourseUsage(course._id);
+    if (usedBy.length) {
+      throw new HttpError(
+        409,
+        `${course.code} cannot be deleted because it is still used by ${usedBy.join('; ')}. Remove those first.`
       );
     }
 

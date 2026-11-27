@@ -1,4 +1,5 @@
 const WalletTransaction = require('../models/WalletTransaction');
+const walletService = require('../services/walletService');
 
 exports.getMyWallet = async (req, res) => {
   try {
@@ -14,7 +15,7 @@ exports.getMyWallet = async (req, res) => {
     const transactions = await WalletTransaction.find({ student: studentId })
       .sort({ date: -1, _id: -1 });
 
-    const balance = transactions.length ? transactions[0].balanceAfter : 0;
+    const balance = await walletService.getBalance(studentId); // the atomic balance, not the newest ledger row
 
     res.json({ balance, transactions });
   } catch (err) {

@@ -1,28 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api/client';
 
 // Owner: M8 | Requirements 28, 29, 30 - schedule templates and group assignment (Coordinator)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const MAJORS = ['CS', 'DMET'];
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-function getToken() {
-  // CHECK: use the same key your login code saves the token under
-  return localStorage.getItem('token');
-}
-
-async function api(path, options = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getToken()}`,
-      ...(options.headers || {}),
-    },
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || 'Request failed');
-  return data;
-}
 
 // CHECK: adjust to the fields in M6's Term model (see GET /api/terms)
 function termName(t) {
@@ -33,9 +14,9 @@ function slotLabel(s) {
   return `${s.type} group ${s.groupNumber} - ${s.day} ${s.startTime}-${s.endTime}, ${s.room}`;
 }
 
-const box = { border: '1px solid #ddd', borderRadius: 12, padding: 16, marginTop: 16 };
-const th = { padding: 8, textAlign: 'left', borderBottom: '2px solid #ddd' };
-const td = { padding: 8, borderBottom: '1px solid #eee' };
+const box = { border: '1px solid var(--border-strong)', borderRadius: 12, padding: 10, marginTop: 8 };
+const th = { padding: 8, textAlign: 'left', borderBottom: '2px solid var(--border-strong)' };
+const td = { padding: 8, borderBottom: '1px solid var(--border)' };
 
 /* ------------------------------ Templates tab ------------------------------ */
 
@@ -49,7 +30,7 @@ function TemplatesTab({ term, major, semester }) {
   const loadTemplates = useCallback(async () => {
     if (!term) return;
     try {
-      const data = await api(`/api/templates?term=${term}&major=${major}&semester=${semester}`);
+      const data = await api.get(`/templates?term=${term}&major=${major}&semester=${semester}`);
       setTemplates(data.templates);
     } catch (err) {
       setError(err.message);
@@ -64,8 +45,8 @@ function TemplatesTab({ term, major, semester }) {
   }, [loadTemplates]);
 
   async function loadOfferings() {
-    const data = await api(
-      `/api/templates/available-offerings?term=${term}&major=${major}&semester=${semester}`
+    const data = await api.get(
+      `/templates/available-offerings?term=${term}&major=${major}&semester=${semester}`
     );
     setOfferings(data.offerings);
   }
@@ -85,7 +66,7 @@ function TemplatesTab({ term, major, semester }) {
     setMessage('');
     setError('');
     try {
-      const data = await api(`/api/templates/${id}`);
+      const data = await api.get(`/templates/${id}`);
       const t = data.template;
       const selected = {};
       t.entries.forEach((e) => {
@@ -116,13 +97,10 @@ function TemplatesTab({ term, major, semester }) {
       .map(([offering, slotIds]) => ({ offering, slotIds }));
     try {
       if (editing.id) {
-        await api(`/api/templates/${editing.id}`, { method: 'PUT', body: JSON.stringify({ entries }) });
+        await api.put(`/templates/${editing.id}`, { entries });
         setMessage('Template updated.');
       } else {
-        await api('/api/templates', {
-          method: 'POST',
-          body: JSON.stringify({ term, major, semester, studyGroup: editing.studyGroup, entries }),
-        });
+        await api.post('/templates', { term, major, semester, studyGroup: editing.studyGroup, entries });
         setMessage('Template created as a draft.');
       }
       setEditing(null);
@@ -136,7 +114,7 @@ function TemplatesTab({ term, major, semester }) {
     setMessage('');
     setError('');
     try {
-      await api(`/api/templates/${t._id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+      await api.put(`/templates/${t._id}`, { status });
       setMessage(status === 'published' ? 'Template published.' : 'Template set back to draft.');
       loadTemplates();
     } catch (err) {
@@ -200,7 +178,7 @@ function TemplatesTab({ term, major, semester }) {
             {editing.id ? 'Edit template' : 'New template'} - {major} semester {semester}
           </h3>
 
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 6 }}>
             <label>
               Study group{' '}
               <input
@@ -255,8 +233,8 @@ function AssignTab({ term, major, semester }) {
   const loadStudents = useCallback(async () => {
     if (!term) return;
     try {
-      const data = await api(
-        `/api/templates/assignable-students?term=${term}&major=${major}&semester=${semester}`
+      const data = await api.get(
+        `/templates/assignable-students?term=${term}&major=${major}&semester=${semester}`
       );
       setStudents(data.students);
     } catch (err) {
@@ -270,7 +248,7 @@ function AssignTab({ term, major, semester }) {
     setResults([]);
     setError('');
     if (!term) return;
-    api(`/api/templates?term=${term}&major=${major}&semester=${semester}`)
+    api.get(`/templates?term=${term}&major=${major}&semester=${semester}`)
       .then((data) => setGroups(data.templates.filter((t) => t.status === 'published')))
       .catch((err) => setError(err.message));
     loadStudents();
@@ -283,10 +261,7 @@ function AssignTab({ term, major, semester }) {
     setError('');
     setResults([]);
     try {
-      const data = await api(`/api/templates/${groupId}/assign`, {
-        method: 'POST',
-        body: JSON.stringify({ studentIds: picked }),
-      });
+      const data = await api.post(`/templates/${groupId}/assign`, { studentIds: picked });
       setResults(data.results);
       setPicked([]);
       loadStudents();
@@ -299,7 +274,7 @@ function AssignTab({ term, major, semester }) {
     <div>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ marginBottom: 6 }}>
         <label>
           Assign to group{' '}
           <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
@@ -312,7 +287,7 @@ function AssignTab({ term, major, semester }) {
           </select>
         </label>
         {groups.length === 0 && (
-          <span style={{ marginLeft: 8, color: '#777' }}>
+          <span style={{ marginLeft: 8, color: 'var(--muted)' }}>
             No published templates for {major} semester {semester}.
           </span>
         )}
@@ -349,12 +324,20 @@ function AssignTab({ term, major, semester }) {
           </table>
         )}
 
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 6 }}>
           <button type="button" onClick={() => setPicked(students.map((s) => s._id))}>Select all</button>{' '}
           <button type="button" onClick={() => setPicked([])}>Clear</button>{' '}
           <button type="button" onClick={assign} disabled={!groupId || picked.length === 0}>
-            Assign {picked.length} student(s)
+          Assign {picked.length} student(s)
           </button>
+          {!groupId && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>
+              Choose a published group above first.
+            </span>
+          )}
+          {groupId && picked.length === 0 && (
+            <span style={{ marginLeft: 8, color: '#b45309' }}>Tick at least one student.</span>
+          )}
         </div>
       </div>
 
@@ -391,21 +374,24 @@ export default function Templates() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api('/api/terms')
+    api.get('/terms')
       .then((data) => {
         const list = Array.isArray(data) ? data : data.terms || [];
         setTerms(list);
-        if (list.length) setTerm(list[0]._id);
+        // Default to the term that is running now (the list is newest-first, so list[0] is often next term)
+        const now = new Date();
+        const current = list.find((t) => new Date(t.termStart) <= now && now <= new Date(t.termEnd));
+        if (list.length) setTerm((current || list[0])._id);
       })
       .catch((err) => setError(err.message));
   }, []);
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto', padding: 24 }}>
+    <div style={{ maxWidth: 1240, margin: '0 auto', padding: 14 }}>
       <h1>Standard schedule templates</h1>
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
         <label>
           Term{' '}
           <select value={term} onChange={(e) => setTerm(e.target.value)}>
@@ -434,7 +420,7 @@ export default function Templates() {
         </label>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 8 }}>
         <button type="button" onClick={() => setTab('templates')} disabled={tab === 'templates'}>
           Templates
         </button>{' '}

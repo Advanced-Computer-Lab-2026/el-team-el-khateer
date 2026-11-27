@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import DuplicateOfferings from "../components/DuplicateOfferings";
+import { confirmDialog } from "../components/confirmDialog";
 
 // Owner: M7 - requirements 22 (create), 23 (view), 25 (update), 26 (delete), 27 (publish / unpublish) for course offerings.
 
@@ -11,8 +13,8 @@ const EMPTY_GROUP = { major: "CS", semester: 1 };
 const EMPTY_SLOT = { type: "lecture", groupNumber: 1, day: "Saturday", startTime: "08:30", endTime: "10:00", room: "", maxCapacity: "" };
 
 const fieldStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: 14 };
-const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid #e4e7eb" };
-const box = { background: "#fff", padding: 20, borderRadius: 6 };
+const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid var(--chip)" };
+const box = { background: "#fff", padding: 12, borderRadius: 6 };
 
 const termName = (t) => `${t.season} ${t.academicYear}`;
 const groupsText = (groups) => groups.map((g) => `${g.major} sem ${g.semester}`).join(", ");
@@ -23,7 +25,7 @@ function StatusBadge({ status }) {
   return (
     <span style={{
       padding: "2px 8px", borderRadius: 10, fontSize: 12,
-      background: published ? "#d1fadf" : "#e4e7eb", color: published ? "#067647" : "#3e4c59",
+      background: published ? "#d1fadf" : "var(--chip)", color: published ? "#067647" : "var(--ink-2)",
     }}>
       {published ? "Published" : "Draft"}
     </span>
@@ -65,8 +67,8 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
   return (
     <div>
       <h1>{title}</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 900 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
           <Field label="Type">
             <select value={s.type} onChange={(e) => set("type", e.target.value)}>
               {SLOT_TYPES.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
@@ -94,14 +96,14 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
           </Field>
         </div>
         {initial.assignedCount > 0 && (
-          <p style={{ color: "#52606d", fontSize: 14 }}>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
             {initial.assignedCount} student(s) are assigned to this slot, so the capacity cannot go below that.
           </p>
         )}
 
         {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : submitLabel}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -146,7 +148,7 @@ function OfferingEditForm({ offering, onSubmit, onCancel }) {
 
         <h3>Eligible major / semester groups</h3>
         {groups.map((g, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-end", marginBottom: 8 }}>
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-end", marginBottom: 8 }}>
             <Field label="Major">
               <select value={g.major} onChange={(e) => setGroup(i, "major", e.target.value)}>
                 {MAJORS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -165,7 +167,7 @@ function OfferingEditForm({ offering, onSubmit, onCancel }) {
 
         {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -183,6 +185,8 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
   const [busy, setBusy] = useState(false);
 
   const published = offering.status === "published";
+  // The server also says what still uses the offering / a slot (req 26), so the delete buttons can explain themselves.
+  const refresh = async () => onChange(await api.get(`/offerings/${offering._id}`));
   const title = offering.course ? `${offering.course.code} - ${offering.course.name}` : "Deleted course";
 
   async function act(fn, success) {
@@ -201,18 +205,20 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
 
   const togglePublish = () =>
     act(async () => {
-      onChange(await api.patch(`/offerings/${offering._id}/status`, { status: published ? "draft" : "published" }));
+      await api.patch(`/offerings/${offering._id}/status`, { status: published ? "draft" : "published" });
+      await refresh();
     }, published ? "Offering unpublished." : "Offering published.");
 
-  const removeSlot = (slot) => {
-    if (!window.confirm(`Delete ${typeName(slot.type)} group ${slot.groupNumber}?`)) return;
+  const removeSlot = async (slot) => {
+    if (!(await confirmDialog(`Delete ${typeName(slot.type)} group ${slot.groupNumber}?`, { title: "Delete slot", confirmLabel: "Delete" }))) return;
     act(async () => {
-      onChange(await api.delete(`/offerings/${offering._id}/slots/${slot._id}`));
+      await api.delete(`/offerings/${offering._id}/slots/${slot._id}`);
+      await refresh();
     }, "Slot deleted.");
   };
 
-  function removeOffering() {
-    if (!window.confirm(`Delete the whole ${title} offering and all of its slots?`)) return;
+  async function removeOffering() {
+    if (!(await confirmDialog(`Delete the whole ${title} offering and all of its slots?`, { title: "Delete offering", confirmLabel: "Delete" }))) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -222,16 +228,16 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
   }
 
   async function saveOffering(payload) {
-    onChange(await api.put(`/offerings/${offering._id}`, payload));
+    await api.put(`/offerings/${offering._id}`, payload);
+    await refresh();
     setNotice("Offering updated.");
     setMode("view");
   }
 
   async function saveSlot(payload) {
-    const updated = editingSlot
-      ? await api.put(`/offerings/${offering._id}/slots/${editingSlot._id}`, payload)
-      : await api.post(`/offerings/${offering._id}/slots`, payload);
-    onChange(updated);
+    if (editingSlot) await api.put(`/offerings/${offering._id}/slots/${editingSlot._id}`, payload);
+    else await api.post(`/offerings/${offering._id}/slots`, payload);
+    await refresh();
     setNotice(editingSlot ? "Slot updated." : "Slot added.");
     setMode("view");
   }
@@ -259,7 +265,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
       {notice && <p role="status" style={{ color: "#067647" }}>{notice}</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
 
-      <div style={{ ...box, marginBottom: 16 }}>
+      <div style={{ ...box, marginBottom: 8 }}>
         <p><strong>Term:</strong> {offering.term ? termName(offering.term) : "-"}</p>
         <p><strong>Status:</strong> <StatusBadge status={offering.status} /></p>
         <p><strong>Instructors:</strong> {offering.instructors.length ? offering.instructors.join(", ") : "None assigned"}</p>
@@ -267,8 +273,14 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button onClick={togglePublish} disabled={busy}>{published ? "Unpublish" : "Publish"}</button>
           <button onClick={() => setMode("edit")} disabled={busy}>Edit offering</button>
-          <button onClick={removeOffering} disabled={busy}>Delete offering</button>
+          <button onClick={removeOffering} disabled={busy || Boolean(offering.deleteBlockedReason)}
+            title={offering.deleteBlockedReason || ""}>Delete offering</button>
         </div>
+        {offering.deleteBlockedReason && (
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>
+            This offering cannot be deleted. {offering.deleteBlockedReason}
+          </p>
+        )}
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -297,7 +309,11 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
                 <td style={cell}>{s.remainingCapacity}</td>
                 <td style={cell}>
                   <button onClick={() => { setEditingSlot(s); setNotice(""); setMode("slot"); }} disabled={busy}>Edit</button>{" "}
-                  <button onClick={() => removeSlot(s)} disabled={busy}>Delete</button>
+                  <button onClick={() => removeSlot(s)} disabled={busy || Boolean(s.deleteBlockedReason)}
+                    title={s.deleteBlockedReason || ""}>Delete</button>
+                  {s.deleteBlockedReason && (
+                    <div style={{ color: "var(--muted)", fontSize: 12, maxWidth: 260 }}>{s.deleteBlockedReason}</div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -356,10 +372,10 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
   return (
     <div>
       <h1>Create course offering</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 900 }}>
+      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
         {loadError && <p role="alert" style={{ color: "#b42318" }}>{loadError}</p>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <Field label="Course">
             <select required value={form.course} onChange={(e) => setField("course", e.target.value)}>
               <option value="">Select a course</option>
@@ -380,7 +396,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         <h3>Eligible major / semester groups</h3>
         {form.eligibleGroups.map((g, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-end", marginBottom: 8 }}>
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-end", marginBottom: 8 }}>
             <Field label="Major">
               <select value={g.major} onChange={(e) => setRow("eligibleGroups", i, "major", e.target.value)}>
                 {MAJORS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -399,8 +415,8 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         <h3>Lecture, tutorial and lab slots</h3>
         {form.slots.map((s, i) => (
-          <div key={i} style={{ border: "1px solid #e4e7eb", borderRadius: 6, padding: 12, marginBottom: 12 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          <div key={i} style={{ border: "1px solid var(--chip)", borderRadius: 6, padding: 8, marginBottom: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
               <Field label="Type">
                 <select value={s.type} onChange={(e) => setRow("slots", i, "type", e.target.value)}>
                   {SLOT_TYPES.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
@@ -440,7 +456,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
 
         {formError && <p role="alert" style={{ color: "#b42318" }}>{formError}</p>}
 
-        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button type="submit" disabled={saving}>{saving ? "Saving..." : "Create offering"}</button>
           <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
         </div>
@@ -459,7 +475,7 @@ export default function Offerings() {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState("list"); // "list" | "new" | "detail"
+  const [view, setView] = useState("list"); // "list" | "new" | "duplicate" | "detail"
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -517,6 +533,16 @@ export default function Offerings() {
     else loadOfferings(termId);
   }
 
+  function duplicated(result) {
+    const targetId = result.targetTerm && result.targetTerm._id;
+    setNotice(
+      `Copied ${result.copied.length} offering(s); skipped ${result.skipped.length} already in the target term.`
+    );
+    setView("list");
+    if (targetId && targetId !== termId) setTermId(targetId);
+    else if (targetId) loadOfferings(targetId);
+  }
+
   function deleted(message) {
     setNotice(message);
     backToList();
@@ -526,7 +552,7 @@ export default function Offerings() {
   async function changeTermStatus(status) {
     const term = terms.find((t) => t._id === termId);
     const verb = status === "published" ? "Publish all draft" : "Unpublish all published";
-    if (!window.confirm(`${verb} offerings for ${term ? termName(term) : "this term"}?`)) return;
+    if (!(await confirmDialog(`${verb} offerings for ${term ? termName(term) : "this term"}?`, { title: status === "published" ? "Publish offerings" : "Unpublish offerings", confirmLabel: status === "published" ? "Publish" : "Unpublish" }))) return;
     setActionError("");
     setNotice("");
     try {
@@ -541,6 +567,9 @@ export default function Offerings() {
   if (view === "new") {
     return <OfferingForm terms={terms} defaultTermId={termId} onCancel={() => setView("list")} onCreated={created} />;
   }
+  if (view === "duplicate") {
+    return <DuplicateOfferings onCancel={() => setView("list")} onDuplicated={duplicated} />;
+  }
   if (view === "detail" && selected) {
     return <OfferingDetail offering={selected} onBack={backToList} onChange={setSelected} onDeleted={deleted} />;
   }
@@ -552,7 +581,12 @@ export default function Offerings() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1>Course offerings</h1>
-        <button onClick={() => { setNotice(""); setActionError(""); setView("new"); }} disabled={terms.length === 0}>Create offering</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => { setNotice(""); setActionError(""); setView("duplicate"); }} disabled={terms.length < 2}>
+            Duplicate offerings
+          </button>
+          <button onClick={() => { setNotice(""); setActionError(""); setView("new"); }} disabled={terms.length === 0}>Create offering</button>
+        </div>
       </div>
 
       {notice && <p role="status" style={{ color: "#067647" }}>{notice}</p>}
@@ -564,7 +598,7 @@ export default function Offerings() {
       )}
 
       {terms.length > 0 && (
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 8 }}>
           <label style={{ ...fieldStyle, minWidth: 220 }}>
             <span>Academic term</span>
             <select value={termId} onChange={(e) => setTermId(e.target.value)}>

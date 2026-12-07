@@ -181,4 +181,64 @@ async function cancelSlot(req, res, next) {
   }
 }
 
-module.exports = { createSlots, listMySlots, cancelSlot, buildSlotTimes };
+// PATCH /api/advisors/office-hours/slots/:id/outcome
+// body: { outcome: 'attended' | 'no_show', privateNotes?, studentSummary? }
+// After the meeting has started, the advisor records what happened. It can be edited later
+// (e.g. to fix a typo in the notes), but only for the advisor's own booked/finished meetings.
+const OUTCOMES = ['attended', 'no_show'];
+const NOTES_MAX = 2000;
+
+async function recordOutcome(req, res, next) {
+  try {
+    const { outcome } = req.body;
+    const privateNotes = typeof req.body.privateNotes === 'string' ? req.body.privateNotes.trim() : '';
+    const studentSummary = typeof req.body.studentSummary === 'string' ? req.body.studentSummary.trim() : '';
+
+    if (!OUTCOMES.includes(outcome)) throw new HttpError(400, 'Outcome must be attended or no_show');
+    if (privateNotes.length > NOTES_MAX || studentSummary.length > NOTES_MAX) {
+      throw new HttpError(400, `Notes and summary can be at most ${NOTES_MAX} characters each`);
+    }
+    if (outcome === 'no_show' && studentSummary) {
+      throw new HttpError(400, 'A summary can only be shared for a meeting that took place');
+    }
+
+    const slot = await AdvisingSlot.findOne({ _id: req.params.id, advisor: req.user._id });
+    if (!slot) throw new HttpError(404, 'Office-hour slot not found');
+    if (!['booked', 'attended', 'no_show'].includes(slot.status)) {
+      throw new HttpError(409, `Nobody booked this slot (it is ${slot.status}), so there is no meeting to record`);
+    }
+    if (slot.startsAt > new Date()) {
+      throw new HttpError(409, 'You can record the outcome once the meeting has started');
+    }
+
+    const changes = { status: outcome, outcomeAt: new Date() };
+    const removals = {};
+    if (privateNotes) changes.privateNotes = privateNotes;
+    else removals.privateNotes = 1;
+    if (studentSummary) changes.studentSummary = studentSummary;
+    else removals.studentSummary = 1;
+
+    const update = { $set: changes };
+    if (Object.keys(removals).length > 0) update.$unset = removals;
+
+    // Atomic: only if it is still one of my meetings with the same student.
+    const updated = await AdvisingSlot.findOneAndUpdate(
+      { _id: slot._id, advisor: req.user._id, student: slot.student, status: { $in: ['booked', 'attended', 'no_show'] } },
+      update,
+      { new: true, runValidators: true }
+    ).populate('student', 'fullName studentId email');
+    if (!updated) throw new HttpError(409, 'This meeting changed a moment ago. Refresh and try again.');
+
+    const isNewSummary = Boolean(studentSummary) && studentSummary !== (slot.studentSummary || '');
+
+    res.json({
+      message: outcome === 'attended' ? 'Meeting marked as attended' : 'Meeting marked as no-show',
+      summaryShared: isNewSummary,
+      slot: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { createSlots, listMySlots, cancelSlot, recordOutcome, buildSlotTimes };

@@ -36,7 +36,9 @@ export const formatDay = (date) =>
   new Date(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 export const formatTime = (date) =>
   new Date(date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-export const formatTimes = (slot) => `${formatTime(slot.startsAt)}–${formatTime(slot.endsAt)}`;
+// A time range the way calendars print it: an en dash with thin spaces ("10:00 – 10:20")
+export const RANGE_DASH = '\u2009\u2013\u2009';
+export const formatTimes = (slot) => `${formatTime(slot.startsAt)}${RANGE_DASH}${formatTime(slot.endsAt)}`;
 export const formatRange = (slot) => `${formatDay(slot.startsAt)}, ${formatTimes(slot)}`;
 
 export const isToday = (date) => new Date(date).toDateString() === new Date().toDateString();

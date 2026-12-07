@@ -9,6 +9,8 @@ import {
   formatDay,
   formatRange,
   formatTime,
+  formatTimes,
+  RANGE_DASH,
   isToday,
   groupByDay,
   Place,
@@ -26,6 +28,94 @@ const NOTE_MAX = 500;
 const REASON_MAX = 300;
 
 const hoursUntil = (date) => (new Date(date) - Date.now()) / 3600000;
+
+// Line icons in the same style as the sidebar (24x24, stroke = text colour)
+const ICONS = {
+  pin: (
+    <>
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </>
+  ),
+  video: (
+    <>
+      <path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11" />
+      <rect x="2" y="6" width="14" height="12" rx="2" />
+    </>
+  ),
+};
+
+function Icon({ name }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+      style={{ flexShrink: 0, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+// Where the meeting happens, shown BEFORE booking: on campus (with the room) or online
+function WhereTag({ slot, onlineHint = 'link shared after you book', minutes }) {
+  const online = slot.mode === 'online';
+  return (
+    <span style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ink-2)' }}>
+      <Icon name={online ? 'video' : 'pin'} />
+      <span style={{ fontWeight: 650, color: 'var(--ink)' }}>{online ? 'Online' : 'On campus'}</span>
+      <span style={muted}>· {online ? onlineHint : `Room ${slot.location}`}</span>
+      {minutes && <span style={muted}>· {minutes} min</span>}
+    </span>
+  );
+}
+
+// "Today" / "Tomorrow" under the date, when that helps; otherwise nothing
+function relativeDay(date) {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((day - today) / 86400000);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : '';
+}
+
+// One bookable time: start time strong (what people scan for), end time lighter
+function TimeButton({ slot, onClick, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={`Book ${formatRange(slot)} (${lengthOf(slot)} minutes), ${slot.mode === 'online' ? 'online' : `on campus in room ${slot.location}`}`}
+      style={{ width: '100%', minHeight: 38, justifyContent: 'center', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+    >
+      <span style={{ fontWeight: 700 }}>{formatTime(slot.startsAt)}</span>
+      <span style={{ fontWeight: 400, color: 'var(--muted)' }}>
+        {RANGE_DASH}
+        {formatTime(slot.endsAt)}
+      </span>
+    </button>
+  );
+}
+
+const lengthOf = (slot) => Math.round((new Date(slot.endsAt) - new Date(slot.startsAt)) / 60000);
+
+// Splits one day's slots by place: one row per place (a day can mix on-campus and online times),
+// in the order the places first appear, with each row's times still in time order.
+// Each button shows its own start-end time, so different meeting lengths need no extra label.
+function groupByPlace(slots) {
+  const groups = new Map();
+  slots.forEach((slot) => {
+    const key = slot.mode === 'online' ? 'online' : `room:${slot.location}`;
+    if (!groups.has(key)) groups.set(key, { key, items: [] });
+    groups.get(key).items.push(slot);
+  });
+  return [...groups.values()];
+}
 
 export default function MyMeetings() {
   const { user } = useAuth();
@@ -215,33 +305,47 @@ export default function MyMeetings() {
             )}
 
             {!booking.reason && !next && booking.slots.length > 0 && (
-              <div style={{ padding: '10px 14px', display: 'grid', gap: 12 }}>
-                <small style={muted}>Choose a time. You can have one upcoming meeting at a time.</small>
-                {groupByDay(booking.slots).map((day) => (
-                  <div key={day.day} style={{ display: 'grid', gap: 6 }}>
-                    <strong style={{ fontSize: 13 }}>
-                      {formatDay(day.date)}
-                      {isToday(day.date) && <span className="pill pill-ok" style={{ marginLeft: 8 }}>Today</span>}
-                      <span style={{ ...muted, fontWeight: 400, marginLeft: 8 }}>
-                        <Place slot={day.items[0]} />
-                      </span>
-                    </strong>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {day.items.map((slot) => (
-                        <button
-                          key={slot._id}
-                          type="button"
-                          onClick={() => openBooking(slot)}
-                          disabled={Boolean(busy)}
-                          aria-label={`Book ${formatRange(slot)}`}
-                          style={{ minWidth: 76, fontVariantNumeric: 'tabular-nums' }}
-                        >
-                          {formatTime(slot.startsAt)}
-                        </button>
-                      ))}
+              <div>
+                <p style={{ ...muted, margin: 0, padding: '10px 16px', fontSize: 13 }}>
+                  Choose a time. You can have one upcoming meeting at a time.
+                </p>
+                {groupByDay(booking.slots).map((day) => {
+                  const date = new Date(day.date);
+                  const relative = relativeDay(day.date);
+                  return (
+                    <div
+                      key={day.day}
+                      role="group"
+                      aria-label={formatDay(day.date)}
+                      style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 20px', padding: '14px 16px', borderTop: '1px solid var(--border)' }}
+                    >
+                      {/* Date column: weekday over day and month, plus Today / Tomorrow */}
+                      <div style={{ width: 96, flexShrink: 0, lineHeight: 1.25 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+                          {date.toLocaleDateString('en-GB', { weekday: 'short' })}
+                        </div>
+                        <div style={{ fontSize: 16, fontWeight: 700 }}>
+                          {date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        </div>
+                        {relative && <div style={{ fontSize: 12, fontWeight: 600, color: '#067647' }}>{relative}</div>}
+                      </div>
+
+                      {/* Places and their times */}
+                      <div style={{ flex: 1, minWidth: 260, display: 'grid', gap: 14 }}>
+                        {groupByPlace(day.items).map((place) => (
+                          <div key={place.key} style={{ display: 'grid', gap: 8 }}>
+                            <WhereTag slot={place.items[0]} />
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: 8, maxWidth: 720 }}>
+                              {place.items.map((slot) => (
+                                <TimeButton key={slot._id} slot={slot} disabled={Boolean(busy)} onClick={() => openBooking(slot)} />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -306,8 +410,9 @@ export default function MyMeetings() {
           <form onSubmit={confirmBooking} style={{ display: 'grid', gap: 12 }}>
             <div style={{ background: 'var(--gold-soft)', borderRadius: 'var(--radius-sm)', padding: '8px 12px' }}>
               <strong>{formatRange(toBook)}</strong>
-              <div style={muted}>
-                with {advisor.fullName} · <Place slot={toBook} />
+              <div style={muted}>with {advisor.fullName}</div>
+              <div style={{ marginTop: 6 }}>
+                <WhereTag slot={toBook} onlineHint="the meeting link appears after you book" minutes={lengthOf(toBook)} />
               </div>
             </div>
             <div className="field">

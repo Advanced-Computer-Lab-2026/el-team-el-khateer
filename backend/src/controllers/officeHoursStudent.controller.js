@@ -50,6 +50,8 @@ async function listAvailableSlots(req, res, next) {
         .select('startsAt endsAt mode location')
         .sort({ startsAt: 1 })
         .lean();
+      // An online meeting link is only for the student who books that time: hide it until then
+      slots = slots.map((slot) => (slot.mode === 'online' ? { ...slot, location: undefined } : slot));
     }
 
     res.json({

@@ -225,7 +225,7 @@ export default function AdvisingOverview() {
         </h3>
 
         {studentsNotMet.length === 0 ? (
-          <p className="empty-note">Every advising student has met an advisor this term. 🎉</p>
+          <p className="empty-note">Every advising student has met an advisor this term.</p>
         ) : followUp.length === 0 ? (
           <p className="empty-note">No students in this group.</p>
         ) : (

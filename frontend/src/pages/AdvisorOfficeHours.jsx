@@ -465,7 +465,7 @@ export default function AdvisorOfficeHours() {
                         <td style={cell}>
                           {s.topic ? TOPIC_LABELS[s.topic] : <span style={muted}>—</span>}
                           {s.studentNote && <div><small style={muted}>“{s.studentNote}”</small></div>}
-                          {s.studentSummary && <div><small style={{ color: '#067647' }}>Summary shared ✓</small></div>}
+                          {s.studentSummary && <div><small style={{ color: '#067647' }}>Summary shared with the student</small></div>}
                         </td>
                         <td style={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>
                           {canCancel(s) && (

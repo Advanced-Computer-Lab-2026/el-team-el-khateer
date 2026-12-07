@@ -77,11 +77,7 @@ export default function AdvisingOverview() {
     load();
   }, []);
 
-  const back = (
-    <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))} style={{ marginBottom: 8 }}>
-      ← Back
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (error) {
     return (

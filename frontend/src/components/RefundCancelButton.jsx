@@ -52,7 +52,7 @@ export default function RefundCancelButton({ record, onDone }) {
       )}
 
       {confirming && (
-        <div style={{ padding: 8, border: '1px solid var(--border-strong)', borderRadius: 8, background: '#fff', maxWidth: 560 }}>
+        <div style={{ padding: 8, border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--card)', maxWidth: 560 }}>
           {isRefund ? (
             <p style={{ marginTop: 0 }}>
               <strong>Confirm:</strong> refund {record.amount} {record.currency} to the student's wallet. A charge

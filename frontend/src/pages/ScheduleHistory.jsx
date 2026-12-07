@@ -6,8 +6,8 @@ import { HistoryTable } from '../components/StudentScheduleHistory';
 const EMPTY = { search: '', action: '', dateFrom: '', dateTo: '' };
 
 // Same look as the other pages (white panel, rounded controls).
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
-const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
+const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: 'var(--field)', color: 'var(--ink)', height: 34 };
 
 const muted = { color: 'var(--muted)', fontSize: 13 };
 

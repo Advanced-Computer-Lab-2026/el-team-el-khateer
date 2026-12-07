@@ -1,7 +1,7 @@
 /* Scheduling preferences page (req 57) + SchedulePal text bar.
    Uses the theme variables from index.css. Classes: pf-* = page, sp-* = SchedulePal bar. */
 
-.pf { max-width: 760px; margin: 0 auto; }
+.pf { width: 100%; }
 
 /* ---------- header ---------- */
 .pf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -139,7 +139,7 @@
 
 /* ranked list */
 .pf-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pf-rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; animation: pf-in 220ms ease both; }
+.pf-rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); animation: pf-in 220ms ease both; }
 .pf-rank-num { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--guc-gold); font-weight: 700; font-size: 13px; }
 .pf-rank-row:first-child .pf-rank-num { background: var(--guc-gold); color: var(--guc-black); }
 .pf-rank-num.is-small { width: 22px; height: 22px; font-size: 11px; }
@@ -153,7 +153,7 @@
 .pf-chip:not(:has(.pf-chip-x)) { padding-right: 11px; }
 
 .pf-reorder { display: flex; gap: 4px; flex-shrink: 0; }
-.pf .pf-icon-btn { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--ink-2); font-size: 14px; }
+.pf .pf-icon-btn { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 8px; border: 1px solid var(--border); background: var(--field); color: var(--ink-2); font-size: 14px; }
 .pf .pf-icon-btn:disabled { opacity: 0.35; }
 
 .pf-note { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
@@ -161,13 +161,13 @@
 
 /* manual editor */
 .pf-editor { display: grid; gap: 10px; animation: pf-in 200ms ease both; }
-.pf-field { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.pf-field { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); }
 .pf-field-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .pf-field-head > div:nth-child(2) { flex: 1; }
 .pf-field-head .pf-rank-label { margin-bottom: 0; }
 
 .pf-days { display: flex; flex-wrap: wrap; gap: 6px; }
-.pf .pf-day { min-width: 54px; min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #fff; color: var(--ink-2); font-weight: 600; }
+.pf .pf-day { min-width: 54px; min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--field); color: var(--ink-2); font-weight: 600; }
 .pf .pf-day[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--guc-gold); }
 .pf .pf-day[aria-pressed='true']:hover:not(:disabled) { background: #2b2a26; color: var(--guc-gold); }
 
@@ -175,10 +175,10 @@
 .pf-time-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pf-time-row input[type='time'] { width: 130px; }
 .pf-slot-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
-.pf .pf-slot { min-height: 28px; padding: 2px 10px; border-radius: 999px; border: 1px dashed var(--border-strong); background: #fff; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.pf .pf-slot { min-height: 28px; padding: 2px 10px; border-radius: 999px; border: 1px dashed var(--border-strong); background: var(--field); font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .pf .pf-slot:hover:not(:disabled) { border-style: solid; }
 
-.pf-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 10px; background: #fff; }
+.pf-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--field); }
 .pf .pf-group-input { flex: 1; min-width: 160px; border: 0; box-shadow: none; padding: 4px; min-height: 28px; }
 .pf .pf-group-input:focus { outline: none; box-shadow: none; }
 .pf-groups:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--gold-soft); }

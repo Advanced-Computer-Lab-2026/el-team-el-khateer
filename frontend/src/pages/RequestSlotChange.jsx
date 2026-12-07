@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/schedule/Modal';
@@ -84,7 +83,7 @@ export default function RequestSlotChange() {
 
       {successMsg && (
         <p style={{ background: '#d4edda', color: '#155724', padding: 10, borderRadius: 4 }}>
-          {successMsg} <Link to="/my-slot-changes">See my slot changes</Link>
+          {successMsg} Follow its status under My slot-change requests.
         </p>
       )}
 
@@ -98,7 +97,7 @@ export default function RequestSlotChange() {
           </p>
 
           {data.courses.map((course) => (
-            <div key={course.courseId} style={{ marginBottom: 12, maxWidth: 800 }}>
+            <div key={course.courseId} style={{ marginBottom: 12 }}>
               <h3 style={{ marginBottom: 8 }}>
                 {course.code} {course.name && `- ${course.name}`}
               </h3>

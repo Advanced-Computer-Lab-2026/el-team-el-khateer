@@ -1,7 +1,7 @@
 // Owner: M9. Schedule status badge (advising students only), same look as the Offerings status badge.
 const COLORS = {
   processed: { background: '#d1fadf', color: '#067647' },
-  ready_for_review: { background: '#dbeafe', color: '#1e40af' },
+  ready_for_review: { background: '#e8dcc0', color: '#6a1a30' },
   draft: { background: 'var(--chip)', color: 'var(--ink-2)' },
 };
 

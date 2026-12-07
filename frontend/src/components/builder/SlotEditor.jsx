@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import { confirmDialog } from '../confirmDialog';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings,
 // same button shape as the Assign buttons in SlotList.
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
 const band = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)' };
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
-const control = { padding: '4px 10px', borderRadius: 6, fontSize: 13, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)' };
+const control = { padding: '4px 10px', borderRadius: 6, fontSize: 13, border: '1px solid var(--border-strong)', background: 'var(--field)', color: 'var(--ink)' };
 const TYPE_ORDER = { lecture: 0, tutorial: 1, lab: 2 };
 
 const typeName = (type) => type.charAt(0).toUpperCase() + type.slice(1);
@@ -118,9 +117,7 @@ export default function SlotEditor({ session, onChange }) {
   }
 
   // Req 78 - remove the slot and free its seat.
-  async function handleRemove(row) {
-    const label = `${row.course.courseCode} ${typeName(row.slot.type)} group ${row.slot.groupNumber}`;
-    if (!(await confirmDialog(`Remove ${label} from this draft? Its seat will be freed for other students.`, { title: 'Remove slot', confirmLabel: 'Remove' }))) return;
+  function handleRemove(row) {
     run(
       () =>
         api.delete(

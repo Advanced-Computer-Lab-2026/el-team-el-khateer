@@ -76,11 +76,7 @@ export default function ExtraHoursRequest() {
     }
   }
 
-  const back = (
-    <button type="button" onClick={() => navigate(-1)} style={{ marginBottom: '0.5rem' }}>
-      ← Back
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (loading) return <p>Loading...</p>;
   if (loadError) {

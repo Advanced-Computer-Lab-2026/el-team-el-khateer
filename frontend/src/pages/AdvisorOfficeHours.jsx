@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import { confirmDialog } from '../components/confirmDialog';
 import Modal from '../components/schedule/Modal';
 import TimeCombo, { typedTime } from '../components/officeHours/TimeCombo';
 import {
@@ -235,12 +234,7 @@ export default function AdvisorOfficeHours() {
       setToCancel(slot); // a booked meeting needs a reason, the student will read it
       return;
     }
-    const sure = await confirmDialog(`Cancel the open slot on ${formatRange(slot)}?`, {
-      title: 'Cancel slot',
-      confirmLabel: 'Cancel slot',
-      cancelLabel: 'Keep it',
-    });
-    if (sure) run(() => api.patch(`/advisors/office-hours/slots/${slot._id}/cancel`, {}), 'cancel');
+    run(() => api.patch(`/advisors/office-hours/slots/${slot._id}/cancel`, {}), 'cancel');
   }
 
   async function confirmCancelBooked(e) {
@@ -281,9 +275,6 @@ export default function AdvisorOfficeHours() {
 
   return (
     <div>
-      <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))} style={{ marginBottom: 8 }}>
-        ← Back
-      </button>
       <h2>Office hours</h2>
       <p className="page-lead">Publish times when your advising students can book a meeting with you, and keep a record of each meeting.</p>
 

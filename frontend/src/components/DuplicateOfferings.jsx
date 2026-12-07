@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 
-const panel = { background: '#fff', padding: 12, borderRadius: 6, maxWidth: 1240 };
+const panel = { background: 'var(--card)', padding: 12, borderRadius: 6, maxWidth: 1240 };
 const field = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 };
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)' };
 

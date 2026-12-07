@@ -84,7 +84,7 @@ export default function CourseForm({ course, allCourses, onSaved, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 720, background: '#fff', padding: 12, borderRadius: 6 }}>
+    <form onSubmit={submit} style={{ background: 'var(--card)', padding: 12, borderRadius: 6 }}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
         <label style={fieldStyle}>
           <span>Course code</span>

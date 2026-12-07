@@ -213,15 +213,11 @@ export default function MyMeetings() {
     if (ok) setToCancel(null);
   }
 
-  const back = (
-    <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))} style={{ marginBottom: 8 }}>
-      ← Back
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (!isAdvising) {
     return (
-      <div className="page-narrow">
+      <div>
         {back}
         <h2>My meetings</h2>
         <p className="empty-note">Meetings with an advisor are for advising students only.</p>
@@ -234,7 +230,7 @@ export default function MyMeetings() {
   const advisorFirstName = advisor ? advisor.fullName.split(' ')[0] : 'your advisor';
 
   return (
-    <div style={{ maxWidth: 980 }}>
+    <div>
       {back}
       <h2>My meetings</h2>
       <p className="page-lead">Book a meeting with your advisor, and find the summary of every meeting you had.</p>
@@ -335,7 +331,7 @@ export default function MyMeetings() {
                         {groupByPlace(day.items).map((place) => (
                           <div key={place.key} style={{ display: 'grid', gap: 8 }}>
                             <WhereTag slot={place.items[0]} />
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: 8, maxWidth: 720 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: 8 }}>
                               {place.items.map((slot) => (
                                 <TimeButton key={slot._id} slot={slot} disabled={Boolean(busy)} onClick={() => openBooking(slot)} />
                               ))}

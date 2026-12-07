@@ -13,7 +13,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to="/" replace />; // already logged in
+  if (user) return <Navigate to="/profile" replace state={{ nav: true }} />; // already logged in
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -21,7 +21,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/');
+      navigate('/profile', { state: { nav: true } });
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password", "This account is deactivated..."
     } finally {

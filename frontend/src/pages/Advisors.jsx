@@ -15,7 +15,7 @@ const OVERLAY = {
   position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.4)',
   display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
 };
-const BOX = { background: '#fff', borderRadius: 8, padding: 12, width: 420, maxWidth: '90%' };
+const BOX = { background: 'var(--card)', borderRadius: 8, padding: 12, width: 420, maxWidth: '90%' };
 const DANGER_BUTTON = { background: '#b42318', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px' };
 
 export default function Advisors() {
@@ -129,7 +129,7 @@ export default function Advisors() {
   }
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div>
       <h2>Advisors</h2>
 
       {/* ---- Add or remove using the GUC email (Reqs 11, 12) ---- */}
@@ -169,7 +169,7 @@ export default function Advisors() {
               padding: 8,
               border: '1px solid var(--border-strong)',
               borderRadius: 4,
-              background: '#fff',
+              background: 'var(--card)',
             }}
           >
             <div>

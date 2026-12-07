@@ -16,8 +16,7 @@ const SAMPLE_CSV = [
   'HUMA 101,Academic Writing,3,huma,MET,1,Winter|Spring|Summer,none',
 ].join('\r\n') + '\r\n';
 
-const box = { padding: 12, border: '1px solid var(--border-strong)', borderRadius: 8, backgroundColor: 'var(--surface-2)', marginBottom: 10 };
-const cell = { textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid #ffcdd2', fontSize: 13 };
+const cell = { textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid #e3b49b', fontSize: 13 };
 
 function downloadSample() {
   const url = URL.createObjectURL(new Blob([SAMPLE_CSV], { type: 'text/csv' }));
@@ -67,7 +66,7 @@ export default function CourseImport({ onComplete }) {
   }
 
   return (
-    <div style={box}>
+    <div className="import-box">
       <h3 style={{ marginTop: 0 }}>Import courses from CSV</h3>
       <p style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
         The first row must be a header with these columns: <strong>{COLUMNS.join(', ')}</strong>.
@@ -75,32 +74,29 @@ export default function CourseImport({ onComplete }) {
         recommended semester when the semester differs per major. Separate several seasons or prerequisites with "|".
         New course codes are created and existing ones are updated. If any row is invalid, nothing is imported.
       </p>
-      <p>
+      <div className="import-actions">
         <button type="button" onClick={downloadSample}>Download sample CSV</button>
-      </p>
-
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 15 }}>
-        <input type="file" accept=".csv,text/csv" onChange={handleFileChange} />
-        <button type="button" onClick={handleUpload} disabled={loading || !file}>
+        <input type="file" accept=".csv,text/csv" onChange={handleFileChange} aria-label="CSV file" />
+        <button type="button" className="btn-primary" onClick={handleUpload} disabled={loading || !file}>
           {loading ? 'Importing...' : 'Upload and import'}
         </button>
       </div>
 
       {result && (
-        <div role="status" style={{ padding: 10, backgroundColor: '#e8f5e9', borderRadius: 4, border: '1px solid #c8e6c9' }}>
+        <div role="status" style={{ padding: 10, backgroundColor: '#e3f2dc', borderRadius: 8, border: '1px solid #b9d9ae' }}>
           <strong style={{ color: '#2e7d32' }}>{result.message}</strong>
         </div>
       )}
 
       {failure && (
-        <div role="alert" style={{ padding: 10, backgroundColor: '#ffebee', borderRadius: 4, border: '1px solid #ffcdd2', color: '#c62828' }}>
+        <div role="alert" style={{ padding: 10, backgroundColor: '#f8e1d6', borderRadius: 8, border: '1px solid #e3b49b', color: '#9a2f17' }}>
           <strong>{failure.message}</strong>
           {failure.missingColumns.length > 0 && (
             <p style={{ margin: '6px 0 0' }}>Missing columns: {failure.missingColumns.join(', ')}</p>
           )}
           {failure.errors.length > 0 && (
             <div style={{ overflowX: 'auto', marginTop: 8 }}>
-              <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff', color: 'var(--ink)' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%', background: 'var(--card)', color: 'var(--ink)' }}>
                 <thead>
                   <tr>
                     {['Row', 'Course', 'Field', 'Problem'].map((h) => <th key={h} style={cell}>{h}</th>)}

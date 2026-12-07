@@ -88,11 +88,7 @@ export default function GraduationPlanBuilder() {
   const exitCourseId = useExit && ctx?.exitExam.failedCourse ? ctx.exitExam.failedCourse._id : null;
   const local = useMemo(() => (ctx ? checkLocal(ctx, assignment, exitCourseId) : null), [ctx, assignment, exitCourseId]);
 
-  const back = (
-    <button type="button" onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)} style={{ marginBottom: '0.5rem' }}>
-      &larr; Back to student details
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (loadError) {
     return (

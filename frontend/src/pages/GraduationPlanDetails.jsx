@@ -73,11 +73,7 @@ export default function GraduationPlanDetails() {
     };
   }, [id]);
 
-  const back = (
-    <button type="button" onClick={() => navigate('/graduation-plans')} style={{ marginBottom: '0.5rem' }}>
-      &larr; Back to graduation plans
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (error) {
     return (

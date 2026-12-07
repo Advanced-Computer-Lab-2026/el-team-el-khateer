@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Section from '../components/Section';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { MUTED, RED } from '../components/schedule/styles';
@@ -76,7 +77,8 @@ export default function CalendarSync() {
   const processed = status && status.scheduleProcessed;
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div className="sections"><Section title="Calendar sync">
+    <div className="center-block">
       <h1>Calendar sync</h1>
       <p style={{ color: MUTED }}>
         Connect your Google Calendar and your processed schedule is added as weekly recurring events for the teaching
@@ -170,5 +172,6 @@ export default function CalendarSync() {
         </>
       )}
     </div>
+    </Section></div>
   );
 }

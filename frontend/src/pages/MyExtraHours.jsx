@@ -88,15 +88,7 @@ export default function MyExtraHours() {
 
   // Non-functional requirement: never rely on the browser's back button.
   // Go back to the previous page in the app, or to Profile if there is none.
-  const back = (
-    <button
-      type="button"
-      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '0.5rem' }}
-    >
-      ← Back
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   const isAdvising = user && user.studentType === 'advising';
 

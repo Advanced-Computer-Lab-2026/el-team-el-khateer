@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Modal from '../components/schedule/Modal';
@@ -106,7 +105,7 @@ export default function MySlotChanges() {
 
       {data && data.requests.length === 0 && (
         <p>
-          You have not sent any slot-change requests yet. <Link to="/request-slot-change">Request a slot change</Link>
+          You have not sent any slot-change requests yet. Use the form above to send one.
         </p>
       )}
 

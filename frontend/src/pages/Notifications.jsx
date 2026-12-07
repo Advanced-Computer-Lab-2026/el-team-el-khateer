@@ -65,7 +65,7 @@ export default function Notifications() {
                 border: '1px solid var(--border-strong)',
                 borderRadius: 8,
                 padding: 8,
-                background: item.isRead ? '#fff' : 'var(--gold-soft)',
+                background: item.isRead ? 'var(--card)' : 'var(--gold-soft)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>

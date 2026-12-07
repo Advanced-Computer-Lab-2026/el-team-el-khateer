@@ -23,9 +23,6 @@ export default function Transcript() {
             ? `Transcript of ${studentId}. Select an attended academic year to view it.`
             : 'Open a student from the Academic history page to see their transcript.'}
       </p>
-      {!isStudent && (
-        <p><Link to={historyLink}>← Back to academic history</Link></p>
-      )}
 
       {studentId ? (
         <TranscriptTable studentId={studentId} showTitle={false} />

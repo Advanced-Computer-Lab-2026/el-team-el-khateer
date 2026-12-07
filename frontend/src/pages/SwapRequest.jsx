@@ -77,7 +77,7 @@ export default function SwapRequest() {
           ) : (
             <>
               <p>Choose the group(s) you would move to:</p>
-              <div style={{ overflowX: 'auto', maxWidth: 480 }}>
+              <div style={{ overflowX: 'auto' }}>
                 <table style={table}>
                   <thead>
                     <tr>

@@ -36,7 +36,7 @@ function DecisionForm({ requestId, onDecided }) {
   }
 
   return (
-    <div style={{ marginTop: 6, padding: 8, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
+    <div style={{ marginTop: 6, padding: 8, background: 'var(--card)', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
       <label>
         Response note
         <br />
@@ -87,11 +87,7 @@ export default function ExtraHoursRequestDetails() {
     };
   }, [id, user]);
 
-  const back = (
-    <button type="button" onClick={() => navigate('/extra-hours-requests')} style={{ marginBottom: '0.5rem' }}>
-      ← Back to extra-hours requests
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (user?.role !== 'coordinator') {
     return (

@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import Section from '../components/Section';
 
 // Owner: M4 - req 122. Coordinator pending-work dashboard (the Administrator can read it).
 // Every student's calculated workflow status and blocking step, the requests waiting for a decision,
 // and the normal-student swaps, grouped by student type, request type or Advisor. Read-only.
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
-const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
+const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: 'var(--field)', color: 'var(--ink)', height: 34 };
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
 const muted = { color: 'var(--muted)', fontSize: 13 };
 const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const AMBER = { background: '#fef0c7', color: '#b54708' };
 const GREEN = { background: '#d1fadf', color: '#067647' };
-const BLUE = { background: '#dbeafe', color: '#1d4ed8' };
-const RED = { background: '#fee4e2', color: '#b42318' };
+const BLUE = { background: '#e8dcc0', color: '#6a1a30' };
+const RED = { background: '#fae3d9', color: '#b42318' };
 
 const STATUS_COLORS = {
   'Schedule Not Assigned': RED,
@@ -54,9 +55,9 @@ function Badge({ colors = GREY, children }) {
 
 function Stat({ label, value, hint }) {
   return (
-    <div style={{ ...panel, marginBottom: 0, flex: '1 1 150px', minWidth: 150 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>{label}</div>
-      <div style={{ fontSize: 26, fontWeight: 600, margin: '4px 0' }}>{value}</div>
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
       {hint && <div style={muted}>{hint}</div>}
     </div>
   );
@@ -228,101 +229,102 @@ export default function PendingWork() {
   const filtering = Boolean(status) || onlyPending;
 
   return (
-    <div>
-      <h1 style={{ marginBottom: 4 }}>Pending work</h1>
-      <p style={{ ...muted, marginTop: 0, marginBottom: 8 }}>
-        Every student's workflow status and the requests waiting for a decision{data.term ? `, ${data.term}` : ''}.
-        Statuses are calculated from completed actions and cannot be changed here.
-      </p>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-        <Stat label="Students" value={counts.students} hint={`${counts.byStudentType.normal || 0} normal, ${counts.byStudentType.advising || 0} advising`} />
-        <Stat label="Requests awaiting action" value={counts.pendingRequests} />
-        {data.requestTypes.map((t) => (
-          <Stat key={t.value} label={t.label} value={counts.byRequestType[t.value] || 0} />
-        ))}
-        <Stat label="Open swaps" value={counts.openSwaps} hint="Normal students" />
-        <Stat label="Completed swaps" value={counts.completedSwaps} hint="Normal students" />
-      </div>
-
-      <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 4 }}>Group by</div>
-          <div role="group" aria-label="Group by" style={{ display: 'flex', gap: 4 }}>
-            {GROUPS.map((g) => (
-              <button
-                key={g.value}
-                type="button"
-                aria-pressed={groupBy === g.value}
-                onClick={() => setGroupBy(g.value)}
-                style={{
-                  ...control,
-                  fontWeight: 500,
-                  ...(groupBy === g.value ? { background: 'var(--ink)', borderColor: 'var(--ink)', color: '#fff' } : {}),
-                }}
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
+    <div className="sections">
+      <Section title="Overview">
+        <p style={{ ...muted, marginTop: 0 }}>
+          Every student's workflow status and the requests waiting for a decision{data.term ? `, ${data.term}` : ''}.
+          Statuses are calculated from completed actions and cannot be changed here.
+        </p>
+        <div className="stat-row" style={{ marginBottom: 0 }}>
+          <Stat label="Students" value={counts.students} hint={`${counts.byStudentType.normal || 0} normal, ${counts.byStudentType.advising || 0} advising`} />
+          <Stat label="Requests awaiting action" value={counts.pendingRequests} />
+          {data.requestTypes.map((t) => (
+            <Stat key={t.value} label={t.label} value={counts.byRequestType[t.value] || 0} />
+          ))}
+          <Stat label="Open swaps" value={counts.openSwaps} hint="Normal students" />
+          <Stat label="Completed swaps" value={counts.completedSwaps} hint="Normal students" />
         </div>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>Workflow status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...control, minWidth: 220 }}>
-            <option value="">All statuses</option>
-            {data.workflowStatuses.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', height: 34 }}>
-          <input type="checkbox" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
-          <span style={{ fontSize: 14 }}>Only students with requests awaiting action</span>
-        </label>
-        <button
-          type="button"
-          disabled={!filtering}
-          onClick={() => { setStatus(''); setOnlyPending(false); }}
-          style={{ ...control, minWidth: 84, ...(filtering ? {} : { color: 'var(--muted)', background: 'var(--surface-2)', cursor: 'not-allowed' }) }}
-        >
-          Clear
-        </button>
-      </div>
+      </Section>
 
-      {groups.length === 0 && (
-        <div style={panel}>
-          <p style={{ ...muted, margin: 0 }}>{filtering ? 'No students match these filters.' : 'No students yet.'}</p>
-        </div>
-      )}
-
-      {groups.map((g) => {
-        const awaiting = g.rows.reduce(
-          (sum, s) => sum + (g.requestFilter ? s.pendingRequests.filter((r) => r.type === g.requestFilter) : s.pendingRequests).length,
-          0
-        );
-        return (
-          <details key={g.key} open={g.key !== 'none'} style={panel}>
-            <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 16 }}>
-              {g.title}{' '}
-              <span style={{ ...muted, fontWeight: 400 }}>
-                {g.rows.length} {g.rows.length === 1 ? 'student' : 'students'}, {awaiting} {awaiting === 1 ? 'request' : 'requests'} awaiting action
-              </span>
-            </summary>
-            <div style={{ marginTop: 6 }}>
-              <GroupTable rows={g.rows} typeLabel={typeLabel} requestFilter={g.requestFilter} />
+      <Section title="Students">
+        <div className="filter-bar">
+          <div className="filter">
+            <span>Group by</span>
+            <div role="group" aria-label="Group by" style={{ display: 'flex', gap: 4 }}>
+              {GROUPS.map((g) => (
+                <button
+                  key={g.value}
+                  type="button"
+                  aria-pressed={groupBy === g.value}
+                  onClick={() => setGroupBy(g.value)}
+                  className={groupBy === g.value ? 'btn-primary' : ''}
+                >
+                  {g.label}
+                </button>
+              ))}
             </div>
-          </details>
-        );
-      })}
+          </div>
+          <label className="filter">
+            <span>Workflow status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ minWidth: 220 }}>
+              <option value="">All statuses</option>
+              {data.workflowStatuses.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 34 }}>
+            <input type="checkbox" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
+            <span style={{ fontSize: 14 }}>Only students with requests awaiting action</span>
+          </label>
+          <button type="button" disabled={!filtering} onClick={() => { setStatus(''); setOnlyPending(false); }}>
+            Clear
+          </button>
+        </div>
 
-      <div style={panel}>
-        <h2 style={{ fontSize: 16, margin: '0 0 12px' }}>Open swaps ({data.swaps.open.length})</h2>
-        <SwapTable swaps={data.swaps.open} />
-      </div>
-      <div style={panel}>
-        <h2 style={{ fontSize: 16, margin: '0 0 12px' }}>Completed swaps ({data.swaps.completed.length})</h2>
-        <SwapTable swaps={data.swaps.completed} completed />
-      </div>
+        {groups.length === 0 && (
+          <p className="empty-note">{filtering ? 'No students match these filters.' : 'No students yet.'}</p>
+        )}
+
+        <div className="stack">
+          {groups.map((g) => {
+            const awaiting = g.rows.reduce(
+              (sum, s) => sum + (g.requestFilter ? s.pendingRequests.filter((r) => r.type === g.requestFilter) : s.pendingRequests).length,
+              0
+            );
+            return (
+              <details key={g.key} className="term-card">
+                <summary className="term-head">
+                  <h3>{g.title}</h3>
+                  <span style={muted}>
+                    {g.rows.length} {g.rows.length === 1 ? 'student' : 'students'}, {awaiting} {awaiting === 1 ? 'request' : 'requests'} awaiting action
+                  </span>
+                </summary>
+                <div style={{ padding: 10 }}>
+                  <GroupTable rows={g.rows} typeLabel={typeLabel} requestFilter={g.requestFilter} />
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section title="Swaps">
+        <div className="stack">
+          <details className="term-card">
+            <summary className="term-head">
+              <h3>Open swaps ({data.swaps.open.length})</h3>
+            </summary>
+            <div style={{ padding: 10 }}><SwapTable swaps={data.swaps.open} /></div>
+          </details>
+          <details className="term-card">
+            <summary className="term-head">
+              <h3>Completed swaps ({data.swaps.completed.length})</h3>
+            </summary>
+            <div style={{ padding: 10 }}><SwapTable swaps={data.swaps.completed} completed /></div>
+          </details>
+        </div>
+      </Section>
     </div>
   );
 }

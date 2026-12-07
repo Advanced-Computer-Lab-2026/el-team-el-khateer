@@ -374,7 +374,8 @@ const EVENTS = {
     channels: IN_APP,
     template: (p) => ({
       title: 'Your meeting was cancelled',
-      message: `Your meeting on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} You can book another time.`,
+      // nextStep: the code can replace the usual last sentence (e.g. after a change of advisor)
+      message: `Your meeting on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} ${p.nextStep || 'You can book another time.'}`,
     }),
   },
   MEETING_SUMMARY_SHARED: {

@@ -63,9 +63,9 @@ async function notifyCancelledByStudent(slot, student, reason) {
 }
 
 // Advisor (or the system) cancelled a booked meeting -> the student is told why.
-async function notifyCancelledForStudent(slot, reason) {
+async function notifyCancelledForStudent(slot, reason, nextStep) {
   try {
-    await notify(idOf(slot.student), 'MEETING_CANCELLED_BY_ADVISOR', { when: when(slot.startsAt), reason }, meetingLink(slot));
+    await notify(idOf(slot.student), 'MEETING_CANCELLED_BY_ADVISOR', { when: when(slot.startsAt), reason, nextStep }, meetingLink(slot));
   } catch (err) {
     console.error('[office-hours] advisor-cancel notification failed:', err.message);
   }
@@ -84,7 +84,7 @@ async function notifySummaryShared(slot, advisorName) {
 
 // Cancels the given future slots (open or booked) and tells each booked student.
 // Returns how many BOOKED meetings were cancelled.
-async function cancelFutureSlots(filter, cancelledBy, reason) {
+async function cancelFutureSlots(filter, cancelledBy, reason, nextStep) {
   const now = new Date();
   const future = { ...filter, status: { $in: ['open', 'booked'] }, startsAt: { $gt: now } };
 
@@ -93,7 +93,7 @@ async function cancelFutureSlots(filter, cancelledBy, reason) {
     $set: { status: 'cancelled', cancelledBy, cancelledAt: now, cancelReason: reason },
   });
 
-  booked.forEach((slot) => notifyCancelledForStudent(slot, reason)); // not awaited: never blocks the Coordinator
+  booked.forEach((slot) => notifyCancelledForStudent(slot, reason, nextStep)); // not awaited: never blocks the Coordinator
   return booked.length;
 }
 
@@ -103,7 +103,8 @@ async function cancelAdvisorFutureSlots(advisorId, cancelledBy) {
     return await cancelFutureSlots(
       { advisor: advisorId },
       cancelledBy,
-      'Your advisor is no longer in the advising system. You will be able to book with your new advisor once one is assigned.'
+      'Your advisor is no longer in the advising system',
+      'You can book again once a new advisor is assigned.'
     );
   } catch (err) {
     console.error('[office-hours] cancelling a removed advisor\'s slots failed:', err.message);
@@ -118,7 +119,8 @@ async function cancelStudentMeetingsWithAdvisor(studentId, oldAdvisorId, cancell
     return await cancelFutureSlots(
       { advisor: oldAdvisorId, student: studentId },
       cancelledBy,
-      'You were assigned a new advisor. Please book a meeting with your new advisor.'
+      'You were assigned a new advisor',
+      'Please book a meeting with your new advisor.'
     );
   } catch (err) {
     console.error('[office-hours] cancelling meetings after reassignment failed:', err.message);

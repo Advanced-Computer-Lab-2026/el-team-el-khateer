@@ -3,6 +3,7 @@
 const AdvisingSlot = require('../models/AdvisingSlot');
 const { MODES } = require('../models/AdvisingSlot');
 const { HttpError } = require('../middleware/errorHandler');
+const { notifyCancelledForStudent, notifySummaryShared } = require('../services/officeHours');
 
 const MINUTE = 60 * 1000;
 const MIN_SLOT_MINUTES = 10;
@@ -175,7 +176,9 @@ async function cancelSlot(req, res, next) {
       throw new HttpError(409, 'This slot changed a moment ago (maybe a student just booked it). Refresh and try again.');
     }
 
-    res.json({ message: 'Slot cancelled', slot: updated });
+    if (updated.student) notifyCancelledForStudent(updated, reason); // the booked student is told why
+
+    res.json({ message: updated.student ? 'Meeting cancelled. The student was notified.' : 'Slot cancelled', slot: updated });
   } catch (err) {
     next(err);
   }
@@ -230,6 +233,7 @@ async function recordOutcome(req, res, next) {
     if (!updated) throw new HttpError(409, 'This meeting changed a moment ago. Refresh and try again.');
 
     const isNewSummary = Boolean(studentSummary) && studentSummary !== (slot.studentSummary || '');
+    if (isNewSummary) notifySummaryShared(updated, req.user.fullName); // only when there is something new to read
 
     res.json({
       message: outcome === 'attended' ? 'Meeting marked as attended' : 'Meeting marked as no-show',

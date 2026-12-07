@@ -4,6 +4,7 @@ const AdvisingSlot = require('../models/AdvisingSlot');
 const { TOPICS } = require('../models/AdvisingSlot');
 const User = require('../models/User');
 const { HttpError } = require('../middleware/errorHandler');
+const { notifyMeetingBooked, notifyCancelledByStudent } = require('../services/officeHours');
 
 const HOUR = 60 * 60 * 1000;
 const CANCEL_NOTICE_HOURS = 12; // a student must cancel at least this long before the meeting
@@ -103,6 +104,8 @@ async function bookSlot(req, res, next) {
       throw new HttpError(409, 'Someone else just booked this slot. Please choose another time.');
     }
 
+    notifyMeetingBooked(booked, req.user); // not awaited: the student gets the answer at once
+
     res.status(201).json({ message: `Meeting booked with ${advisor.fullName}`, slot: booked });
   } catch (err) {
     next(err);
@@ -165,6 +168,8 @@ async function cancelMyBooking(req, res, next) {
       { new: true }
     );
     if (!freed) throw new HttpError(409, 'This meeting changed a moment ago. Refresh and try again.');
+
+    notifyCancelledByStudent(slot, req.user, reason); // tells the advisor the slot is free again
 
     res.json({ message: 'Your meeting was cancelled' });
   } catch (err) {

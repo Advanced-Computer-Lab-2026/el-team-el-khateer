@@ -91,6 +91,9 @@ exports.saveMyPreferences = async (req, res, next) => {
         : [],
       note: typeof body.note === 'string' ? body.note : '',
       priorityOrder: cleanPriority(body.priorityOrder),
+      // SchedulePal (M2): optional, kept as plain text.
+      originalText: typeof body.originalText === 'string' ? body.originalText.trim().slice(0, 500) : '',
+      parsedByAI: body.parsedByAI === true,
     };
 
     const preferences = await SchedulingPreference.findOneAndUpdate(

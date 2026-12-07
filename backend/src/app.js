@@ -60,6 +60,7 @@ app.use('/api/calendar', require('./routes/calendar.routes')); // M9
 app.use('/api/mandatory-courses', require('./routes/mandatoryCourses.routes')); // M10
 app.use('/api/mandatory-removals', require('./routes/mandatoryRemovals.routes')); // M10
 app.use('/api/graduation-plans', require('./routes/graduationPlans.routes')); // M10
+app.use('/api/schedulepal', require('./routes/schedulePal.routes')); // M2 (SchedulePal, extra feature on req 57)
 
 app.use(notFound);
 app.use(errorHandler);

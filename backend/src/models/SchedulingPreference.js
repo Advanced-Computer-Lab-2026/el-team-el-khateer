@@ -35,6 +35,10 @@ const schedulingPreferenceSchema = new mongoose.Schema(
     note: { type: String, trim: true, maxlength: 500, default: '' },
     // Highest priority first.
     priorityOrder: [{ type: String, enum: CATEGORIES }],
+    // SchedulePal (M2): what the student typed, shown to the advisor as "Student's own words" (req 58).
+    originalText: { type: String, trim: true, maxlength: 500, default: '' },
+    // true when the form was filled by SchedulePal (the student may still have edited it before saving).
+    parsedByAI: { type: Boolean, default: false },
   },
   { timestamps: true } // updatedAt is the "last update time" that req 58 shows
 );

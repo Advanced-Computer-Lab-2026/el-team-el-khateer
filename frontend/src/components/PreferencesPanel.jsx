@@ -81,6 +81,16 @@ export default function PreferencesPanel({ studentId }) {
 
           <h3>Note from the student</h3>
           <p>{prefs.note ? prefs.note : 'No note.'}</p>
+
+          {/* SchedulePal (M2): the sentence the student typed. Rendered as plain text, never as HTML. */}
+          {prefs.originalText && (
+            <details style={{ marginBottom: 12 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                Student's own words{prefs.parsedByAI ? ' (filled in with SchedulePal)' : ''}
+              </summary>
+              <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{prefs.originalText}</p>
+            </details>
+          )}
         </>
       )}
 

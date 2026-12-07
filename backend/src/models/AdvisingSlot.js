@@ -55,6 +55,9 @@ const advisingSlotSchema = new mongoose.Schema(
     privateNotes: { type: String, trim: true, maxlength: [2000, 'Notes are too long'] },   // advisor (and coordinator) only
     studentSummary: { type: String, trim: true, maxlength: [2000, 'Summary is too long'] }, // shown to the student
     outcomeAt: { type: Date },
+
+    // ---- Set only by the demo seed (seedOfficeHours.js), so a re-run removes just its own slots ----
+    demo: { type: Boolean, select: false },
   },
   { timestamps: true }
 );

@@ -62,6 +62,7 @@ export const navItems = [
   { label: 'Advisors', path: '/advisors', roles: ['coordinator'], page: 'Advisors', group: 'people' },
   // --- Sprint 3 (M3): Advisor office hours & meetings ---
   { label: 'Office hours', path: '/office-hours', roles: ['advisor'], page: 'AdvisorOfficeHours', group: 'people' },
+  { label: 'Advising overview', path: '/advising-overview', roles: ['coordinator'], page: 'AdvisingOverview', group: 'people' },
   { label: 'Schedule templates', path: '/templates', roles: ['coordinator'], page: 'Templates', group: 'scheduling' },
 
   { label: 'Academic terms', path: '/terms', roles: ['administrator'], page: 'Terms', group: 'catalogue' },

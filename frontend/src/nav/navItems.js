@@ -40,6 +40,7 @@ export const navItems = [
   { label: 'Open swaps', path: '/open-swaps', roles: ['student'], studentTypes: ['normal'], page: 'OpenSwaps', group: 'swaps' },
   { label: 'My swaps', path: '/my-swaps', roles: ['student'], studentTypes: ['normal'], page: 'MySwaps', group: 'swaps' },
   { label: 'My advisor', path: '/my-advisor', roles: ['student'], studentTypes: ['advising'], page: 'MyAdvisor', group: 'advising' },
+  { label: 'My meetings', path: '/my-meetings', roles: ['student'], studentTypes: ['advising'], page: 'MyMeetings', group: 'advising' }, // Sprint 3 (M3)
   { label: 'Preferences', path: '/preferences', roles: ['student'], studentTypes: ['advising'], page: 'Preferences', group: 'advising' },
   { label: 'Wallet', path: '/wallet', roles: ['student'], studentTypes: ['advising'], page: 'Wallet', group: 'money' },
   { label: 'My extra hours', path: '/my-extra-hours', roles: ['student'], studentTypes: ['advising'], page: 'MyExtraHours', group: 'money' },
@@ -59,6 +60,9 @@ export const navItems = [
   { label: 'Advising students', path: '/advising-students', roles: ['advisor'], page: 'AdvisingStudents', group: 'people' },
   { label: 'Student details', path: '/students/:id', roles: ['advisor', 'coordinator', 'administrator'], page: 'StudentDetails', hidden: true },
   { label: 'Advisors', path: '/advisors', roles: ['coordinator'], page: 'Advisors', group: 'people' },
+  // --- Sprint 3 (M3): Advisor office hours & meetings ---
+  { label: 'Office hours', path: '/office-hours', roles: ['advisor'], page: 'AdvisorOfficeHours', group: 'people' },
+  { label: 'Advising overview', path: '/advising-overview', roles: ['coordinator'], page: 'AdvisingOverview', group: 'people' },
   { label: 'Schedule templates', path: '/templates', roles: ['coordinator'], page: 'Templates', group: 'scheduling' },
 
   { label: 'Academic terms', path: '/terms', roles: ['administrator'], page: 'Terms', group: 'catalogue' },

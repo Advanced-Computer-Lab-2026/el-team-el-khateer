@@ -3,6 +3,7 @@
 //
 // Order:
 // users → courses → terms → offerings → schedules → history → wallets → notifications → graduation plans
+// → exit-exam demo (M3) → office hours demo (M3). The last two only ADD data; they never delete another seed's data.
 
 const { spawnSync } = require('child_process');
 const path = require('path');
@@ -17,6 +18,8 @@ const seeds = [
   ['wallets', 'seedWallet.js'],
   ['notifications', 'seedNotifications.js'],
   ['graduation plans', 'seedGraduationPlans.js'],
+  ['exit-exam demo (M3)', 'seedExitExamDemo.js'], // adds Rana Mahmoud (64-10011) + exit-exam requests
+  ['office hours demo (M3)', 'seedOfficeHours.js'], // adds demo office hours and meetings (needs Rana)
 ];
 
 function runSeed(name, file) {

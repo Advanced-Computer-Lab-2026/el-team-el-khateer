@@ -3,6 +3,7 @@ const User = require('../models/User');
 const AdvisorAssignment = require('../models/AdvisorAssignment');
 const { HttpError } = require('../middleware/errorHandler');
 const { notify } = require('../services/notificationService'); // Req 13 (M2): advisor email
+const { cancelAdvisorFutureSlots } = require('../services/officeHours'); // Sprint 3: office hours
 
 const STAFF_DOMAIN = '@guc.edu.eg';
 
@@ -128,19 +129,22 @@ async function removeAdvisor(req, res, next) {
     // Unassign them: every page reads student.advisor, so they now show "Not assigned" everywhere
     await User.updateMany({ role: 'student', advisor: advisor._id }, { $unset: { advisor: 1 } });
 
+    // Sprint 3: their future office hours end; students with a booked meeting are notified
+    const meetingsCancelled = await cancelAdvisorFutureSlots(advisor._id, req.user._id);
+
     // Req 13 (M2): emails the advisor "you were removed". Not awaited, same as in addAdvisor:
     // the Coordinator's button answers at once; notify() never throws and logs its own errors.
     notify(advisor._id, 'ADVISOR_REMOVED');
 
     const note =
-      students.length > 0
-        ? ` ${students.length} student(s) are now unassigned and need a new advisor.`
-        : '';
+      (students.length > 0 ? ` ${students.length} student(s) are now unassigned and need a new advisor.` : '') +
+      (meetingsCancelled > 0 ? ` ${meetingsCancelled} booked meeting(s) were cancelled and the students notified.` : '');
 
     res.json({
       message: `${advisor.fullName} was removed from the advising system.${note}`,
       advisor: advisorSummary(advisor),
       studentsUnassigned: students.length,
+      meetingsCancelled,
     });
   } catch (err) {
     next(err);

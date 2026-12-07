@@ -49,6 +49,8 @@ const who = (p) => (p.studentName ? `${p.studentName}${p.studentId ? ` (${p.stud
 const decision = (p) => (p.decision || '').toLowerCase();
 const note = (p) => (p.note ? ` Note: ${p.note}` : '');
 const egp = (n) => (n !== undefined ? `EGP ${Number(n).toLocaleString('en-US')}` : '');
+// Sprint 3 (M3): ends a reason typed by a user with a full stop if it has none
+const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 const EVENTS = {
   /* ───────────── Req 13: Advisor added / removed (email) ───────────── */
@@ -343,6 +345,46 @@ const EVENTS = {
       message: p.count !== undefined
         ? `${p.count} assigned schedule${p.count === 1 ? ' is' : 's are'} still open.`
         : `${who(p)} still has an open schedule.`,
+    }),
+  },
+
+  /* ───────────── Sprint 3 (M3): Advisor office hours & meetings ───────────── */
+  MEETING_BOOKED: {
+    req: 'S3',
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'New meeting booked',
+      message: `${who(p)} booked a meeting with you on ${p.when || '—'}${p.topicLabel ? ` about ${p.topicLabel}` : ''}.`,
+    }),
+  },
+  MEETING_CANCELLED_BY_STUDENT: {
+    req: 'S3',
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Meeting cancelled by student',
+      message: `${who(p)} cancelled the meeting on ${p.when || '—'}.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} The slot is open again.`,
+    }),
+  },
+  MEETING_CANCELLED_BY_ADVISOR: {
+    req: 'S3',
+    roles: [STUDENT],
+    studentTypes: [ADVISING],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Your meeting was cancelled',
+      message: `Your meeting on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} You can book another time.`,
+    }),
+  },
+  MEETING_SUMMARY_SHARED: {
+    req: 'S3',
+    roles: [STUDENT],
+    studentTypes: [ADVISING],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Meeting summary from your advisor',
+      message: `${p.advisorName || 'Your advisor'} shared a summary of your meeting on ${p.when || '—'}. Open My meetings to read it.`,
     }),
   },
 };

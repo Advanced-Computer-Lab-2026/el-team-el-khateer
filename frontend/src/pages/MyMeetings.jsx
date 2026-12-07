@@ -386,7 +386,7 @@ export default function MyMeetings() {
                     {m.status === 'no_show' && <small style={muted}>You were marked as not attending this meeting.</small>}
                     {m.status === 'attended' && (
                       m.studentSummary ? (
-                        <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderLeft: '4px solid var(--guc-gold)', borderRadius: 'var(--radius-sm)', padding: '8px 12px' }}>
+                        <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '8px 12px' }}>
                           <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gold-ink)' }}>
                             Summary from {m.advisor.fullName}
                           </div>

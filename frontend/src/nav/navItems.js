@@ -40,6 +40,7 @@ export const navItems = [
   { label: 'Open swaps', path: '/open-swaps', roles: ['student'], studentTypes: ['normal'], page: 'OpenSwaps', group: 'swaps' },
   { label: 'My swaps', path: '/my-swaps', roles: ['student'], studentTypes: ['normal'], page: 'MySwaps', group: 'swaps' },
   { label: 'My advisor', path: '/my-advisor', roles: ['student'], studentTypes: ['advising'], page: 'MyAdvisor', group: 'advising' },
+  { label: 'My meetings', path: '/my-meetings', roles: ['student'], studentTypes: ['advising'], page: 'MyMeetings', group: 'advising' }, // Sprint 3 (M3)
   { label: 'Preferences', path: '/preferences', roles: ['student'], studentTypes: ['advising'], page: 'Preferences', group: 'advising' },
   { label: 'Wallet', path: '/wallet', roles: ['student'], studentTypes: ['advising'], page: 'Wallet', group: 'money' },
   { label: 'My extra hours', path: '/my-extra-hours', roles: ['student'], studentTypes: ['advising'], page: 'MyExtraHours', group: 'money' },

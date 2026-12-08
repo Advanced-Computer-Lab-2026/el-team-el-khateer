@@ -388,6 +388,35 @@ const EVENTS = {
       message: `${p.advisorName || 'Your advisor'} shared a summary of your meeting on ${p.when || '—'}. Open My meetings to read it.`,
     }),
   },
+
+  /* ───────────── Sprint 3 (Reem): Quiz Calendar — every student taking the course, both types ───────────── */
+  QUIZ_SCHEDULED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `New quiz: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'A quiz'} for ${p.courseCode || 'your course'} is on ${p.when || '—'} in ${p.room || '—'}. It is on your quiz calendar.`,
+    }),
+  },
+  QUIZ_UPDATED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Quiz changed: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'A quiz'} for ${p.courseCode || 'your course'} is now on ${p.when || '—'} in ${p.room || '—'}.${p.changes ? ` Changed: ${p.changes}.` : ''}`,
+    }),
+  },
+  QUIZ_CANCELLED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Quiz cancelled: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'The quiz'} for ${p.courseCode || 'your course'} on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''}`,
+    }),
+  },
 };
 
 /* ═══════════ 2-3. SENDING, EMAIL AND READING ═══════════ */

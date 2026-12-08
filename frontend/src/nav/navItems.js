@@ -36,6 +36,7 @@ export const navItems = [
   { label: 'My schedule', path: '/schedule', roles: ['student'], page: 'MySchedule', group: 'schedule' },
   { label: 'Scheduling preferences', path: '/preferences', roles: ['student'], studentTypes: ['advising'], page: 'Preferences', group: 'schedule', wrap: 'Scheduling preferences' },
   { label: 'Swaps', path: '/swaps', roles: ['student'], studentTypes: ['normal'], page: 'Swaps', group: 'schedule' },
+  { label: 'Quiz calendar', path: '/quiz-calendar', roles: ['student'], page: 'QuizCalendar', group: 'schedule' }, // Sprint 3 (Reem)
   { label: 'Calendar sync', path: '/calendar-sync', roles: ['student'], page: 'CalendarSync', hidden: true }, // opened from a button on My schedule
   { label: 'Advising', path: '/advising', roles: ['student'], studentTypes: ['advising'], page: 'Advising' }, // meetings with the advisor; the advisor's contact card is on Profile
 
@@ -65,6 +66,7 @@ export const navItems = [
 
   // --- Scheduling (graduation plans are planning work, so they sit here and not under Requests) ---
   { label: 'Schedule templates', path: '/templates', roles: ['coordinator'], page: 'Templates', group: 'scheduling' },
+  { label: 'Quizzes', path: '/quizzes', roles: ['coordinator'], page: 'Quizzes', group: 'scheduling' }, // Sprint 3 (Reem)
   { label: 'Schedule history', path: '/schedule-history', roles: ['coordinator', 'administrator'], page: 'ScheduleHistory', group: 'scheduling' },
   { label: 'Graduation plans', path: '/graduation-plans', roles: ['advisor', 'coordinator'], page: 'GraduationPlans', group: 'scheduling', wrap: 'Graduation plans' },
   { label: 'Graduation plan details', path: '/graduation-plans/:id', roles: ['advisor', 'coordinator'], page: 'GraduationPlanDetails', hidden: true },

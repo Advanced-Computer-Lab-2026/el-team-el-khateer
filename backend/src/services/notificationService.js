@@ -94,6 +94,16 @@ const EVENTS = {
       message: `Your whole-schedule swap is complete. You are now in group ${p.newGroup || '—'}.`,
     }),
   },
+  SWAP_CHAIN_COMPLETED: {
+    req: 117,
+    roles: [STUDENT],
+    studentTypes: [NORMAL],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Chain swap completed',
+      message: `A chain swap between ${p.chainSize || 'several'} students went through and your swap request is closed. You are now in group ${p.newGroup || '—'}.`,
+    }),
+  },
 
   /* ───────────── Req 117: Advising students ───────────── */
   SCHEDULE_READY_FOR_REVIEW: {

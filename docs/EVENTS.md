@@ -9,6 +9,7 @@ Ids are Mongo `_id` strings. If you need a new event, add a row here in your PR.
 |---|---|---|---|
 | swap.opened | M9 (35) | { swapId, requesterId } | normal students who can complete it (same courses, in a desired group); never the requester |
 | swap.completed | M9 (37) | { swapId, requesterId, completerId } | both students |
+| swap.chainCompleted | M9 (chain swaps) | { chainId, swapIds, initiatorId, participants: [{ studentId, newGroup }] } | every student in the loop |
 | schedule.ready | M1 (80) | { scheduleId, studentId, staffId } | advising student |
 | schedule.processed | M1 (81) | { scheduleId, studentId, staffId } | advising student |
 | schedule.reopened | M1 (82) | { scheduleId, studentId, staffId, reason } | advising student |

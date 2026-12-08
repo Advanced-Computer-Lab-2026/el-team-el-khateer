@@ -32,7 +32,7 @@ export default function Login() {
   return (
     <AuthShell>
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h2>Welcome back</h2>
+        <h2>Log in</h2>
         <p className="lead">Log in with your GUC email and password.</p>
 
         <div className="field">
@@ -78,7 +78,6 @@ export default function Login() {
         <div className="auth-foot">
           <Link to="/forgot-password">Forgot your password?</Link>
         </div>
-        <p className="auth-legal">German University in Cairo</p>
       </form>
     </AuthShell>
   );

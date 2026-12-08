@@ -1,22 +1,26 @@
-import logo from '../assets/guc-logo.png';
+import BrandMark from './BrandMark';
 
-// Two-panel layout shared by the login and reset-password pages: brand panel on the left
-// (hidden points on small screens), the form card on the right.
+// Shared by the login and reset-password pages: just the form, centred on the page.
 export default function AuthShell({ children }) {
   return (
     <div className="auth">
-      <section className="auth-brand" aria-label="About the system">
-        <div className="flag-stripe" aria-hidden="true" />
-        <img src={logo} alt="German University in Cairo" width="340" height="151" />
-        <h1>Academic Advising System</h1>
-        <p>Schedules, swaps, requests and graduation plans for every student, advisor and coordinator at the GUC.</p>
-        <ul className="auth-points">
-          <li>View and download your weekly schedule</li>
-          <li>Request slot changes and extra hours</li>
-          <li>Follow every request from submission to decision</li>
-        </ul>
-      </section>
-      <section className="auth-panel">{children}</section>
+      <div className="auth-bg" aria-hidden="true">
+        <i className="lime" style={{ top: 72, left: 96 }} />
+        <i className="dark tall" style={{ top: 216, left: 288 }} />
+        <i className="ivory wide" style={{ bottom: 72, left: 48 }} />
+        <i className="lime tall" style={{ bottom: 144, left: 384 }} />
+        <i className="dark" style={{ top: 72, right: 192 }} />
+        <i className="ivory tall" style={{ top: 288, right: 96 }} />
+        <i className="lime wide" style={{ bottom: 72, right: 240 }} />
+        <i className="dark" style={{ bottom: 216, right: 48 }} />
+      </div>
+      <div className="auth-center">
+        <div className="auth-logo">
+          <BrandMark size={44} />
+          <span>Academic Advising</span>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }

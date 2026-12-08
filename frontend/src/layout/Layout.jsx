@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { navGroups, navItems, groupKeyFor } from '../nav/navItems';
-import logo from '../assets/guc-logo.png';
+import BrandMark from '../components/BrandMark';
 
 // 24x24 stroke icons (Lucide style), keyed by a short name.
 const ICONS = {
@@ -139,9 +139,8 @@ export default function Layout() {
   return (
     <div className={`app-shell${navOpen ? ' nav-open' : ''}`}>
       <aside className="sidebar" id="main-nav" aria-label="Main navigation">
-        <div className="flag-stripe" aria-hidden="true" />
-        <Link to="/profile" state={NAV} className="brand" aria-label="GUC Academic Advising, home">
-          <img src={logo} alt="German University in Cairo" width="62" height="28" />
+        <Link to="/profile" state={NAV} className="brand" aria-label="Academic Advising, home">
+          <BrandMark />
           <span className="brand-sub">Academic<br />Advising</span>
         </Link>
         <nav className="nav-list" aria-label="Pages">

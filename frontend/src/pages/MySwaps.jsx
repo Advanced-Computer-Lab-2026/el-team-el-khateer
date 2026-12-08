@@ -87,7 +87,10 @@ export default function MySwaps() {
                   <td style={cell}>{r.term}</td>
                   <td style={cell}>Group {r.currentGroup ?? '-'}</td>
                   <td style={cell}>{r.desiredGroups.map((g) => `Group ${g}`).join(', ')}</td>
-                  <td style={cell}><strong>{r.status}</strong></td>
+                  <td style={cell}>
+                    <strong>{r.status}</strong>
+                    {r.chainSize && <span style={{ color: MUTED }}> · chain of {r.chainSize}</span>}
+                  </td>
                   <td style={{ ...cell, color: MUTED }}>{formatDate(r.createdAt)}</td>
                   <td style={{ ...cell, textAlign: 'right' }}>
                     {r.status === 'Open' && <button onClick={() => setConfirming(r)}>Withdraw</button>}

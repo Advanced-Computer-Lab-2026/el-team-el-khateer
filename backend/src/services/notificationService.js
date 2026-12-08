@@ -427,6 +427,29 @@ const EVENTS = {
       message: `${p.title || 'The quiz'} for ${p.courseCode || 'your course'} on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''}`,
     }),
   },
+
+  /* ───────────── Sprint 3 (Reem): Quiz Clash Response ───────────── */
+  QUIZ_CLASH_REPORTED: {
+    req: 'S3',
+    roles: [COORDINATOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Quiz clash reported',
+      message: `${who(p)} reported that ${p.quizA || 'two quizzes'} and ${p.quizB || ''} overlap on ${p.when || '—'}. Open Quiz clashes to answer it once for everyone affected.`,
+    }),
+  },
+  QUIZ_CLASH_DECISION: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: p.decision === 'makeup' ? 'Quiz clash: makeup scheduled' : 'Quiz clash: answer from the coordinator',
+      message:
+        p.decision === 'makeup'
+          ? `${p.quizA} and ${p.quizB} overlap on ${p.when || '—'}. Take ${p.makeupQuiz} as a makeup on ${p.makeupWhen} in ${p.makeupRoom}.${p.note ? ` ${sentence(p.note)}` : ''}`
+          : `${p.quizA} and ${p.quizB} on ${p.when || '—'}: no change.${p.note ? ` ${sentence(p.note)}` : ''}`,
+    }),
+  },
 };
 
 /* ═══════════ 2-3. SENDING, EMAIL AND READING ═══════════ */

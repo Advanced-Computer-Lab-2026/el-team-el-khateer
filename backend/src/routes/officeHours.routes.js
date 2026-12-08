@@ -9,7 +9,7 @@ const {
   listMyMeetings,
   cancelMyBooking,
 } = require('../controllers/officeHoursStudent.controller');
-const { getAdvisingOverview } = require('../controllers/officeHoursOverview.controller');
+const { getAdvisingOverview, getAdvisorMeetings } = require('../controllers/officeHoursOverview.controller');
 
 // Owner: M3 | Sprint 3 extra feature: Advisor Office Hours & Meetings
 // Mounted inside advisors.routes.js at /office-hours, so every path below starts with /api/advisors/office-hours
@@ -32,5 +32,6 @@ router.patch('/slots/:id/cancel-booking', advisingStudentOnly, cancelMyBooking);
 
 // ---- Coordinator: advising overview for the current term ----
 router.get('/overview', coordinatorOnly, getAdvisingOverview);                    // GET   /api/advisors/office-hours/overview
+router.get('/overview/meetings', coordinatorOnly, getAdvisorMeetings);            // GET   /api/advisors/office-hours/overview/meetings?advisor=<email>
 
 module.exports = router;

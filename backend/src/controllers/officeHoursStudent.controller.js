@@ -158,6 +158,9 @@ async function cancelMyBooking(req, res, next) {
 
     const cancellation = { student: req.user._id, cancelledAt: new Date() };
     if (reason) cancellation.reason = reason;
+    // Keep what the meeting was about, so the coordinator still sees it after the slot is reopened
+    if (slot.topic) cancellation.topic = slot.topic;
+    if (slot.studentNote) cancellation.studentNote = slot.studentNote;
 
     // Atomic: only if it is still my booking (the advisor may have cancelled it a moment ago).
     const freed = await AdvisingSlot.findOneAndUpdate(

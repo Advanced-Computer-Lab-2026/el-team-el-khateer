@@ -5,6 +5,7 @@
 const AdvisingSlot = require('../models/AdvisingSlot');
 const User = require('../models/User');
 const { getCurrentTerm } = require('../services/termService');
+const { HttpError } = require('../middleware/errorHandler');
 
 const DAY = 24 * 60 * 60 * 1000;
 const FALLBACK_DAYS = 120; // used only if no academic term exists yet
@@ -130,4 +131,68 @@ async function getAdvisingOverview(req, res, next) {
   }
 }
 
-module.exports = { getAdvisingOverview };
+// GET /api/advisors/office-hours/overview/meetings?advisor=<email>   (Coordinator)
+// Every meeting a student booked with this advisor in the current term, newest first, with the outcome,
+// including bookings a student later cancelled (those slots went back to open, so we read them from
+// slot.cancellations; this keeps the list in line with the "Cancelled" column of the overview),
+// the advisor's private notes and the summary sent to the student. (The advisor's "Record outcome" form
+// says the Coordinator can read the private notes; this is where the Coordinator reads them.)
+async function getAdvisorMeetings(req, res, next) {
+  try {
+    const email = typeof req.query.advisor === 'string' ? req.query.advisor.trim().toLowerCase() : '';
+    if (!email) throw new HttpError(400, 'Choose an advisor (advisor email is required)');
+
+    const advisor = await User.findOne({ email, role: 'advisor' }).select('fullName email');
+    if (!advisor) throw new HttpError(404, 'Advisor not found');
+
+    const now = new Date();
+    const period = await getPeriod(now);
+
+    const slots = await AdvisingSlot.find({
+      advisor: advisor._id,
+      // slots a student holds now, or that a student booked and then cancelled (open slots are not meetings)
+      $or: [{ student: { $ne: null } }, { 'cancellations.0': { $exists: true } }],
+      startsAt: { $gte: period.from, $lte: period.to },
+    })
+      .select('startsAt endsAt mode location status topic studentNote privateNotes studentSummary cancelReason student cancellations')
+      .populate('student', 'fullName studentId')
+      .populate('cancellations.student', 'fullName studentId')
+      .lean();
+
+    const meetings = [];
+    for (const slot of slots) {
+      const { cancellations = [], ...rest } = slot;
+      const base = { _id: rest._id, startsAt: rest.startsAt, endsAt: rest.endsAt, mode: rest.mode };
+
+      // One row per student who booked this time and then cancelled it themselves
+      cancellations.forEach((c, i) => {
+        meetings.push({
+          ...base,
+          _id: `${rest._id}-c${i}`,
+          student: c.student,
+          state: 'cancelled_by_student',
+          cancelledAt: c.cancelledAt,
+          cancelReason: c.reason || '',
+          topic: c.topic, // only saved for cancellations made after this was added; older ones show "—"
+          studentNote: c.studentNote,
+        });
+      });
+
+      // The student holding the slot now (or the one whose meeting the advisor cancelled)
+      if (rest.student) {
+        meetings.push({
+          ...rest,
+          // A booked meeting is either still to come, or it already started and nobody recorded what happened
+          state: rest.status === 'booked' ? (rest.startsAt <= now ? 'needs_outcome' : 'upcoming') : rest.status,
+        });
+      }
+    }
+    meetings.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt)); // newest first
+
+    res.json({ advisor: { fullName: advisor.fullName, email: advisor.email }, period, meetings });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getAdvisingOverview, getAdvisorMeetings };

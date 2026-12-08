@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import Modal from '../components/schedule/Modal';
@@ -13,6 +13,7 @@ import {
   groupByDay,
   Place,
   Message,
+  RANGE_DASH,
   Segmented,
   muted,
   srOnly,
@@ -52,7 +53,7 @@ function previewSlots(form) {
     const day = new Date(`${form.date}T12:00`);
     day.setDate(day.getDate() + 7 * w);
     const times = [];
-    for (let m = toMinutes(from); m + length <= toMinutes(to); m += length) times.push(toHhmm(m));
+    for (let m = toMinutes(from); m + length <= toMinutes(to); m += length) times.push(`${toHhmm(m)}${RANGE_DASH}${toHhmm(m + length)}`);
     if (times.length > 0) weeks.push({ day: day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), times });
   }
   return weeks;
@@ -71,6 +72,32 @@ const timesBetween = (from, to) => {
   for (let m = from; m <= to; m += STEP) list.push(toHhmm(m));
   return list;
 };
+
+// Same limits as the server (officeHours.controller.js)
+const MAX_BLOCK = 8 * 60; // one sitting is at most 8 hours
+const MAX_SLOTS = 60; // slots created by one Publish
+
+const meetingsText = (n) => `${n} meeting${n === 1 ? '' : 's'}`;
+const durationText = (minutes) =>
+  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+
+// THE RULE OF THE FORM: "To" is always the end of the last meeting, so the range is always whole meetings.
+// fitRange(start, wanted, length) -> the closest valid range that starts at `start` and holds `wanted`
+// meetings, shortened only when the day (20:00) or the 8-hour limit does not allow that many.
+function fitRange(start, wanted, length) {
+  const from = Math.min(start, DAY_END - length); // the first meeting must end by 20:00
+  const most = Math.floor((Math.min(DAY_END, from + MAX_BLOCK) - from) / length);
+  const meetings = Math.max(1, Math.min(wanted, most));
+  return { from, to: from + meetings * length, meetings };
+}
+
+// How many whole meetings the form holds now (at least 1, so a too-short range becomes one meeting)
+function meetingsNow(form) {
+  const from = parseTime(form.from);
+  const to = parseTime(form.to);
+  if (!from || !to) return 1;
+  return Math.max(1, Math.floor((toMinutes(to) - toMinutes(from)) / Number(form.slotMinutes)));
+}
 
 // The first start time that is still in the future when the chosen date is today
 function earliestStart(date) {
@@ -113,6 +140,11 @@ export default function AdvisorOfficeHours() {
   const [busy, setBusy] = useState(''); // '' = idle, otherwise what is being saved ('publish', 'cancel', 'outcome')
   const [form, setForm] = useState(EMPTY_FORM);
   const [toCancel, setToCancel] = useState(null); // booked slot waiting for a cancel reason
+  const [toCancelOpen, setToCancelOpen] = useState(null); // open slot waiting for "Are you sure?"
+  const [note, setNote] = useState('');
+  // The last From that was confirmed (picked / Enter / left the box). Typing changes form.from letter by letter,
+  // so the size of the range is measured from here, not from the half-typed text.
+  const confirmedFrom = useRef(EMPTY_FORM.from); // explains a time the form changed by itself (e.g. To moved to 14:30)
   const [cancelReason, setCancelReason] = useState('');
   const [outcomeFor, setOutcomeFor] = useState(null); // meeting whose outcome is being recorded
   const [outcome, setOutcome] = useState({ outcome: 'attended', privateNotes: '', studentSummary: '' });
@@ -153,6 +185,7 @@ export default function AdvisorOfficeHours() {
   // Editing the form again hides the result of the previous action, so old messages never confuse
   const edit = (change) => {
     if (message.text) setMessage({ type: '', text: '' });
+    setNote('');
     setForm(change);
   };
   const setField = (field) => (e) => {
@@ -160,37 +193,92 @@ export default function AdvisorOfficeHours() {
     edit((f) => ({ ...f, [field]: value }));
   };
 
-  const fromOptions = timesBetween(earliestStart(form.date), DAY_END - STEP);
-  const toOptions = timesBetween((parseTime(form.from) ? toMinutes(parseTime(form.from)) : DAY_START) + STEP, DAY_END);
-
-  // Changing the date or the start keeps the range valid: From moves to the first free time today,
-  // and To moves to one hour after From when it no longer fits.
-  function fixRange(next, moveToFirstFreeTime = false) {
-    const parsedFrom = parseTime(next.from);
-    const parsedTo = parseTime(next.to);
-    if (!parsedFrom) return next; // leave unreadable text alone; the message under the box explains it
-    let from = toMinutes(parsedFrom);
-    if (moveToFirstFreeTime && from < earliestStart(next.date)) from = earliestStart(next.date);
-    if (from > DAY_END - STEP) from = DAY_END - STEP;
-    let to = parsedTo ? toMinutes(parsedTo) : from + 60;
-    if (to <= from) to = Math.min(from + 60, DAY_END);
-    return { ...next, from: toHhmm(from), to: toHhmm(to) };
+  const length = Number(form.slotMinutes);
+  const fromParsed = parseTime(form.from);
+  // From: every 15 minutes, as long as one meeting still ends by 20:00
+  const fromOptions = timesBetween(earliestStart(form.date), DAY_END - length);
+  // To: ONLY times where whole meetings end (From + 1, 2, 3... meetings), each with how many meetings it gives
+  const toOptions = [];
+  if (fromParsed) {
+    const start = toMinutes(fromParsed);
+    for (let end = start + length; end <= Math.min(DAY_END, start + MAX_BLOCK); end += length) toOptions.push(toHhmm(end));
   }
-  // A new date moves From to the first time still free today (e.g. it is 17:05 -> 17:15)
-  const setDate = (e) => {
-    const value = e.target.value;
-    edit((f) => fixRange({ ...f, date: value }, true));
+  const describeTo = (option) => {
+    const minutes = toMinutes(option) - toMinutes(fromParsed);
+    return `${meetingsText(minutes / length)} · ${durationText(minutes)}`;
   };
-  // Typing keeps exactly what was typed; picking a time from the list (or leaving the box) tidies it up
-  const typeTime = (field) => (text) => edit((f) => ({ ...f, [field]: text }));
-  const pickTime = (field) => (time) => edit((f) => (field === 'from' ? fixRange({ ...f, from: time }) : { ...f, to: time }));
-  const tidyTime = (field) => () =>
-    setForm((f) => {
-      const parsed = parseTime(f[field]);
-      if (!parsed) return f;
-      const next = { ...f, [field]: parsed };
-      return field === 'from' ? fixRange(next) : next;
+
+  // Puts a fitted range into the form and explains any change the advisor did not ask for
+  function applyRange(base, start, wanted, explain) {
+    const r = fitRange(start, wanted, Number(base.slotMinutes));
+    confirmedFrom.current = toHhmm(r.from);
+    edit({ ...base, from: toHhmm(r.from), to: toHhmm(r.to) });
+    setNote(explain ? explain(r) : '');
+  }
+  const limitNote = (r, wanted) =>
+    r.meetings < wanted
+      ? `Shortened to ${meetingsText(r.meetings)} (until ${toHhmm(r.to)}): ${r.to === DAY_END ? 'office hours end by 20:00' : 'one sitting is at most 8 hours'}.`
+      : '';
+
+  // Meeting length changed: keep From, keep as many whole meetings as fit in the old range (at least one).
+  // e.g. 14:00 - 14:20 then "30 minutes" -> 14:00 - 14:30 (1 meeting), 10:00 - 11:00 then "45" -> 10:00 - 10:45
+  function changeLength(e) {
+    const newLength = Number(e.target.value);
+    const next = { ...form, slotMinutes: newLength };
+    if (!fromParsed) return edit(next);
+    const wanted = meetingsNow(next);
+    applyRange(next, toMinutes(fromParsed), wanted, (r) =>
+      r.from !== toMinutes(fromParsed)
+        ? `From moved to ${toHhmm(r.from)} so a ${newLength}-minute meeting still ends by 20:00.`
+        : r.to !== toMinutes(parseTime(form.to) || '00:00')
+        ? `To moved to ${toHhmm(r.to)} so the time holds ${r.meetings === 1 ? 'one' : r.meetings} whole ${newLength}-minute meeting${r.meetings === 1 ? '' : 's'}.`
+        : ''
+    );
+  }
+
+  // New start: the whole range moves with it and keeps its meetings, like moving an event in a calendar
+  function chooseFrom(text) {
+    const t = parseTime(text);
+    if (!t) return; // unreadable text stays; the message under the box explains it
+    const wanted = meetingsNow({ ...form, from: confirmedFrom.current });
+    if (t === confirmedFrom.current && form.from === t) return; // nothing changed
+    applyRange(form, toMinutes(t), wanted, (r) =>
+      r.from !== toMinutes(t) ? `From moved to ${toHhmm(r.from)} so a ${length}-minute meeting still ends by 20:00.` : limitNote(r, wanted)
+    );
+  }
+
+  // New end: snapped DOWN to the end of the last whole meeting (the advisor is free until then, not after)
+  function chooseTo(text) {
+    const t = parseTime(text);
+    if (!t || !fromParsed) return;
+    const start = toMinutes(fromParsed);
+    const asked = toMinutes(t);
+    const whole = Math.floor((asked - start) / length);
+    if (whole >= 1 && (asked - start) % length === 0 && asked <= Math.min(DAY_END, start + MAX_BLOCK)) {
+      if (t !== form.to) edit({ ...form, to: t });
+      setNote('');
+      return;
+    }
+    applyRange(form, start, Math.max(1, whole), (r) => {
+      if (whole < 1) return `To moved to ${toHhmm(r.to)}: one ${length}-minute meeting needs until then.`;
+      if (r.meetings < whole) return limitNote(r, whole);
+      return `To moved to ${toHhmm(r.to)}: ${t} would leave ${asked - r.to} minutes, not enough for another ${length}-minute meeting.`;
     });
+  }
+
+  // New date: if it is today, From moves to the first time still free (e.g. it is 17:05 -> 17:15)
+  function setDate(e) {
+    const next = { ...form, date: e.target.value };
+    if (!fromParsed) return edit(next);
+    const start = Math.max(toMinutes(fromParsed), earliestStart(next.date));
+    const wanted = meetingsNow(form);
+    applyRange(next, start, wanted, (r) =>
+      r.from !== toMinutes(fromParsed) ? `From moved to ${toHhmm(r.from)}, the first time still free today.` : limitNote(r, wanted)
+    );
+  }
+
+  // Typing keeps exactly what was typed; picking from the list, Enter, or leaving the box applies the rules
+  const typeTime = (field) => (text) => edit({ ...form, [field]: text });
   const errors = timeErrors(form);
   const timesOk = !errors.from && !errors.to;
   const willCreate = countSlots(form);
@@ -203,6 +291,8 @@ export default function AdvisorOfficeHours() {
       ? 'Fix the time above to continue.'
       : willCreate === 0
         ? `The time range is shorter than one ${form.slotMinutes}-minute meeting.`
+        : willCreate > MAX_SLOTS
+          ? `That is ${willCreate} slots. You can publish up to ${MAX_SLOTS} at once: repeat for fewer weeks or choose a shorter time.`
         : !hasPlace
           ? `Add ${form.mode === 'online' ? 'a meeting link' : 'a room'} to publish.`
           : `Students will be able to book ${willCreate} slot${willCreate === 1 ? '' : 's'} of ${form.slotMinutes} minutes:`;
@@ -234,7 +324,12 @@ export default function AdvisorOfficeHours() {
       setToCancel(slot); // a booked meeting needs a reason, the student will read it
       return;
     }
-    run(() => api.patch(`/advisors/office-hours/slots/${slot._id}/cancel`, {}), 'cancel');
+    setToCancelOpen(slot); // nobody booked it, but cancelling cannot be undone, so ask first
+  }
+
+  async function confirmCancelOpen() {
+    const ok = await run(() => api.patch(`/advisors/office-hours/slots/${toCancelOpen._id}/cancel`, {}), 'cancel');
+    if (ok) setToCancelOpen(null);
   }
 
   async function confirmCancelBooked(e) {
@@ -291,6 +386,15 @@ export default function AdvisorOfficeHours() {
               <small id="oh-day" style={{ ...muted, minHeight: 16 }}>{longDay(form.date)}</small>
             </div>
             <div className="field">
+              <label htmlFor="oh-length">Each meeting</label>
+              <select id="oh-length" value={form.slotMinutes} onChange={changeLength}>
+                {SLOT_LENGTHS.map((m) => (
+                  <option key={m} value={m}>{m} minutes</option>
+                ))}
+              </select>
+              <small style={{ ...muted, minHeight: 16 }}>Choose this first</small>
+            </div>
+            <div className="field">
               <label htmlFor="oh-from">From</label>
               <TimeCombo
                 id="oh-from"
@@ -298,8 +402,8 @@ export default function AdvisorOfficeHours() {
                 options={fromOptions}
                 placeholder="09:00"
                 onType={typeTime('from')}
-                onPick={pickTime('from')}
-                onCommit={tidyTime('from')}
+                onPick={chooseFrom}
+                onCommit={() => chooseFrom(form.from)}
                 invalid={Boolean(errors.from)}
                 describedBy="oh-from-hint"
               />
@@ -315,22 +419,15 @@ export default function AdvisorOfficeHours() {
                 options={toOptions}
                 placeholder="10:00"
                 onType={typeTime('to')}
-                onPick={pickTime('to')}
-                onCommit={tidyTime('to')}
+                onPick={chooseTo}
+                onCommit={() => chooseTo(form.to)}
+                describe={fromParsed ? describeTo : undefined}
                 invalid={Boolean(errors.to)}
                 describedBy="oh-to-hint"
               />
               <small id="oh-to-hint" style={{ minHeight: 16, color: errors.to ? 'var(--red-dark)' : 'var(--muted)' }}>
-                {errors.to || 'Type or pick'}
+                {errors.to || 'End of the last meeting'}
               </small>
-            </div>
-            <div className="field">
-              <label htmlFor="oh-length">Each meeting</label>
-              <select id="oh-length" value={form.slotMinutes} onChange={setField('slotMinutes')}>
-                {SLOT_LENGTHS.map((m) => (
-                  <option key={m} value={m}>{m} minutes</option>
-                ))}
-              </select>
             </div>
             <div className="field">
               <label htmlFor="oh-repeat">Repeat</label>
@@ -360,11 +457,20 @@ export default function AdvisorOfficeHours() {
                 required
               />
             </div>
-            <button type="submit" disabled={Boolean(busy) || !timesOk || willCreate === 0 || !hasPlace}>
+            <button type="submit" disabled={Boolean(busy) || !timesOk || willCreate === 0 || willCreate > MAX_SLOTS || !hasPlace}>
               {busy === 'publish' ? 'Publishing…' : `Publish ${willCreate > 0 ? `${willCreate} slot${willCreate === 1 ? '' : 's'}` : ''}`}
             </button>
           </div>
           <div aria-live="polite" style={{ display: 'grid', gap: 6 }}>
+            {note && (
+              <small role="status" style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--ink)' }}>
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style={{ flexShrink: 0 }}>
+                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M8 7.2v3.6M8 5.2v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+                {note}
+              </small>
+            )}
             <small style={muted}>{nextStep}</small>
             {hasPlace && preview.length > 0 && (
               <div style={{ display: 'grid', gap: 4 }}>
@@ -491,6 +597,25 @@ export default function AdvisorOfficeHours() {
           </div>
         )}
       </section>
+
+      {/* ---- Cancel an open slot: nobody booked it, but it cannot be undone ---- */}
+      {toCancelOpen && (
+        <Modal title="Cancel this slot?" onClose={() => setToCancelOpen(null)} width={440}>
+          <div style={{ display: 'grid', gap: 12 }}>
+            <p style={{ margin: 0 }}>
+              <strong>{formatRange(toCancelOpen)}</strong>
+              <br />
+              Nobody has booked it yet. Students will no longer be able to book this time, and this cannot be undone.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setToCancelOpen(null)} autoFocus>Keep slot</button>
+              <button type="button" className="btn-danger" onClick={confirmCancelOpen} disabled={Boolean(busy)}>
+                {busy === 'cancel' ? 'Cancelling…' : 'Cancel slot'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {/* ---- Cancel a booked meeting: the student reads the reason ---- */}
       {toCancel && (

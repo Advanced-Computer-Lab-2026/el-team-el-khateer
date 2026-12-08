@@ -103,6 +103,16 @@ async function onSwapCompleted({ swapId, requesterId, completerId, requesterNewG
   await notify(sid(completerId), 'SWAP_COMPLETED', { newGroup: completerGroup }, opts);
 }
 
+// Chain swap (3-4 students): everyone in the loop is told their new group. No one is told who the others are.
+async function onSwapChainCompleted({ chainId, participants }) {
+  const list = participants || [];
+  const opts = { related: { kind: 'swap', id: sid(chainId) }, dedupeKey: `swap-chain:${sid(chainId)}` };
+  for (const { studentId, newGroup } of list) {
+    const group = newGroup ?? ((await User.findById(sid(studentId)).select('studyGroup').lean()) || {}).studyGroup;
+    await notify(sid(studentId), 'SWAP_CHAIN_COMPLETED', { newGroup: group, chainSize: list.length }, opts);
+  }
+}
+
 /* ─────────────── Req 117: advising schedule ─────────────── */
 
 const scheduleHandler = (type) => async ({ scheduleId, studentId, reason }) => {
@@ -312,6 +322,7 @@ async function onGraduationPlanDecided({ planId, studentId, advisorId, decision,
 const HANDLERS = {
   'swap.opened': onSwapOpened,
   'swap.completed': onSwapCompleted,
+  'swap.chainCompleted': onSwapChainCompleted,
   'schedule.ready': scheduleHandler('SCHEDULE_READY_FOR_REVIEW'),
   'schedule.processed': scheduleHandler('SCHEDULE_PROCESSED'),
   'schedule.reopened': scheduleHandler('SCHEDULE_REOPENED'),

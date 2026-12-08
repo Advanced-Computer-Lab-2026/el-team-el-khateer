@@ -57,6 +57,7 @@ export const navItems = [
   { label: 'Extra-hours requests', path: '/extra-hours-requests', roles: ['advisor', 'coordinator'], page: 'ExtraHoursRequests', group: 'requests' },
   { label: 'Mandatory removals', path: '/mandatory-removals', roles: ['coordinator'], page: 'MandatoryRemovals', group: 'requests' },
   { label: 'Slot-change requests', path: '/slot-change-requests', roles: ['advisor', 'coordinator'], page: 'SlotChangeRequests', group: 'requests' },
+  { label: 'Quiz clashes', path: '/quiz-clashes', roles: ['coordinator'], page: 'QuizClashes', group: 'requests' }, // Sprint 3 (Reem)
   { label: 'Exit-exam requests', path: '/exit-exam-requests', roles: ['coordinator'], page: 'ExitExamRequests', group: 'requests', wrap: 'Exit-exam requests' },
   { label: 'Extra-hours details', path: '/extra-hours-requests/:id', roles: ['advisor', 'coordinator'], page: 'ExtraHoursRequestDetails', hidden: true },
   { label: 'Request extra hours', path: '/extra-hours/new/:studentId', roles: ['advisor'], page: 'ExtraHoursRequest', hidden: true },

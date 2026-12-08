@@ -120,6 +120,7 @@ export default function MonthCalendar({ quizzes, today, onSelect, showCourseName
               )}
               {items.map((q) => {
                 const cancelled = q.status === 'cancelled';
+                const muted = cancelled || q.takenAsMakeup; // Quiz Clash Response: replaced by a makeup for this student
                 return (
                   <button
                     key={q._id}
@@ -135,9 +136,9 @@ export default function MonthCalendar({ quizzes, today, onSelect, showCourseName
                       fontSize: 11.5,
                       lineHeight: 1.3,
                       borderRadius: 6,
-                      border: `1px solid ${cancelled ? 'var(--border)' : '#7fa322'}`,
-                      background: cancelled ? 'var(--chip)' : 'var(--sun-soft)',
-                      color: cancelled ? 'var(--muted)' : 'var(--ink)',
+                      border: `1px solid ${muted ? 'var(--border)' : '#7fa322'}`,
+                      background: muted ? 'var(--chip)' : 'var(--sun-soft)',
+                      color: muted ? 'var(--muted)' : 'var(--ink)',
                       textDecoration: cancelled ? 'line-through' : 'none',
                       overflow: 'hidden',
                       whiteSpace: 'nowrap',

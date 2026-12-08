@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import Modal from '../components/schedule/Modal';
 import MonthCalendar, { QuizStatus, formatQuizDay, RANGE_DASH } from '../components/quizzes/MonthCalendar';
+import ClashPanel from '../components/quizzes/ClashPanel';
 
 // Owner: Reem | Sprint 3 feature: Quiz Calendar (student side, both student types)
 // Every quiz the coordinator entered for a course in my processed schedule, in one official place.
@@ -20,7 +21,10 @@ function QuizDetails({ quiz, today, onClose }) {
         <dt>Room</dt>
         <dd style={{ margin: 0 }}>{quiz.room}</dd>
         <dt>Status</dt>
-        <dd style={{ margin: 0 }}><QuizStatus quiz={quiz} today={today} /></dd>
+        <dd style={{ margin: 0 }}>
+          {quiz.takenAsMakeup ? <span className="pill pill-muted">You take the makeup instead</span> : <QuizStatus quiz={quiz} today={today} />}
+          {quiz.makeup && <span className="pill pill-ok" style={{ marginLeft: 6 }}>Makeup for a quiz clash</span>}
+        </dd>
         {quiz.notes && (
           <>
             <dt>Notes</dt>
@@ -42,12 +46,21 @@ export default function QuizCalendar() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [clashData, setClashData] = useState({ clashes: [], makeups: [] });
+
+  // Quiz clashes (Sprint 3, Quiz Clash Response) load next to the quizzes; a failure there never hides the calendar.
+  const loadClashes = () =>
+    api
+      .get('/quiz-clashes/me')
+      .then(setClashData)
+      .catch(() => setClashData({ clashes: [], makeups: [] }));
 
   useEffect(() => {
     api
       .get('/quizzes/me')
       .then(setData)
       .catch((err) => setError(err.message));
+    loadClashes();
   }, []);
 
   if (error) return <p role="alert" className="alert alert-error">{error}</p>;
@@ -65,9 +78,16 @@ export default function QuizCalendar() {
   }
 
   const today = data.today;
-  const upcoming = data.quizzes.filter((q) => q.date >= today);
-  const nextQuiz = upcoming.find((q) => q.status !== 'cancelled');
-  const past = data.quizzes.filter((q) => q.date < today && q.status !== 'cancelled').reverse();
+  // A quiz moved to a makeup for me stays visible (marked), and the makeup is added as its own entry.
+  const replaced = new Set(clashData.makeups.map((m) => m.replaces));
+  const items = [
+    ...data.quizzes.map((q) => (replaced.has(String(q._id)) ? { ...q, takenAsMakeup: true } : q)),
+    ...clashData.makeups,
+  ].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+  const counts = (q) => q.status !== 'cancelled' && !q.takenAsMakeup;
+  const upcoming = items.filter((q) => q.date >= today);
+  const nextQuiz = upcoming.find(counts);
+  const past = items.filter((q) => q.date < today && counts(q)).reverse();
 
   return (
     <div>
@@ -88,14 +108,16 @@ export default function QuizCalendar() {
           </div>
           <div className="stat">
             <span className="stat-label">Upcoming</span>
-            <span className="stat-value">{upcoming.filter((q) => q.status !== 'cancelled').length}</span>
+            <span className="stat-value">{upcoming.filter(counts).length}</span>
           </div>
         </div>
       )}
 
+      <ClashPanel clashes={clashData.clashes} onReported={loadClashes} />
+
       <section className="panel" style={{ marginBottom: 14 }}>
         <h3>Calendar</h3>
-        <MonthCalendar quizzes={data.quizzes} today={today} onSelect={setSelected} />
+        <MonthCalendar quizzes={items} today={today} onSelect={setSelected} />
       </section>
 
       <section className="panel">
@@ -119,13 +141,16 @@ export default function QuizCalendar() {
             </thead>
             <tbody>
               {upcoming.map((q) => (
-                <tr key={q._id} onClick={() => setSelected(q)} style={{ cursor: 'pointer', opacity: q.status === 'cancelled' ? 0.65 : 1 }}>
+                <tr key={q._id} onClick={() => setSelected(q)} style={{ cursor: 'pointer', opacity: counts(q) ? 1 : 0.65 }}>
                   <td>{formatQuizDay(q.date)}</td>
                   <td style={{ fontVariantNumeric: 'tabular-nums' }}>{q.startTime}{RANGE_DASH}{q.endTime}</td>
                   <td>{q.course.code}</td>
                   <td>{q.title}</td>
                   <td>{q.room}</td>
-                  <td><QuizStatus quiz={q} today={today} /></td>
+                  <td>
+                    {q.takenAsMakeup ? <span className="pill pill-muted">Makeup instead</span> : <QuizStatus quiz={q} today={today} />}
+                    {q.makeup && <span className="pill pill-ok" style={{ marginLeft: 6 }}>Makeup</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>

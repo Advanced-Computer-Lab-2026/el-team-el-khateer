@@ -63,6 +63,7 @@ app.use('/api/graduation-plans', require('./routes/graduationPlans.routes')); //
 app.use('/api/schedulepal', require('./routes/schedulePal.routes')); // M2 (SchedulePal, extra feature on req 57)
 // --- Sprint 3 mounts ---
 app.use('/api/quizzes', require('./routes/quizzes.routes')); // Reem (Quiz Calendar)
+app.use('/api/quiz-clashes', require('./routes/quizClashes.routes')); // Reem (Quiz Clash Response)
 
 app.use(notFound);
 app.use(errorHandler);

@@ -59,7 +59,8 @@ export function typedTime(text) {
   return m === null ? null : hhmmOf(m);
 }
 
-export default function TimeCombo({ id, value, options, onType, onPick, onCommit, invalid, describedBy, placeholder }) {
+// describe (optional): a short muted detail shown next to each time in the list, e.g. "2 meetings · 1 h"
+export default function TimeCombo({ id, value, options, onType, onPick, onCommit, invalid, describedBy, placeholder, describe }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1); // highlighted option
   const [navigated, setNavigated] = useState(false); // true = ↑/↓ used since the last key typed
@@ -82,7 +83,7 @@ export default function TimeCombo({ id, value, options, onType, onPick, onCommit
       maxHeight: Math.max(Math.min(LIST_HEIGHT, up ? above : below), 80),
       ...(up ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }),
     });
-  }, []);
+  }, [describe]);
 
   // While open, follow the box when the page (or any scroll area) scrolls or the window resizes
   useLayoutEffect(() => {
@@ -157,7 +158,9 @@ export default function TimeCombo({ id, value, options, onType, onPick, onCommit
             role="listbox"
             onMouseDown={(e) => e.preventDefault()} // keep the focus in the box while using the list
             style={{
-              position: 'fixed', zIndex: 1100, left: place.left, width: place.width, top: place.top, bottom: place.bottom,
+              position: 'fixed', zIndex: 1100, left: place.left, top: place.top, bottom: place.bottom,
+              // With details ("3 meetings · 1 h 30 min") the list grows to its longest line, so nothing wraps
+              ...(describe ? { width: 'max-content', minWidth: place.width } : { width: place.width }),
               maxHeight: place.maxHeight, margin: 0, padding: 4, overflowY: 'auto', overscrollBehavior: 'contain', listStyle: 'none',
               background: 'var(--card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)', boxShadow: 'var(--shadow-md)',
             }}
@@ -174,9 +177,11 @@ export default function TimeCombo({ id, value, options, onType, onPick, onCommit
                   padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontVariantNumeric: 'tabular-nums',
                   background: i === active ? 'var(--gold-soft)' : 'transparent',
                   fontWeight: option === value ? 700 : 400,
+                  display: 'flex', justifyContent: 'space-between', gap: 16, whiteSpace: 'nowrap',
                 }}
               >
-                {option}
+                <span>{option}</span>
+                {describe && <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: 13 }}>{describe(option)}</span>}
               </li>
             ))}
           </ul>,

@@ -173,6 +173,8 @@ async function getAdvisorMeetings(req, res, next) {
           state: 'cancelled_by_student',
           cancelledAt: c.cancelledAt,
           cancelReason: c.reason || '',
+          topic: c.topic, // only saved for cancellations made after this was added; older ones show "—"
+          studentNote: c.studentNote,
         });
       });
 

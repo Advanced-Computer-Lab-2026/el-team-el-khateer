@@ -18,6 +18,9 @@ const cancellationSchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     cancelledAt: { type: Date, default: Date.now },
     reason: { type: String, trim: true, maxlength: 300 },
+    // What the cancelled meeting was about (the slot itself forgets it when it goes back to open)
+    topic: { type: String, enum: TOPICS },
+    studentNote: { type: String, trim: true, maxlength: 500 },
   },
   { _id: false }
 );

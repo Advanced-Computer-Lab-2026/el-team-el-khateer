@@ -26,6 +26,11 @@ const swapRequestSchema = new mongoose.Schema(
     completedAt: Date,
     withdrawnAt: Date,
     expiredAt: Date,
+
+    // Chain swaps: every request completed together in one loop of 3-4 students shares a chainId,
+    // and completedBy is the student who confirmed the chain. Both stay null for a direct swap.
+    chainId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    chainSize: { type: Number, default: null },
   },
   { timestamps: true }
 );

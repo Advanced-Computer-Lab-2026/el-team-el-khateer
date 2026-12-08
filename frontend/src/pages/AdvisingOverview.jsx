@@ -135,7 +135,7 @@ function MeetingDetails({ advisorName, state, filter, onFilter, onRetry }) {
                   {TOPIC_LABELS[m.topic] || '—'}
                   {m.studentNote && <div><small style={muted}>“{m.studentNote}”</small></div>}
                 </td>
-                <td style={cell}>
+                <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                   <StatusPill status={pillFor(m.state)} />
                   {m.state === 'cancelled' && <div><small style={muted}>by the advisor</small></div>}
                   {m.state === 'cancelled_by_student' && <div><small style={muted}>by the student</small></div>}

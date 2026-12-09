@@ -1,6 +1,6 @@
 # University Schedule Management System — El Team El Khateer
 
-A web system for university scheduling and academic advising, built with the MERN stack by Team El Khateer for CSEN 703 — Advanced Computer Lab. It manages students, advisors, academic terms, the course catalogue, course offerings, standard schedule templates, student schedules, scheduling preferences, wallets, notifications, academic history and transcripts (Sprint 1), and, since Sprint 2, the full advising workflow: advisor-built schedules, slot changes, whole-schedule swaps, extra credit hours with payment, mandatory-course removals, graduation plans and exit exams, calendar sync, reminders, a pending-work dashboard and a schedule history.
+A web system for university scheduling and academic advising, built with the MERN stack by Team El Khateer for CSEN 703 — Advanced Computer Lab. It manages students, advisors, academic terms, the course catalogue, course offerings, standard schedule templates, student schedules, scheduling preferences, wallets, notifications, academic history and transcripts (Sprint 1), and, since Sprint 2, the full advising workflow: advisor-built schedules, slot changes, whole-schedule swaps, extra credit hours with payment, mandatory-course removals, graduation plans and exit exams, calendar sync, reminders, a pending-work dashboard and a schedule history. Five newer features sit on top of that: **SchedulePal** (scheduling preferences typed in plain words), **advisor office hours**, **chain swaps**, a **quiz calendar** and **quiz clash response**.
 
 **Repository:** https://github.com/Advanced-Computer-Lab-2026/el-team-el-khateer
 
@@ -9,18 +9,19 @@ A web system for university scheduling and academic advising, built with the MER
 1. [Motivation](#motivation)
 2. [Build Status](#build-status)
 3. [What's New in Sprint 2](#whats-new-in-sprint-2)
-4. [Code Style](#code-style)
-5. [Screenshots](#screenshots)
-6. [Tech and Frameworks Used](#tech-and-frameworks-used)
-7. [Features](#features)
-8. [Code Examples](#code-examples)
-9. [Installation](#installation)
-10. [API Reference](#api-reference)
-11. [Tests](#tests)
-12. [How to Use](#how-to-use)
-13. [Contribute](#contribute)
-14. [Credits](#credits)
-15. [License](#license)
+4. [What's New: Five Extra Features](#whats-new-five-extra-features)
+5. [Code Style](#code-style)
+6. [Screenshots](#screenshots)
+7. [Tech and Frameworks Used](#tech-and-frameworks-used)
+8. [Features](#features)
+9. [Code Examples](#code-examples)
+10. [Installation](#installation)
+11. [API Reference](#api-reference)
+12. [Tests](#tests)
+13. [How to Use](#how-to-use)
+14. [Contribute](#contribute)
+15. [Credits](#credits)
+16. [License](#license)
 
 ---
 
@@ -34,10 +35,13 @@ This project was built as a team coursework project for CSEN 703 — Advanced Co
 
 ## Build Status
 
-The Sprint 1 and Sprint 2 requirements (Reqs 1 to 128) are implemented and merged into the `main` branch, which always holds the final version of the latest finished sprint. Sprint 3 requirements are not part of this build.
+The Sprint 1 and Sprint 2 requirements (Reqs 1 to 128) are implemented and merged into the `main` branch, which always holds the final version of the latest finished sprint. The five extra features described in [What's New: Five Extra Features](#whats-new-five-extra-features) are merged too. The rest of the Sprint 3 requirements are not part of this build.
 
 The issues below are known. If you run into one of them, it is not a mistake in your setup.
 
+- **SchedulePal:** it needs `GROQ_API_KEY` in `backend/.env`. Without it SchedulePal answers 503 and the Preferences page keeps working with manual editing. The model only proposes preferences; nothing is saved until the student saves.
+- **Quiz calendar and clashes:** a quiz reaches only the students whose **processed** schedule in that term contains the course, the same rule as calendar sync. Students with a draft or reviewed schedule do not see it yet.
+- **Chain swaps:** the Chain swaps section on the Swaps page does not refresh after you post a request or complete a chain until you reload the page.
 - **Email:** OTP codes, advisor emails and notification emails are sent through real SMTP (`nodemailer`). They need the `SMTP_*` settings in `backend/.env`; without them the backend only prints each email as an `[EMAIL STUB]` line in the server terminal. While `MAIL_REDIRECT_STUDENT_TO` or `MAIL_REDIRECT_STAFF_TO` is set, every student or staff email goes to that test address instead of the real recipient, so remove them before sending to real users.
 - **Calendar sync (Req 116):** it needs Google OAuth credentials in `backend/.env` and a student whose schedule is processed. The Google Cloud client must list `http://localhost:5000/api/calendar/google/callback` as a redirect URI, and while the Google app is in "Testing" mode your Google account must be added as a test user.
 - **Payments (Reqs 90 to 94):** the third-party gateway is a sandbox. No card numbers, CVVs or gateway passwords are stored.
@@ -86,10 +90,70 @@ Sprint 2 turns the Sprint 1 foundation into the complete advising workflow. It c
 - A **schedule history** of every processing and reopening, with filters, search and CSV export.
 
 **Interface**
-- A light theme built on the GUC logo colours (black, gold and red), the GUC logo and favicon, a grouped sidebar per role (for example Schedule, Extra hours and wallet, Academic record) and every page inside a centred, bordered card with tighter spacing.
+- A charcoal and lime theme, a grouped sidebar per role (for example Schedule, Extra hours and wallet, Academic record) with an icon on every item, and every page inside a centred, bordered card with tighter spacing.
 - Redesigned Login, Profile, My advisor and Academic history pages.
 
 Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md), the notification events in [`docs/EVENTS.md`](docs/EVENTS.md) and the extra-hours rules in [`docs/EXTRA_HOURS_NOTES.md`](docs/EXTRA_HOURS_NOTES.md).
+
+---
+
+## What's New: Five Extra Features
+
+Five features were added on top of Sprint 2. Each one has its own routes and pages, and none of them changes how the Sprint 2 workflows behave.
+
+### SchedulePal (advising students, advisors)
+
+*Owner: M2. Extends Req 57 and Req 58.*
+
+An advising student opens **Scheduling preferences** and types their timetable wishes in their own words, for example "I hate 8am classes, Saturdays and Thursdays off, group 4 please". An LLM (Groq) turns the sentence into the normal Req 57 preferences, shown as ranked cards: avoided and preferred times, days off, preferred days and groups, and a note. The student removes or reorders items, edits them manually, and saves.
+
+- The model only **proposes**. Nothing is saved until the student clicks **Save preferences**, and the normal save endpoint checks everything again.
+- Wishes the rules do not allow (for example skipping a mandatory course) are shown in a **Not applied** box instead of being saved.
+- English and Arabic both work. Requests are rate limited and blocked after the advising deadline.
+- The advisor sees the saved preferences on the student's details page together with the student's own words (Req 58).
+- Setup, sentences to try and expected results: [`docs/SchedulePal_Testing.md`](docs/SchedulePal_Testing.md).
+
+### Advisor office hours (advisors, advising students, coordinators)
+
+*Owner: M3.*
+
+Advisors publish meeting slots and advising students book them, so meetings no longer need an email thread.
+
+- **Advisor** (**Office hours**): publish in-person or online slots with a time picker and preview, see upcoming and past slots, cancel a slot with a reason, and record each meeting's outcome (attended or no-show) with private notes and a summary for the student.
+- **Advising student** (**My meetings**): see the open slots of their own advisor as a calendar-style list with time ranges and places, book one with a topic (schedule review, extra hours, graduation plan, probation or other) and a note, cancel a booking with a reason, and read the advisor's summary afterwards. A student holds one upcoming booking at a time. Online meeting links are shared only after booking.
+- **Coordinator** (**Advising overview**): see every advisor's meetings, cancellations and notes, and who attended, missed or cancelled.
+- When an advisor is removed or a student is reassigned, the future meetings are cancelled and both sides are told what to do next.
+- Demo data is created by `npm run seed:all`.
+
+### Chain swaps (normal students)
+
+*Owner: M9. Extends the whole-schedule swaps of Reqs 35 to 39.*
+
+A swap needs another student who wants exactly your group and offers theirs. When there is no direct match, the **Swaps** page looks for a **loop of three or four students** where each one gets a group they asked for.
+
+- A student sees the chains that include their own open request and the group each person would get.
+- Confirming a chain moves everyone in the loop in one **all-or-nothing** step: if any request changed in the meantime, nobody is moved.
+- Every student in the loop is notified (`swap.chainCompleted` in [`docs/EVENTS.md`](docs/EVENTS.md)).
+
+### Quiz calendar (coordinators, students)
+
+*Owner: Reem.*
+
+The coordinator enters a quiz **once** and every student taking the course sees it on their own calendar.
+
+- **Coordinator** (**Quizzes**): pick a course, enter the date, time and room. The page shows how many students the course has. A quiz can be changed or cancelled with a reason.
+- **Student** (**Quiz calendar**, both student types): all quizzes of the courses in their processed schedule.
+- Every affected student is notified when a quiz is added, changed or cancelled.
+
+### Quiz clash response (coordinators, students)
+
+*Owner: Reem. Builds on the quiz calendar.*
+
+When two quizzes overlap, the student reports it once and the coordinator answers once for everyone.
+
+- **Student**: the calendar marks overlapping quizzes and offers **Report clash**. Several reports of the same quiz pair are grouped on one clash, so only the first report is needed.
+- **Coordinator** (**Quiz clashes**, tabs *Waiting for an answer* and *Answered*): choose a **makeup** for one of the two quizzes (date, time, room and an optional note), or answer **no change** with a required reason.
+- The answer is sent to **every student taking both courses**, whether or not they reported, and the calendar shows "Makeup instead" for the moved quiz.
 
 ---
 
@@ -114,7 +178,7 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 ## Screenshots
 
-**Login** — the two-panel sign-in page with the GUC logo.
+**Login** — the centred sign-in page.
 
 ![Login](screenshots/login.png)
 
@@ -179,10 +243,10 @@ No linter configuration is enforced, so follow the style of the surrounding file
 
 | Role | Description |
 |---|---|
-| Normal student | Follows a standard schedule that is assigned to them. Can view it, download or print it, sync it to a calendar, and swap the whole schedule with another group. |
-| Advising student | Gets a schedule built by an advisor. Has a wallet, scheduling preferences, an assigned advisor, academic history and transcript, slot-change requests, extra hours and payments, a graduation plan and an exit exam. |
-| Advisor | Advises students: builds their schedules, requests extra hours, mandatory removals, graduation plans and exit exams, and handles slot changes. |
-| Coordinator | Manages advisors and assignments, decides on requests (extra hours, removals, graduation plans, exit exams, slot changes), processes schedules, and monitors the pending-work dashboard and schedule history. |
+| Normal student | Follows a standard schedule that is assigned to them. Can view it, download or print it, sync it to a calendar, swap the whole schedule with another group (also in a chain of three or four students), and see quizzes on a quiz calendar. |
+| Advising student | Gets a schedule built by an advisor. Has a wallet, scheduling preferences, an assigned advisor, academic history and transcript, slot-change requests, extra hours and payments, a graduation plan and an exit exam. Types preferences with SchedulePal, books advisor office hours and sees quizzes on a quiz calendar. |
+| Advisor | Advises students: builds their schedules, requests extra hours, mandatory removals, graduation plans and exit exams, and handles slot changes. Publishes office hours and records meeting outcomes. |
+| Coordinator | Manages advisors and assignments, decides on requests (extra hours, removals, graduation plans, exit exams, slot changes), processes schedules, and monitors the pending-work dashboard and schedule history. Reviews advisors' office-hour meetings, enters quizzes and answers quiz clashes. |
 | Administrator | Manages academic terms, the course catalogue and offerings, user accounts, financial records and the schedule history. Has read-only access to schedules. |
 
 ### Feature overview
@@ -216,6 +280,11 @@ No linter configuration is enforced, so follow the style of the surrounding file
 | Calendar sync | Req 116 | Google Calendar sync of a processed schedule |
 | Pending-work dashboard | Req 122 | Workflow status and requests awaiting action |
 | Offerings duplication | Req 24 | Copy offerings from a previous term |
+| SchedulePal | Extra feature (Req 57) | Type timetable wishes in plain words, review the proposed preferences, save |
+| Office hours | Extra feature | Advisors publish slots, students book, outcomes and summaries, coordinator overview |
+| Chain swaps | Extra feature (Reqs 35 to 39) | Loops of three or four students swap groups in one all-or-nothing step |
+| Quiz calendar | Extra feature | Coordinator enters a quiz once, every student in the course sees it |
+| Quiz clash response | Extra feature | Report overlapping quizzes, one coordinator answer reaches everyone affected |
 
 ### Sprint 2 ownership
 
@@ -582,6 +651,7 @@ Create a `.env` file directly inside `backend/` (copy `.env.example`). Without t
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Sends real emails (OTP codes, advisor emails, notification emails). `SMTP_PORT` 465 uses SSL and 587 uses STARTTLS (override with `SMTP_SECURE`). If `SMTP_HOST`, `SMTP_USER` or `SMTP_PASS` is missing, emails are only printed in the server terminal as `[EMAIL STUB]` lines. |
 | `MAIL_REDIRECT_STUDENT_TO`, `MAIL_REDIRECT_STAFF_TO` | Optional, for development: send every email meant for a `@student.guc.edu.eg` address, or for any other address, to one test inbox. `MAIL_REDIRECT_TO` is an optional catch-all. Remove them to email the real recipients. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google Calendar sync (Req 116). The redirect URI is `http://localhost:5000/api/calendar/google/callback` |
+| `GROQ_API_KEY`, `GROQ_MODEL` | SchedulePal. Without a key SchedulePal answers 503 and the rest of the app keeps working. `GROQ_MODEL` is optional (default `openai/gpt-oss-120b`). Optional `SCHEDULEPAL_LIMIT_PER_HOUR` (default 10) caps requests per student. |
 | `UNIVERSITY_TIMEZONE` | Timezone for deadlines and reminders (`Africa/Cairo`) |
 
 `.env` is ignored by git. Never put real secrets in `.env.example`.
@@ -724,6 +794,20 @@ Every route needs a token, and each route file applies its own role guard, so a 
 | `/api/dashboard` | `GET /pending-work` | Coordinator | 122 |
 | `/api/schedule-history` | `GET /`, `GET /export`, `GET /student/:studentId` (`?search`, `action`, `dateFrom`, `dateTo`) | Coordinator, administrator | 123 to 126 |
 
+### Routes of the five extra features
+
+| Prefix | Main routes | Used by | Feature |
+|---|---|---|---|
+| `/api/schedulepal` | `POST /parse` (body `{ text }`, returns the proposed preferences and what was not applied, saves nothing) | Advising student, before the advising deadline | SchedulePal |
+| `/api/advisors/office-hours` | `POST /slots`, `GET /slots/mine`, `PATCH /slots/:id/cancel` (body `{ reason }`), `PATCH /slots/:id/outcome` (body `{ outcome, privateNotes, studentSummary }`) | Advisor | Office hours |
+| `/api/advisors/office-hours` | `GET /available`, `POST /slots/:id/book` (body `{ topic, note }`), `GET /my-meetings`, `PATCH /slots/:id/cancel-booking` | Advising student | Office hours |
+| `/api/advisors/office-hours` | `GET /overview`, `GET /overview/meetings?advisor=<email>` | Coordinator | Office hours |
+| `/api/swaps` | `GET /chains` (loops of 3 to 4 that include my request), `POST /chains` (confirm one, all or nothing) | Normal student | Chain swaps |
+| `/api/quizzes` | `GET /me` | Student | Quiz calendar |
+| `/api/quizzes` | `GET /courses`, `GET /` (`?term`, `course`), `POST /`, `PUT /:id`, `PATCH /:id/cancel` (body `{ reason }`) | Coordinator | Quiz calendar |
+| `/api/quiz-clashes` | `GET /me`, `POST /` (body `{ quizIds: [a, b], message }`) | Student | Quiz clash response |
+| `/api/quiz-clashes` | `GET /` (`?status=open` or `resolved`), `PATCH /:id/decision` (makeup, or no change with a reason) | Coordinator | Quiz clash response |
+
 ---
 
 ## Tests
@@ -739,6 +823,10 @@ Seed the data first (`npm run seed:all`) and log in with the [test accounts](#se
 - **Probation (Req 83):** as an advisor request extra hours for Omar Hassan, Youssef Adel or Hana Ibrahim. It must be refused.
 - **Mandatory courses (Req 63):** the checkboxes are disabled when the schedule is not a draft, when the course is not offered this season, or when no hours are left. The Note column names the reason.
 - **Calendar sync (Req 116):** needs the Google settings, and a student whose schedule is processed.
+- **SchedulePal:** follow [`docs/SchedulePal_Testing.md`](docs/SchedulePal_Testing.md). As `ahmed.tarek@student.guc.edu.eg` send `no 8am classes, Saturdays and Thursdays off, group 4`; the card must show avoided time 08:15 to 09:45, days off Saturday and Thursday, and group 4. As `dina.ashraf@student.guc.edu.eg` (normal student) the route must be refused.
+- **Office hours:** as `meriam.khalifa@guc.edu.eg` publish a slot, as Ahmed Tarek book it from **My meetings**, then as Meriam record the outcome and check the summary appears for Ahmed. The coordinator sees the meeting under **Advising overview**.
+- **Chain swaps:** as normal students whose requests form a loop of three or four, confirm the chain and check that every student's schedule changed and each got a notification.
+- **Quiz calendar and clash:** as `coordinator@guc.edu.eg` add two quizzes for courses one student shares, at overlapping times; as that student report the clash; as the coordinator answer it under **Quiz clashes**, then check that every student taking both courses has a notification and the calendar shows the makeup.
 
 Tests are run against a local MongoDB database, through the browser and through API requests.
 
@@ -832,6 +920,14 @@ Upload the sample from [Importing courses from CSV](#importing-courses-from-csv)
 - **Graduation plan and exit exam (advisor, coordinator, student):** the advisor builds and submits a plan from a student's details, the coordinator accepts or rejects it, and the student sees it under **Graduation**.
 - **Monitor (coordinator):** **Pending work** shows every student's workflow status and open requests, and **Scheduling → Schedule history** shows every processing and reopening.
 - **Calendar sync (student):** under **Schedule → Calendar sync**, connect your Google account once your schedule is processed.
+
+**Workflows of the five extra features**
+
+- **SchedulePal (advising student):** open **Scheduling preferences**, type your wishes (for example `no 8am classes, Saturdays off`), press Enter, adjust the ranked cards and click **Save preferences**. The advisor sees them, with your own words, on your student details.
+- **Office hours (advisor, advising student, coordinator):** the advisor opens **Office hours** and publishes slots; the student opens **My meetings**, books a slot and later reads the summary; the coordinator checks every advisor's meetings under **Advising overview**.
+- **Chain swaps (normal student):** post a swap request on **Swaps**. When a loop of three or four students fits, it appears under **Chain swaps**; confirm it and everyone in the loop moves together.
+- **Quiz calendar (coordinator, student):** the coordinator adds a quiz under **Quizzes**; students see it under **Schedule → Quiz calendar**.
+- **Quiz clash response (student, coordinator):** a student reports two overlapping quizzes from the quiz calendar; the coordinator answers once under **Requests → Quiz clashes**, with a makeup or a "no change" reason, and every affected student is notified.
 
 **Forgot your password?** Use the forgot-password page. The 6-digit code is emailed to your GUC address (or to the test inbox while a `MAIL_REDIRECT_*` setting is on) and is valid for 10 minutes. Without SMTP settings it appears in the server terminal as an `[EMAIL STUB]` line.
 

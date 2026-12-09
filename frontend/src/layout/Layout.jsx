@@ -44,6 +44,7 @@ const ICON_BY_PATH = [
   ['/slot-change-requests', 'repeat'], ['/slot-changes', 'repeat'], ['/financial-records', 'money'],
   ['/graduation-plans', 'flag'], ['/my-graduation-plan', 'flag'], ['/exit-exam-requests', 'userMinus'], ['/my-exit-exam', 'userMinus'],
   ['/preferences', 'sliders'], ['/transcript', 'file'], ['/swap-groups', 'swap'], ['/open-swaps', 'repeat'], ['/my-swaps', 'swap'],
+  ['/quiz-calendar', 'calendar'], ['/quizzes', 'clipboard'],
   ['/my-extra-hours', 'clock'], ['/pending-work', 'tasks'], ['/calendar-sync', 'sync'],
 ];
 

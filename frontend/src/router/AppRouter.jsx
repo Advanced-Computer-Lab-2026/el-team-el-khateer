@@ -4,8 +4,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 import Layout from '../layout/Layout';
-import { navItems } from '../nav/navItems';
+import { navItems, legacyRedirects } from '../nav/navItems';
 import { useAuth } from '../context/AuthContext';
+import Section from '../components/Section';
 import SlotChangeRequests from '../pages/SlotChangeRequests';
 
 import Login from '../pages/Login';
@@ -62,10 +63,6 @@ for (const [file, mod] of Object.entries(pageModules)) {
 export default function AppRouter() {
   const { user } = useAuth();
 
-  const home = navItems.find(
-    (i) => !i.hidden && user && i.roles.includes(user.role)
-  );
-
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -81,12 +78,13 @@ export default function AppRouter() {
         <Route
           index
           element={
-            <Navigate
-              to={home ? home.path : '/login'}
-              replace
-            />
+            <Navigate to="/profile" replace state={{ nav: true }} />
           }
         />
+
+        {legacyRedirects.map(([from, to]) => (
+          <Route key={from} path={from} element={<Navigate to={to} replace />} />
+        ))}
 
         {navItems.map((i) => {
           const Page = pages[i.page];
@@ -97,7 +95,13 @@ export default function AppRouter() {
               path={i.path}
               element={
                 <ProtectedRoute roles={i.roles}>
-                  <Page />
+                  {i.wrap ? (
+                    <div className="sections">
+                      <Section title={i.wrap}><Page /></Section>
+                    </div>
+                  ) : (
+                    <Page />
+                  )}
                 </ProtectedRoute>
               }
             />

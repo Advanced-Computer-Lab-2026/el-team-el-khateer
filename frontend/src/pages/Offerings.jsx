@@ -14,7 +14,7 @@ const EMPTY_SLOT = { type: "lecture", groupNumber: 1, day: "Saturday", startTime
 
 const fieldStyle = { display: "flex", flexDirection: "column", gap: 4, fontSize: 14 };
 const cell = { textAlign: "left", padding: "8px 12px", borderBottom: "1px solid var(--chip)" };
-const box = { background: "#fff", padding: 12, borderRadius: 6 };
+const box = { background: 'var(--card)', padding: 12, borderRadius: 6 };
 
 const termName = (t) => `${t.season} ${t.academicYear}`;
 const groupsText = (groups) => groups.map((g) => `${g.major} sem ${g.semester}`).join(", ");
@@ -67,7 +67,7 @@ function SlotForm({ initial, title, submitLabel, onSubmit, onCancel }) {
   return (
     <div>
       <h1>{title}</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
+      <form onSubmit={submit} style={{ ...box }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
           <Field label="Type">
             <select value={s.type} onChange={(e) => set("type", e.target.value)}>
@@ -140,7 +140,7 @@ function OfferingEditForm({ offering, onSubmit, onCancel }) {
   return (
     <div>
       <h1>Edit {offering.course ? offering.course.code : "offering"}</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 700 }}>
+      <form onSubmit={submit} style={{ ...box }}>
         <Field label="Instructor(s)">
           <input value={instructors} onChange={(e) => setInstructors(e.target.value)}
             placeholder="Separate several names with commas" />
@@ -288,7 +288,7 @@ function OfferingDetail({ offering, onBack, onChange, onDeleted }) {
         <button onClick={() => { setEditingSlot(null); setNotice(""); setMode("slot"); }} disabled={busy}>Add slot</button>
       </div>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", background: "#fff" }}>
+        <table style={{ borderCollapse: "collapse", width: "100%", background: 'var(--card)' }}>
           <thead>
             <tr>
               {["Type", "Group", "Day", "Time", "Room", "Max capacity", "Assigned", "Remaining", ""].map((h) => (
@@ -372,7 +372,7 @@ function OfferingForm({ terms, defaultTermId, onCancel, onCreated }) {
   return (
     <div>
       <h1>Create course offering</h1>
-      <form onSubmit={submit} style={{ ...box, maxWidth: 1240 }}>
+      <form onSubmit={submit} style={{ ...box }}>
         {loadError && <p role="alert" style={{ color: "#b42318" }}>{loadError}</p>}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -551,8 +551,7 @@ export default function Offerings() {
   // Req 27: publish every draft offering of the term, or unpublish every published one.
   async function changeTermStatus(status) {
     const term = terms.find((t) => t._id === termId);
-    const verb = status === "published" ? "Publish all draft" : "Unpublish all published";
-    if (!(await confirmDialog(`${verb} offerings for ${term ? termName(term) : "this term"}?`, { title: status === "published" ? "Publish offerings" : "Unpublish offerings", confirmLabel: status === "published" ? "Publish" : "Unpublish" }))) return;
+    if (status === "published" && !(await confirmDialog(`Publish all draft offerings for ${term ? termName(term) : "this term"}? Students will be able to see them.`, { title: "Publish offerings", confirmLabel: "Publish" }))) return;
     setActionError("");
     setNotice("");
     try {
@@ -617,7 +616,7 @@ export default function Offerings() {
 
       {!loading && offerings.length > 0 && (
         <div style={{ overflowX: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%", background: "#fff" }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", background: 'var(--card)' }}>
             <thead>
               <tr>
                 {["Course", "Status", "Instructors", "Eligible groups", "Slots", ""].map((h) => (

@@ -66,15 +66,7 @@ export default function ExitExamRequest() {
     }
   }
 
-  const back = (
-    <button
-      type="button"
-      onClick={() => navigate(`/students/${encodeURIComponent(studentId)}`)}
-      style={{ marginBottom: '0.5rem' }}
-    >
-      ← Back to student details
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (loading && !data) return <p>Loading...</p>;
   if (loadError) {

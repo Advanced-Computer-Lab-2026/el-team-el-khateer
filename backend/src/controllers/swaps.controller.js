@@ -307,6 +307,7 @@ async function viewMySwaps(req, res, next) {
         createdAt: s.createdAt,
         completedAt: s.completedAt || null,
         withdrawnAt: s.withdrawnAt || null,
+        chainSize: s.chainSize || null,
       })),
     });
   } catch (err) {
@@ -343,4 +344,5 @@ module.exports = {
   withdrawSwap,
   completeSwap,
   expireStale,
+  findTermByName,
 };

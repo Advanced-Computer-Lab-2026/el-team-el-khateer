@@ -28,7 +28,7 @@ export default function RegisteredCourses() {
           {data.courses.length === 0 ? (
             <p>You have no registered courses.</p>
           ) : (
-            <div style={{ overflowX: 'auto', maxWidth: 760 }}>
+            <div style={{ overflowX: 'auto' }}>
               <table style={table}>
                 <thead>
                   <tr>

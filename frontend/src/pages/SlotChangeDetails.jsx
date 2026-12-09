@@ -94,7 +94,6 @@ export default function SlotChangeDetails() {
 
   return (
     <div style={{ maxWidth: 1240 }}>
-      <p><Link to="/slot-change-requests">← Back to slot-change requests</Link></p>
       <h1>Slot-change request</h1>
 
       {loading && !request && <p>Loading request...</p>}

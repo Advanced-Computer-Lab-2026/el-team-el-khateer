@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 
 // Same table look as SlotList / Courses, same badge look as ScheduleStatus / Offerings.
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
 const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };

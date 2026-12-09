@@ -50,7 +50,7 @@ function DecisionForm({ request, onDecided }) {
   }
 
   return (
-    <div style={{ marginTop: 6, padding: 8, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
+    <div style={{ marginTop: 6, padding: 8, background: 'var(--card)', border: '1px solid var(--border-strong)', borderRadius: 6 }}>
       <label>
         Response note
         <br />
@@ -99,7 +99,7 @@ export default function MandatoryRemovalDetails() {
     };
   }, [id]);
 
-  const back = <p><Link to="/mandatory-removals">← Back to removal requests</Link></p>;
+  const back = null;
 
   if (error && !request) return <div>{back}<p role="alert" style={{ color: 'crimson' }}>{error}</p></div>;
   if (!request) return <div>{back}<p>Loading request...</p></div>;

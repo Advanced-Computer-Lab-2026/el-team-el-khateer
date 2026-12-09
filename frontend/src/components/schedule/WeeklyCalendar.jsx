@@ -24,7 +24,7 @@ function SessionCell({ session }) {
 export default function WeeklyCalendar({ timeSlots = [], days = [] }) {
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 720, tableLayout: 'fixed', background: '#fff' }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 720, tableLayout: 'fixed', background: 'var(--card)' }}>
         <thead>
           <tr>
             <th style={{ ...th, width: 110, textAlign: 'left' }}>Day</th>

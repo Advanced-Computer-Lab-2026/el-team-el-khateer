@@ -139,7 +139,7 @@ export default function Terms() {
     return (
       <div>
         <h1>{isNew ? 'Create academic term' : `Update ${editing.season} ${editing.academicYear}`}</h1>
-        <form onSubmit={submit} style={{ maxWidth: 640, background: '#fff', padding: 12, borderRadius: 6 }}>
+        <form onSubmit={submit} style={{ background: 'var(--card)', padding: 12, borderRadius: 6 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <Field label="Academic year" name="academicYear" value={form.academicYear} onChange={handle}
               placeholder="2026-2027" pattern="\d{4}-\d{4}" title="Use the form 2026-2027" />
@@ -192,7 +192,7 @@ export default function Terms() {
 
       {!loading && !error && terms.length > 0 && (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', background: 'var(--card)' }}>
             <thead>
               <tr>
                 {['Term', 'Term dates', 'Teaching dates', 'Advising deadline', 'Swap deadline', ''].map((h) => (

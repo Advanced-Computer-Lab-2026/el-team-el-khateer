@@ -49,6 +49,8 @@ const who = (p) => (p.studentName ? `${p.studentName}${p.studentId ? ` (${p.stud
 const decision = (p) => (p.decision || '').toLowerCase();
 const note = (p) => (p.note ? ` Note: ${p.note}` : '');
 const egp = (n) => (n !== undefined ? `EGP ${Number(n).toLocaleString('en-US')}` : '');
+// Sprint 3 (M3): ends a reason typed by a user with a full stop if it has none
+const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 const EVENTS = {
   /* ───────────── Req 13: Advisor added / removed (email) ───────────── */
@@ -90,6 +92,16 @@ const EVENTS = {
     template: (p) => ({
       title: 'Group swap completed',
       message: `Your whole-schedule swap is complete. You are now in group ${p.newGroup || '—'}.`,
+    }),
+  },
+  SWAP_CHAIN_COMPLETED: {
+    req: 117,
+    roles: [STUDENT],
+    studentTypes: [NORMAL],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Chain swap completed',
+      message: `A chain swap between ${p.chainSize || 'several'} students went through and your swap request is closed. You are now in group ${p.newGroup || '—'}.`,
     }),
   },
 
@@ -343,6 +355,99 @@ const EVENTS = {
       message: p.count !== undefined
         ? `${p.count} assigned schedule${p.count === 1 ? ' is' : 's are'} still open.`
         : `${who(p)} still has an open schedule.`,
+    }),
+  },
+
+  /* ───────────── Sprint 3 (M3): Advisor office hours & meetings ───────────── */
+  MEETING_BOOKED: {
+    req: 'S3',
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'New meeting booked',
+      message: `${who(p)} booked a meeting with you on ${p.when || '—'}${p.topicLabel ? ` about ${p.topicLabel}` : ''}.`,
+    }),
+  },
+  MEETING_CANCELLED_BY_STUDENT: {
+    req: 'S3',
+    roles: [ADVISOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Meeting cancelled by student',
+      message: `${who(p)} cancelled the meeting on ${p.when || '—'}.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} The slot is open again.`,
+    }),
+  },
+  MEETING_CANCELLED_BY_ADVISOR: {
+    req: 'S3',
+    roles: [STUDENT],
+    studentTypes: [ADVISING],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Your meeting was cancelled',
+      // nextStep: the code can replace the usual last sentence (e.g. after a change of advisor)
+      message: `Your meeting on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''} ${p.nextStep || 'You can book another time.'}`,
+    }),
+  },
+  MEETING_SUMMARY_SHARED: {
+    req: 'S3',
+    roles: [STUDENT],
+    studentTypes: [ADVISING],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Meeting summary from your advisor',
+      message: `${p.advisorName || 'Your advisor'} shared a summary of your meeting on ${p.when || '—'}. Open My meetings to read it.`,
+    }),
+  },
+
+  /* ───────────── Sprint 3 (Reem): Quiz Calendar — every student taking the course, both types ───────────── */
+  QUIZ_SCHEDULED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `New quiz: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'A quiz'} for ${p.courseCode || 'your course'} is on ${p.when || '—'} in ${p.room || '—'}. It is on your quiz calendar.`,
+    }),
+  },
+  QUIZ_UPDATED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Quiz changed: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'A quiz'} for ${p.courseCode || 'your course'} is now on ${p.when || '—'} in ${p.room || '—'}.${p.changes ? ` Changed: ${p.changes}.` : ''}`,
+    }),
+  },
+  QUIZ_CANCELLED: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: `Quiz cancelled: ${p.courseCode || 'a course'} ${p.title || ''}`.trim(),
+      message: `${p.title || 'The quiz'} for ${p.courseCode || 'your course'} on ${p.when || '—'} was cancelled.${p.reason ? ` Reason: ${sentence(p.reason)}` : ''}`,
+    }),
+  },
+
+  /* ───────────── Sprint 3 (Reem): Quiz Clash Response ───────────── */
+  QUIZ_CLASH_REPORTED: {
+    req: 'S3',
+    roles: [COORDINATOR],
+    channels: IN_APP,
+    template: (p) => ({
+      title: 'Quiz clash reported',
+      message: `${who(p)} reported that ${p.quizA || 'two quizzes'} and ${p.quizB || ''} overlap on ${p.when || '—'}. Open Quiz clashes to answer it once for everyone affected.`,
+    }),
+  },
+  QUIZ_CLASH_DECISION: {
+    req: 'S3',
+    roles: [STUDENT],
+    channels: IN_APP,
+    template: (p) => ({
+      title: p.decision === 'makeup' ? 'Quiz clash: makeup scheduled' : 'Quiz clash: answer from the coordinator',
+      message:
+        p.decision === 'makeup'
+          ? `${p.quizA} and ${p.quizB} overlap on ${p.when || '—'}. Take ${p.makeupQuiz} as a makeup on ${p.makeupWhen} in ${p.makeupRoom}.${p.note ? ` ${sentence(p.note)}` : ''}`
+          : `${p.quizA} and ${p.quizB} on ${p.when || '—'}: no change.${p.note ? ` ${sentence(p.note)}` : ''}`,
     }),
   },
 };

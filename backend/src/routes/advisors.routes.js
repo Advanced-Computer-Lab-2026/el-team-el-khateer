@@ -23,6 +23,9 @@ const coordinatorOnly = [protect, authorize('coordinator')];
 // Only a logged-in advising student (Req 15)
 const advisingStudentOnly = [protect, authorizeStudentType('advising')];
 
+// ---- Sprint 3: Office hours & meetings (all routes are in officeHours.routes.js) ----
+router.use('/office-hours', require('./officeHours.routes'));   // /api/advisors/office-hours/...
+
 // ---- My advisor (Req 15) ----
 router.get('/me', advisingStudentOnly, getMyAdvisor);                                  // GET /api/advisors/me
 

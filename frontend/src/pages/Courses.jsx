@@ -1,4 +1,5 @@
  import { useEffect, useState } from 'react';
+  import Section from '../components/Section';
   import { api } from '../api/client';
   import CourseForm, { COURSE_TYPES, MAJORS, SEASONS } from '../components/CourseForm';
   import CourseImport from '../components/CourseImport';
@@ -20,8 +21,8 @@
 
   function Filter({ label, name, value, onChange, options }) {
     return (
-      <label>
-        {label}{' '}
+      <label className="filter">
+        <span>{label}</span>
         <select name={name} value={value} onChange={onChange}>
           <option value="">All</option>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -38,6 +39,7 @@
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    const [showImport, setShowImport] = useState(false);
 
     // view.mode: 'list' | 'details' | 'form'   (form with course = update, without = create)
     const [view, setView] = useState({ mode: 'list' });
@@ -148,7 +150,7 @@
           <button onClick={backToList}>← Back to catalogue</button>
           <h1>{c.code} – {c.name}</h1>
           {messages}
-          <table style={{ borderCollapse: 'collapse', background: '#fff' }}>
+          <table style={{ borderCollapse: 'collapse', background: 'var(--card)' }}>
             <tbody>
               {rows.map(([label, value]) => (
                 <tr key={label}>
@@ -167,69 +169,69 @@
     }
 
     return (
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1>Course catalogue</h1>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <CourseImport onComplete={() => setReloadKey((k) => k + 1)} />
-            <button onClick={() => openForm(null)}>Create course</button>
+      <div className="sections">
+        <Section
+          title="Course catalogue"
+          count={loading ? null : courses.length}
+          actions={
+            <div className="section-actions">
+              <button type="button" className="btn-sm" aria-expanded={showImport} onClick={() => setShowImport((v) => !v)}>
+                {showImport ? 'Hide CSV import' : 'Import from CSV'}
+              </button>
+              <button type="button" className="btn-primary" onClick={() => openForm(null)}>Create course</button>
+            </div>
+          }
+        >
+          {showImport && <CourseImport onComplete={() => setReloadKey((k) => k + 1)} />}
+
+          <div className="filter-bar">
+            <input
+              name="search" type="search" placeholder="Search by course code or name" aria-label="Search courses"
+              value={filters.search} onChange={handleFilter} className="filter-search"
+            />
+            <Filter label="Type" name="type" value={filters.type} onChange={handleFilter} options={COURSE_TYPES} />
+            <Filter label="Major" name="major" value={filters.major} onChange={handleFilter} options={simple(MAJORS)} />
+            <Filter label="Semester" name="semester" value={filters.semester} onChange={handleFilter} options={simple(SEMESTERS)} />
+            <Filter label="Season" name="season" value={filters.season} onChange={handleFilter} options={simple(SEASONS)} />
+            <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
           </div>
-        </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '0.5rem 0' }}>
-          <input
-            name="search" type="search" placeholder="Search by course code or name"
-            value={filters.search} onChange={handleFilter} style={{ minWidth: '260px' }}
-          />
-          <Filter label="Type" name="type" value={filters.type} onChange={handleFilter} options={COURSE_TYPES} 
-  />
-          <Filter label="Major" name="major" value={filters.major} onChange={handleFilter} 
-  options={simple(MAJORS)} />
-          <Filter label="Semester" name="semester" value={filters.semester} onChange={handleFilter} 
-  options={simple(SEMESTERS)} />
-          <Filter label="Season" name="season" value={filters.season} onChange={handleFilter} 
-  options={simple(SEASONS)} />
-          <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
-        </div>
+          {messages}
+          {loading && <p>Loading courses...</p>}
+          {!loading && !error && courses.length === 0 && <p className="empty-note">No courses found.</p>}
 
-        {messages}
-        {loading && <p>Loading courses...</p>}
-        {!loading && !error && courses.length === 0 && <p>No courses found.</p>}
-
-        {!loading && courses.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <p style={{ fontSize: 14 }}>{courses.length} course{courses.length === 1 ? '' : 's'}</p>
-            <table style={{ borderCollapse: 'collapse', width: '100%', background: '#fff' }}>
-              <thead>
-                <tr>
-                  {['Code', 'Name', 'Credit hours', 'Type', 'Majors', 'Season', 'Prerequisites', ''].map((h) =>
-  (
-                    <th key={h} style={cell}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {courses.map((c) => (
-                  <tr key={c._id}>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}><strong>{c.code}</strong></td>
-                    <td style={cell}>{c.name}</td>
-                    <td style={cell}>{c.creditHours}</td>
-                    <td style={cell}>{TYPE_LABELS[c.type] || c.type}</td>
-                    <td style={cell}>{majorsText(c)}</td>
-                    <td style={cell}>{c.offeringSeasons.join(', ')}</td>
-                    <td style={cell}>{prereqText(c)}</td>
-                    <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                      <button onClick={() => { setNotice(''); setView({ mode: 'details', course: c });
-  }}>View</button>{' '}
-                      <button onClick={() => openForm(c)}>Edit</button>{' '}
-                      <button onClick={() => remove(c)}>Delete</button>
-                    </td>
+          {!loading && courses.length > 0 && (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%', background: 'var(--card)' }}>
+                <thead>
+                  <tr>
+                    {['Code', 'Name', 'Credit hours', 'Type', 'Majors', 'Season', 'Prerequisites', ''].map((h, i) => (
+                      <th key={i} style={cell}>{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {courses.map((c) => (
+                    <tr key={c._id}>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}><strong>{c.code}</strong></td>
+                      <td style={cell}>{c.name}</td>
+                      <td style={cell}>{c.creditHours}</td>
+                      <td style={cell}>{TYPE_LABELS[c.type] || c.type}</td>
+                      <td style={cell}>{majorsText(c)}</td>
+                      <td style={cell}>{c.offeringSeasons.join(', ')}</td>
+                      <td style={cell}>{prereqText(c)}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>
+                        <button type="button" className="btn-sm" onClick={() => { setNotice(''); setView({ mode: 'details', course: c }); }}>View</button>{' '}
+                        <button type="button" className="btn-sm" onClick={() => openForm(c)}>Edit</button>{' '}
+                        <button type="button" className="btn-sm btn-danger" onClick={() => remove(c)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
       </div>
     );
   }

@@ -50,7 +50,6 @@ export default function FinancialRecordDetails() {
 
   return (
     <div>
-      <p><Link to="/financial-records">← Back to financial records</Link></p>
       <h1>Financial record details</h1>
 
       {loading && <p>Loading financial record...</p>}

@@ -39,16 +39,14 @@ export default function MyAdvisor() {
 
   if (!isAdvising) {
     return (
-      <div className="page-narrow">
-        <h2>Contact your advisor</h2>
+      <div>
         <p className="empty-note">Advisors are assigned to advising students only.</p>
       </div>
     );
   }
 
   return (
-    <div className="page-narrow">
-      <h2>Contact your advisor</h2>
+    <div>
       <p style={{ color: 'var(--muted)' }}>
         Email your advisor about your schedule, extra hours or graduation plan.
       </p>

@@ -60,6 +60,10 @@ app.use('/api/calendar', require('./routes/calendar.routes')); // M9
 app.use('/api/mandatory-courses', require('./routes/mandatoryCourses.routes')); // M10
 app.use('/api/mandatory-removals', require('./routes/mandatoryRemovals.routes')); // M10
 app.use('/api/graduation-plans', require('./routes/graduationPlans.routes')); // M10
+app.use('/api/schedulepal', require('./routes/schedulePal.routes')); // M2 (SchedulePal, extra feature on req 57)
+// --- Sprint 3 mounts ---
+app.use('/api/quizzes', require('./routes/quizzes.routes')); // Reem (Quiz Calendar)
+app.use('/api/quiz-clashes', require('./routes/quizClashes.routes')); // Reem (Quiz Clash Response)
 
 app.use(notFound);
 app.use(errorHandler);

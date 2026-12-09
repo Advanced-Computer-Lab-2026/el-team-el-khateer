@@ -42,15 +42,7 @@ export default function MyExitExam() {
   }, [isAdvising]);
 
   // Same as My extra hours: go back to the previous page, or to Profile if there is none.
-  const back = (
-    <button
-      type="button"
-      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/profile'))}
-      style={{ marginBottom: '0.5rem' }}
-    >
-      ← Back
-    </button>
-  );
+  const back = null; // the top bar has a Back button on every page
 
   if (!isAdvising) {
     return (
@@ -93,7 +85,7 @@ export default function MyExitExam() {
               borderRadius: 8,
               padding: '0.6rem',
               marginBottom: '0.9rem',
-              background: '#fff',
+              background: 'var(--card)',
             }}
           >
             <h2 id="latest-exit-exam" style={{ marginTop: 0 }}>

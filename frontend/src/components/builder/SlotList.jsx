@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
 // Same colours as the ScheduleStatus / Offerings badges.
 const GREEN = { background: '#d1fadf', color: '#067647' };
 const RED = { background: '#fee4e2', color: '#b42318' };
@@ -30,7 +30,7 @@ function AssignButton({ slot, disabled, onClick, label }) {
     borderRadius: 6,
     fontSize: 13,
     border: '1px solid var(--border-strong)',
-    background: '#fff',
+    background: 'var(--card)',
     color: 'var(--ink)',
     cursor: disabled || full ? 'not-allowed' : 'pointer',
     ...(slot.selected && { background: '#067647', borderColor: '#067647', color: '#fff' }),

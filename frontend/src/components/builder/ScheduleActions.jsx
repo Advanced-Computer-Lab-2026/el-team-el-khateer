@@ -6,7 +6,7 @@ import { confirmDialog } from '../confirmDialog';
 // Owner: M1 | Req 80 - mark a completed and valid draft as Ready for Student Review.
 //             Req 81 - process (finalize) a review-ready schedule.
 //             Req 82 - reopen a processed schedule with a required reason (back to Draft).
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
 
 export default function ScheduleActions({ session, onChange }) {
   const scheduleId = session?.schedule?._id;
@@ -32,7 +32,6 @@ export default function ScheduleActions({ session, onChange }) {
   if (!scheduleId) return null;
 
   async function markReady() {
-    if (!(await confirmDialog('Mark this schedule as Ready for Student Review? The student will be able to view it, and the draft can no longer be edited.', { title: 'Ready for Student Review', confirmLabel: 'Mark ready' }))) return;
     setError('');
     setMessage('');
     setBusy(true);
@@ -64,7 +63,6 @@ export default function ScheduleActions({ session, onChange }) {
   }
 
   async function reopenSchedule() {
-    if (!(await confirmDialog('Reopen this schedule? It goes back to Draft and is hidden from the student until it is marked Ready for Student Review again.', { title: 'Reopen schedule', confirmLabel: 'Reopen' }))) return;
     setError('');
     setMessage('');
     setBusy(true);

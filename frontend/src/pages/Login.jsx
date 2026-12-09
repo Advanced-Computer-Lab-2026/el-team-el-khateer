@@ -13,7 +13,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (user) return <Navigate to="/" replace />; // already logged in
+  if (user) return <Navigate to="/profile" replace state={{ nav: true }} />; // already logged in
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -21,7 +21,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/');
+      navigate('/profile', { state: { nav: true } });
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password", "This account is deactivated..."
     } finally {
@@ -32,7 +32,7 @@ export default function Login() {
   return (
     <AuthShell>
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h2>Welcome back</h2>
+        <h2>Log in</h2>
         <p className="lead">Log in with your GUC email and password.</p>
 
         <div className="field">
@@ -78,7 +78,6 @@ export default function Login() {
         <div className="auth-foot">
           <Link to="/forgot-password">Forgot your password?</Link>
         </div>
-        <p className="auth-legal">German University in Cairo</p>
       </form>
     </AuthShell>
   );

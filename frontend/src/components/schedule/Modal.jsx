@@ -17,7 +17,7 @@ export default function Modal({ title, onClose, width = 420, children, footer })
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center',
-        justifyContent: 'center', padding: 10, background: 'rgba(31, 41, 51, 0.5)',
+        justifyContent: 'center', padding: 10, background: 'rgba(38, 33, 29, 0.5)',
       }}
     >
       <div

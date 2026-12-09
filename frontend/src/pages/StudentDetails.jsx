@@ -9,6 +9,7 @@ import MandatoryCandidates from '../components/MandatoryCandidates';
 import StudentExtraHours from '../components/extraHours/StudentExtraHours'; // M3 - req 95
 import StudentScheduleHistory from '../components/StudentScheduleHistory'; // M1 - req 123
 import AdvisingInfoPanel from '../components/AdvisingInfoPanel'; // M4 - req 59
+import Section from '../components/Section';
 
 export default function StudentDetails() {
   const { id } = useParams();
@@ -78,164 +79,124 @@ export default function StudentDetails() {
     return <p>Student not found.</p>;
   }
 
+  const isAdvising = student.studentType === 'advising';
+  const ownAdvisor =
+    user?.role === 'advisor' && isAdvising && String(student.advisor?._id || student.advisor) === String(user._id || user.id);
+  const staff = ['advisor', 'coordinator', 'administrator'].includes(user?.role);
+  const initials = (student.fullName || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  const dash = (v) => (v === undefined || v === null || v === '' ? '—' : v);
+
+  const info = [
+    ['Student ID', student.studentId],
+    ['GUC email', student.email],
+    ['Student type', isAdvising ? 'Advising student' : 'Normal student'],
+    ['Faculty', dash(student.faculty)],
+    ['Major', dash(student.major)],
+    ['Current semester', dash(student.currentSemester)],
+    ['Study group', dash(student.studyGroup)],
+    ['GPA', dash(student.gpa)],
+    ['Academic standing', dash(student.academicStanding)],
+    ['Probation count', student.probationCount ?? 0],
+    ['Consecutive probation semesters', student.consecutiveProbationSemesters ?? 0],
+  ];
+  const workflow = [
+    ['Assigned advisor', student.advisor ? student.advisor.fullName : '—'],
+    ['Advisor email', student.advisor ? student.advisor.email : '—'],
+    ['Workflow status', dash(student.workflowStatus)],
+    ['Blocking step', dash(student.blockingStep)],
+    ['Last update', student.lastUpdate ? new Date(student.lastUpdate).toLocaleString() : '—'],
+  ];
+  const Facts = ({ rows }) => (
+    <dl className="dl dl-grid">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  const canBuildSchedule = (user?.role === 'advisor' || user?.role === 'coordinator') && isAdvising;
+  const hasSchedulingActions = canBuildSchedule || ownAdvisor;
+
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => navigate(back.path)}
-        style={{ marginBottom: '0.5rem' }}
-      >
-        ← {back.label}
-      </button>
-
-      <h1>Student Details</h1>
-
-      <section className="info-card">
-        <h2>{student.fullName}</h2>
-        <div className="info-grid">
-
-        <p>
-        <strong>Student ID:</strong> {student.studentId}
-        </p>
-
-        <p>
-        <strong>GUC Email:</strong> {student.email}
-        </p>
-
-        <p>
-        <strong>Student Type:</strong> {student.studentType}
-        </p>
-
-        <p>
-        <strong>Faculty:</strong> {student.faculty || '—'}
-        </p>
-
-        <p>
-        <strong>Major:</strong> {student.major || '—'}
-        </p>
-
-        <p>
-        <strong>Current Semester:</strong> {student.currentSemester || '—'}
-        </p>
-
-        <p>
-        <strong>Study Group:</strong> {student.studyGroup || '—'}
-        </p>
-
-        <p>
-        <strong>GPA:</strong> {student.gpa ?? '—'}
-        </p>
-
-        <p>
-        <strong>Academic Standing:</strong> {student.academicStanding || '—'}
-        </p>
-
-        <p>
-        <strong>Probation Count:</strong> {student.probationCount ?? 0}
-        </p>
-
-        <p>
-        <strong>Consecutive Probation Semesters:</strong>{' '}
-        {student.consecutiveProbationSemesters ?? 0}
-        </p>
-
-        <p>
-        <strong>Assigned Advisor:</strong>{' '}
-        {student.advisor ? student.advisor.fullName : '—'}
-        </p>
-
-        <p>
-        <strong>Advisor Email:</strong>{' '}
-        {student.advisor ? student.advisor.email : '—'}
-        </p>
-
-        <p>
-        <strong>Workflow Status:</strong> {student.workflowStatus}
-        </p>
-
-        <p>
-        <strong>Blocking Step:</strong> {student.blockingStep}
-        </p>
-
-        <p>
-        <strong>Last Update:</strong>{' '}
-        {student.lastUpdate
-          ? new Date(student.lastUpdate).toLocaleString()
-          : '—'}
-        </p>
+    <div className="sections student-details">
+      <section className="section profile-hero">
+        <span className="avatar avatar-xl" aria-hidden="true">{initials}</span>
+        <div>
+          <h1 className="profile-name">{student.fullName}</h1>
+          <p className="profile-sub">{isAdvising ? 'Advising student' : 'Normal student'} · {student.studentId} · {student.email}</p>
+        </div>
+        <div className="hero-chips">
+          {student.workflowStatus && <span className="hero-chip">{student.workflowStatus}</span>}
+          {student.isActive === false && <span className="hero-chip hero-chip-warn">Deactivated</span>}
         </div>
       </section>
 
-      <AccountStatusButton
-        user={student}
-        onChanged={(updated) =>
-          setStudent((s) => ({
-            ...s,
-            isActive: updated.isActive,
-          }))
-        }
-      />
+      <Section title="Student information"><Facts rows={info} /></Section>
 
-      <AdvisorSelect
-        student={student}
-        onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))}
-      />
-            {(user?.role === 'advisor' || user?.role === 'coordinator') &&
-        student.studentType === 'advising' && (
-          <button
-            type="button"
-            onClick={() => navigate(`/schedule-builder/${student._id}`)}
-            style={{ marginTop: '0.5rem' }}
-          >
-            Open schedule builder
-          </button>
-        )}
-      {/* M2 | Req 83 - only the student's own advisor can request extra hours (checked by the server too) */}
-      {user?.role === 'advisor' &&
-        student.studentType === 'advising' &&
-        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
-          <button
-            type="button"
-            onClick={() => navigate(`/extra-hours/new/${student._id}`)}
-            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
-          >
-            Request extra hours
-          </button>
-        )}
-      {/* M3 | Req 108 - only the student's own advisor can request an exit exam (checked by the server too) */}
-      {user?.role === 'advisor' &&
-        student.studentType === 'advising' &&
-        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
-          <button
-            type="button"
-            onClick={() => navigate(`/exit-exam-request/${student._id}`)}
-            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
-          >
-            Request exit exam
-          </button>
-        )}
-      {/* M4 | Req 59 - advising reasons, credit-hour allowance, schedule status, bachelor-project eligibility */}
-      {student.studentType === 'advising' &&
-        ['advisor', 'coordinator', 'administrator'].includes(user?.role) && (
-          <AdvisingInfoPanel studentId={student.studentId} />
-        )}
-      {/* M10 | Reqs 103-106 - only the student's own advisor can create a graduation plan (checked by the server too) */}
-      {user?.role === 'advisor' &&
-        student.studentType === 'advising' &&
-        String(student.advisor?._id || student.advisor) === String(user._id || user.id) && (
-          <button
-            type="button"
-            onClick={() => navigate(`/graduation-plan-builder/${student._id}`)}
-            style={{ marginTop: '0.5rem', marginLeft: '0.5rem' }}
-          >
-            Create graduation plan
-          </button>
-        )}
-      <StudentExtraHours student={student} /> {/* M3 - req 95: extra-hours status and history */}
-      <PreferencesPanel studentId={student._id} />
-      <MandatoryCandidates studentId={student.studentId} />
-      {(user?.role === 'coordinator' || user?.role === 'administrator') && <StudentScheduleHistory studentId={student._id} />} {/* M1 - req 123 */}
+      <Section title="Advisor and account">
+        <Facts rows={workflow} />
+        <div className="subs">
+          <div className="sub"><AdvisorSelect student={student} onChanged={(advisor) => setStudent((s) => ({ ...s, advisor }))} /></div>
+          <div className="sub">
+            <AccountStatusButton
+              user={student}
+              onChanged={(updated) => setStudent((s) => ({ ...s, isActive: updated.isActive }))}
+            />
+          </div>
+        </div>
+      </Section>
+
+      <Section
+          title="Scheduling"
+          actions={
+            hasSchedulingActions && (
+              <div className="section-actions">
+                {canBuildSchedule && (
+                  <button type="button" className="btn-primary" onClick={() => navigate(`/schedule-builder/${student._id}`)}>
+                    Open schedule builder
+                  </button>
+                )}
+                {/* M10 | Reqs 103-106 - only the student's own advisor can create a graduation plan (checked by the server too) */}
+                {ownAdvisor && (
+                  <button type="button" onClick={() => navigate(`/graduation-plan-builder/${student._id}`)}>
+                    Create graduation plan
+                  </button>
+                )}
+              </div>
+            )
+          }
+        >
+          <div className="subs">
+            {/* M4 | Req 59 - advising reasons, credit-hour allowance, schedule status, bachelor-project eligibility */}
+            {isAdvising && staff && <div className="sub"><AdvisingInfoPanel studentId={student.studentId} /></div>}
+            <div className="sub"><PreferencesPanel studentId={student._id} /></div>
+            <div className="sub"><MandatoryCandidates studentId={student.studentId} /></div>
+            {(user?.role === 'coordinator' || user?.role === 'administrator') && (
+              <div className="sub"><StudentScheduleHistory studentId={student._id} /></div> /* M1 - req 123 */
+            )}
+          </div>
+        </Section>
+
+      <Section
+        title="Requests"
+        actions={
+          ownAdvisor && (
+            <div className="section-actions">
+              {/* M2 | Req 83 - only the student's own advisor can request extra hours (checked by the server too) */}
+              <button type="button" onClick={() => navigate(`/extra-hours/new/${student._id}`)}>Request extra hours</button>
+              {/* M3 | Req 108 - only the student's own advisor can request an exit exam (checked by the server too) */}
+              <button type="button" onClick={() => navigate(`/exit-exam-request/${student._id}`)}>Request exit exam</button>
+            </div>
+          )
+        }
+      >
+        <div className="subs">
+          <div className="sub"><StudentExtraHours student={student} /></div> {/* M3 - req 95: extra-hours status and history */}
+        </div>
+      </Section>
     </div>
   );
-
 }

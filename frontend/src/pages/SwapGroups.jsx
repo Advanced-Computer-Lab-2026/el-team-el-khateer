@@ -76,7 +76,7 @@ export default function SwapGroups() {
           {created && (
             <p style={{ background: '#d4edda', color: '#155724', padding: 10, borderRadius: 4 }}>
               Your swap request was created. Other students in the groups you chose can now complete it.{' '}
-              <Link to="/my-swaps">See my swaps</Link>
+              See it under My swaps below.
             </p>
           )}
 
@@ -85,7 +85,7 @@ export default function SwapGroups() {
           ) : (
             <>
               {!created && <p>To ask for a swap, tick the group(s) you would move to, then submit your request.</p>}
-              <div style={{ overflowX: 'auto', maxWidth: 560 }}>
+              <div style={{ overflowX: 'auto' }}>
                 <table style={table}>
                   <thead>
                     <tr>

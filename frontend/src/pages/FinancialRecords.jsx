@@ -8,8 +8,8 @@ const STATUS_OPTIONS = ['paid', 'pending', 'failed', 'cancelled', 'refunded', 'd
 const EMPTY = { search: '', dateFrom: '', dateTo: '', option: '', status: '' };
 
 // Same look as the other pages (white panel, rounded controls, cell style, pill badges).
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
-const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: '#fff', color: 'var(--ink)', height: 34 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
+const control = { padding: '6px 10px', borderRadius: 6, fontSize: 14, border: '1px solid var(--border-strong)', background: 'var(--field)', color: 'var(--ink)', height: 34 };
 
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'top' };
 const head = { ...cell, background: 'var(--surface-2)', fontWeight: 600, fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'nowrap' };
@@ -18,8 +18,8 @@ const GREY = { background: 'var(--chip)', color: 'var(--ink-2)' };
 const STATUS_COLORS = {
   paid: { background: '#d1fadf', color: '#067647' },
   pending: { background: '#fef0c7', color: '#b54708' },
-  failed: { background: '#fee4e2', color: '#b42318' },
-  deferred: { background: '#dbeafe', color: '#1d4ed8' },
+  failed: { background: '#fae3d9', color: '#b42318' },
+  deferred: { background: '#e8dcc0', color: '#6a1a30' },
   refunded: GREY,
   cancelled: GREY,
 };

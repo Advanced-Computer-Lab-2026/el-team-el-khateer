@@ -4,7 +4,7 @@ import { COURSE_TYPES } from '../CourseForm';
 
 // Same table look as SlotList / Courses.
 const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid var(--chip)', verticalAlign: 'middle' };
-const panel = { background: '#fff', padding: 10, borderRadius: 6, marginBottom: 8 };
+const panel = { background: 'var(--card)', padding: 10, borderRadius: 6, marginBottom: 8 };
 const TYPE_LABELS = Object.fromEntries(COURSE_TYPES.map((t) => [t.value, t.label]));
 
 // Owner: M6 | Req 70 - other courses the advising student may take in the draft's term.
